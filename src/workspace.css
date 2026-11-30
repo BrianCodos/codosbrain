@@ -1,0 +1,35 @@
+/* Reusable Marfil compositions. Feature files own domain behavior, not theme values. */
+.ui-workspace-split { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--layout-gap); align-items:start; }
+.ui-workspace-split[data-has-detail=true] { grid-template-columns:minmax(0,1fr) var(--layout-inspector); }
+.ui-workspace-main,.ui-workspace-detail { min-width:0; }
+.ui-workspace-detail { display:grid; gap:var(--layout-gap); }
+.ui-card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--layout-inspector)),1fr)); gap:var(--layout-gap); }
+.ui-metric { position:relative; }
+.ui-metric-actions { float:right; display:flex; align-items:center; gap:var(--space-2); margin-left:var(--space-2); }
+.ui-metric-actions .ui-button { min-height:var(--space-6); padding:var(--space-1); }
+.ui-metric dl { margin:0; }
+.ui-metric dt { padding:0; margin:0; font-size:var(--text-small); color:var(--color-muted); font-weight:var(--font-weight-body); }
+.ui-metric dd { border:0; padding:0; margin:var(--space-2) 0 0; font-size:var(--text-metric); line-height:var(--leading-heading); font-weight:var(--font-weight-heading); color:var(--color-text); font-variant-numeric:tabular-nums; max-width:none; overflow-wrap:anywhere; }
+.ui-metric-icon { float:right; color:var(--color-primary); }
+.ui-metric-icon svg { width:var(--text-section); height:var(--text-section); }
+.ui-metric-hint { color:var(--color-muted); font-size:var(--text-caption); margin-top:var(--space-2); }
+.ui-metric[data-tone=accent] { background:var(--color-accent-soft); }
+.overview-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--layout-gap); margin-bottom:var(--layout-gap); }
+.overview .overview-grid { display:grid; grid-template-columns:1fr; gap:var(--layout-gap); }
+.overview .chat { min-height:calc(100dvh - var(--layout-header) * 4); }
+.overview .chat .conversation { max-height:55dvh; }
+.memory-grid .memory { display:flex; flex-direction:column; gap:var(--space-3); padding:var(--card-padding); border:1px solid var(--color-divider); }
+.memory-grid .memory p { margin:0; }
+.memory-grid .memory .ui-button { align-self:flex-start; margin-top:auto; }
+.memory-tools { display:flex; align-items:end; flex-wrap:wrap; gap:var(--layout-gap); margin-bottom:var(--layout-gap); }
+.memory-tools label { flex:1; }
+.record-list { display:grid; gap:var(--space-1); }
+.record-list .record-select { display:grid; width:100%; justify-content:stretch; text-align:left; white-space:normal; gap:var(--space-2); padding:var(--space-3); background:var(--color-surface); color:var(--color-text); border-bottom:1px solid var(--color-divider); }
+.record-list .record-select[aria-pressed=true] { background:var(--color-accent-soft); }
+.record-select small { font-weight:var(--font-weight-body); overflow-wrap:anywhere; }
+.record-select .information-heading { align-items:center; }
+.information-workspace .ui-workspace-split { --layout-inspector:38%; }
+.information-workspace .ui-workspace-detail { position:sticky; top:calc(var(--layout-header) + var(--space-4)); }
+.information-workspace .ui-workspace-detail h2 { font-size:var(--text-section); }
+@media(max-width:1100px) { .ui-workspace-split[data-has-detail=true] { grid-template-columns:1fr; } .information-workspace .ui-workspace-detail { position:static; } }
+@media(max-width:700px) { .overview-metrics { gap:var(--space-2); } .overview-metrics .ui-metric { padding:var(--space-3); } .overview-metrics .ui-metric dt { font-size:var(--text-caption); } }

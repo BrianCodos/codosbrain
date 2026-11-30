@@ -1,0 +1,50 @@
+.pappy-app { color: var(--color-text); font-family: var(--font-body); min-width: 0; }
+.pappy-app :where(h1,h2,h3,h4,p) { margin: 0; }
+.pappy-app :where(input,select,textarea) { background: var(--color-surface); color: var(--color-text); font: inherit; margin: 0; min-width: 0; }
+.pappy-app :where(label) { color: var(--color-secondary); }
+.pappy-app :where(img) { max-width: 100%; }
+.pappy-app :where(svg) { flex-shrink: 0; }
+.pappy-app :where([class*="border"]) { border-width: 0; border-style: solid; }
+.pappy-app .ui-data-table td:last-child { white-space: nowrap; }
+.pappy-app .ui-data-table td:last-child a { white-space: nowrap; }
+.pappy-app .pappy-pdf-preview { display: grid; justify-items: center; gap: var(--space-3); width: 100%; align-self: start; }
+.pappy-app .pappy-pdf-preview nav { display: flex; align-items: center; gap: var(--space-3); }
+.pappy-app .pappy-pdf-preview canvas { max-width: 100%; height: auto; }
+.pappy-app .pappy-shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pappy-app .pappy-shortcuts .ui-button { display: inline-flex; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-divider); border-radius: var(--radius-control); background: var(--color-surface); }
+.pappy-app .uppercase { text-transform: none; }
+.pappy-app .tracking-widest, .pappy-app .tracking-wider { letter-spacing: normal; }
+.pappy-app :where(.rounded-3xl,.rounded-2xl) { border-radius: var(--radius); }
+.pappy-app .pappy-form-fields { display: contents; border: 0; padding: 0; margin: 0; }
+.pappy-app .pappy-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.pappy-app .pappy-section > * { min-width: 0; max-width: 100%; }
+.pappy-app select:not([class*="w-full"]) { width: auto; }
+.pappy-app *, .pappy-app ::before, .pappy-app ::after { --tw-translate-x: 0; --tw-translate-y: 0; --tw-rotate: 0; --tw-skew-x: 0; --tw-skew-y: 0; --tw-scale-x: 1; --tw-scale-y: 1; }
+.pappy-app .ui-workspace-split { align-items: start; }
+.pappy-app .ui-workspace-split[data-has-detail=true] { grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); }
+.pappy-app .text-white { color: var(--color-on-primary); }
+.pappy-app .fixed.inset-0 { background: var(--color-overlay); }
+.pappy-app .ui-workspace-detail { min-width: 0; }
+.pappy-app .pappy-selector { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-small); }
+.pappy-app .pappy-selector select { max-width: 200px; padding: var(--space-1) var(--space-2); border: 1px solid var(--color-divider); border-radius: var(--radius-control); }
+.pappy-app .pappy-onboarding { max-width: 560px; margin: var(--space-8) auto; display: grid; gap: var(--space-4); }
+.pappy-app .pappy-create-form { display: grid; gap: var(--space-4); max-width: none; margin: 0; }
+.pappy-app .pappy-create-form label { display: grid; gap: var(--space-2); }
+.pappy-app .pappy-create-form input { width: 100%; }
+.pappy-app .pappy-settings { display: grid; gap: var(--space-4); }
+.pappy-app .pappy-parent-form { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
+.pappy-app .pappy-parent-form label { display: grid; gap: var(--space-2); }
+.pappy-app .pappy-archive-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-3); }
+.pappy-app :where(.fixed.inset-0) { background: var(--color-overlay); z-index: 100; overflow-y: auto; }
+.pappy-app :where(.shadow-xl,.shadow-2xl,.shadow-lg,.shadow-sm) { box-shadow: var(--shadow-popover); }
+.pappy-app :where(.tracking-widest,.tracking-wider,.uppercase) { letter-spacing: normal; text-transform: none; }
+.pappy-app .ui-button[data-variant=primary] { background: var(--color-primary); color: var(--color-on-primary); border-color: transparent; }
+.pappy-app .ui-button[data-variant=primary]:hover { background: var(--color-buttonHover); }
+.pappy-app .ui-button[data-variant=ghost]:not([class*="bg-"]) { background: transparent; color: var(--color-secondary); }
+.pappy-app [hidden] { display: none !important; }
+@media (max-width: 700px) {
+  .pappy-app .pappy-onboarding { margin: var(--space-4) 0; }
+  .pappy-app .pappy-selector { flex-wrap: wrap; }
+  .pappy-app .ui-workspace-split { display: block; }
+  .pappy-app .ui-workspace-detail { margin-top: var(--space-4); }
+}

@@ -1,0 +1,60 @@
+/* Compact financial compositions: shared tokens, identical geometry in both themes. */
+.financial-dashboard { display:grid; gap:var(--space-4); }
+.financial-dashboard > * { min-width:0; }
+.financial-dashboard .financial-summary-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.financial-dashboard .ui-metric dt { font-size:var(--text-small); padding-top:var(--space-1); }
+.financial-dashboard .ui-metric dd { clear:both; margin-top:var(--space-3); }
+.financial-dashboard .financial-shortcuts { gap:var(--space-1); }
+.financial-planning-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:var(--space-4); align-items:start; }
+.financial-balances-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-4); }
+.finance-card-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); margin-bottom:var(--space-4); }
+.finance-card-heading h2 { margin:0; font-size:var(--text-title); font-weight:var(--font-weight-emphasis); }
+.finance-card-actions { display:flex; align-items:center; gap:var(--space-2); min-width:0; }
+.finance-card-actions select { max-width:var(--layout-context); min-height:var(--space-8); border:1px solid var(--color-divider); border-radius:var(--radius-control); padding:var(--space-1) var(--space-2); background:var(--color-background); }
+.finance-card-heading .ui-button { white-space:nowrap; flex-shrink:0; }
+.budget-plan .budget-plan-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 0 var(--space-4); padding:var(--space-3) 0; border-block:1px solid var(--color-divider); gap:var(--space-3); }
+.budget-plan-totals dt { padding:0; margin:0 0 var(--space-1); font-size:var(--text-caption); color:var(--color-muted); }
+.budget-plan-totals dd { padding:0; border:0; margin:0; font-size:var(--text-title); font-weight:var(--font-weight-emphasis); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.budget-plan-totals > div:last-child dd { color:var(--color-accent-text); }
+.budget-plan-execution { display:grid; grid-template-columns:1fr auto; gap:var(--space-2); font-size:var(--text-caption); color:var(--color-muted); margin-bottom:var(--space-4); }
+.budget-plan-execution > progress { grid-column:1/-1; }
+.budget-plan progress { appearance:none; display:block; width:100%; height:var(--space-1-5); border:0; border-radius:var(--radius-control); overflow:hidden; background:var(--color-raised); }
+.budget-plan progress::-webkit-progress-bar { background:var(--color-raised); border-radius:var(--radius-control); }
+.budget-plan progress::-webkit-progress-value { background:var(--color-primary); border-radius:var(--radius-control); }
+.budget-plan progress::-moz-progress-bar { background:var(--color-primary); border-radius:var(--radius-control); }
+.budget-category-list,.ui-payment-list,.ui-summary-rows { list-style:none; margin:0; padding:0; }
+.budget-category-heading,.budget-category-list li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr); align-items:center; gap:var(--space-3); }
+.budget-category-heading { font-size:var(--text-caption); color:var(--color-muted); padding-bottom:var(--space-2); }
+.budget-category-heading > :last-child { text-align:right; }
+.budget-category-list li { padding:var(--space-3) 0; border-top:1px solid var(--color-divider); font-size:var(--text-small); }
+.budget-category-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.budget-category-progress { display:flex; align-items:center; gap:var(--space-2); }
+.budget-category-progress span { font-size:var(--text-caption); color:var(--color-muted); min-width:var(--space-8); text-align:right; }
+.budget-category-amount { text-align:right; white-space:nowrap; font-size:var(--text-caption); font-variant-numeric:tabular-nums; }
+.budget-category-amount > span { color:var(--color-muted); }
+.ui-payment-list li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:var(--space-3); padding:var(--space-3) 0; border-top:1px solid var(--color-divider); }
+.ui-date-tile { display:grid; text-align:center; min-width:calc(var(--space-6) * 2); padding:var(--space-1) var(--space-2); border-radius:var(--radius-control); background:var(--color-raised); line-height:var(--leading-heading); }
+.ui-date-tile strong { font-size:var(--text-title); }
+.ui-date-tile span { font-size:var(--text-caption); color:var(--color-muted); }
+.ui-payment-description { display:grid; justify-items:start; gap:var(--space-1); min-width:0; }
+.ui-payment-description > strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-small); }
+.ui-payment-description .ui-badge { font-size:var(--text-caption); padding:0; background:transparent; }
+.ui-payment-amount,.payment-amount { white-space:nowrap; font-size:var(--text-small); font-variant-numeric:tabular-nums; }
+.ui-summary-rows li { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); border-top:1px solid var(--color-divider); padding:var(--space-3) 0; font-size:var(--text-small); }
+.ui-summary-rows li > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ui-summary-rows strong { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.financial-movement-rows li { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(var(--layout-rail),.4fr); }
+.financial-movement-rows time { white-space:nowrap; color:var(--color-muted); font-size:var(--text-caption); }
+.financial-movement-rows strong { text-align:right; }
+@media(max-width:1200px) { .financial-planning-grid { grid-template-columns:1fr; } }
+@media(max-width:700px) {
+  .financial-dashboard .financial-summary-metrics { grid-template-columns:1fr; gap:var(--space-2); }
+  .financial-dashboard .ui-metric dd { clear:none; margin-top:var(--space-2); }
+  .financial-balances-grid { grid-template-columns:1fr; }
+  .budget-plan-totals dd { font-size:var(--text-small); }
+  .budget-category-heading,.budget-category-list li { grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); }
+  .budget-category-heading > :nth-child(2),.budget-category-progress { display:none; }
+  .finance-card-actions { flex-wrap:wrap; }
+  .financial-movement-rows li { gap:var(--space-2); grid-template-columns:minmax(0,1fr) auto auto; }
+  .financial-movement-rows strong { font-size:var(--text-caption); }
+}

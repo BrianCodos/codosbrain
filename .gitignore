@@ -1,0 +1,28 @@
+node_modules/
+dist/
+data/
+.test-data/
+.tools/
+.npm-cache/
+.env
+.env.*
+*.log
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.connectors-key
+
+# Contexto personal e importaciones puntuales con cifras privadas.
+AGENTS.md
+scripts/import-budget.mjs
+scripts/import-investment-snapshot.mjs
+scripts/import-monymi-nov-dec.mjs
+
+# Credenciales y configuraciones locales de herramientas.
+.codex/
+.agents/
+.aws/
+auth.json
+credentials.json
+*.pem
+*.key

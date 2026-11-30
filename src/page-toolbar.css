@@ -1,0 +1,30 @@
+/* Compact subsection actions; the divider reaches the content container edges. */
+.page { --toolbar-gutter:var(--page-gutter); }
+/* The row owns its vertical spacing, starting directly below the topbar. */
+.page:has(.ui-page-toolbar) { padding-top:0; }
+.ui-page-toolbar { position:relative; display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:var(--space-2) var(--space-3); min-height:40px; box-sizing:border-box; padding:var(--space-1) 0; margin:0 0 var(--space-4); border:0; }
+.ui-page-toolbar::after { content:''; position:absolute; bottom:0; left:0; right:0; height:1px; background:var(--color-divider); pointer-events:none; }
+.page > .ui-page-toolbar::after,
+.finance-view .ui-page-toolbar::after,
+.finance-editor > .ui-page-toolbar::after,
+.reminders > .ui-page-toolbar::after,
+.reminder-toolbar > .ui-page-toolbar::after,
+.overview > .ui-page-toolbar::after { left:calc(-1 * var(--toolbar-gutter)); right:calc(-1 * var(--toolbar-gutter)); }
+/* Nested panels and form layouts retain their own container boundary. */
+.panel .ui-page-toolbar::after, .finance-view .panel .ui-page-toolbar::after { left:0; right:0; }
+.ui-toolbar-context { order:1; display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-2); min-width:0; margin-left:auto; color:var(--color-muted); font-size:var(--text-small); }
+.ui-toolbar-context:empty { display:none; }
+.ui-toolbar-context:has(button) { order:-1; margin-left:0; }
+.ui-toolbar-actions { order:0; display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:var(--space-1-5); margin:0; }
+.payment-view-switch { display:flex; flex-wrap:wrap; gap:var(--space-1); }
+.payment-view-switch .ui-button[aria-pressed=true] { background:var(--color-accent-soft); color:var(--color-accent-text); }
+.ui-toolbar-actions, .ui-toolbar-context { align-self:center; margin-block:0; }
+.ui-toolbar-actions > *, .ui-toolbar-context > * { margin-block:0; }
+.ui-page-toolbar button, .ui-page-toolbar .ui-button, .monymi-app .ui-page-toolbar .ui-button { display:inline-flex; align-items:center; justify-content:center; margin-block:0; min-height:30px; min-width:30px; padding:var(--space-1) var(--space-2); font-size:var(--text-caption); line-height:18px; border-radius:var(--radius-sm); }
+.ui-page-toolbar .ui-button[data-icon-only], .monymi-app .ui-page-toolbar .ui-button[data-icon-only] { width:30px; height:30px; padding:var(--space-1-5); }
+.ui-page-toolbar button svg { width:16px; height:16px; }
+.ui-page-toolbar .ui-toolbar-context :is(p,h2,h3) { margin:0; }
+.ui-page-toolbar + .space-y-6,.ui-page-toolbar + .space-y-8 { margin-top:0; }
+@media(max-width:1000px) { .page { --toolbar-gutter:var(--page-gutter); } }
+@media(max-width:700px) { .page { --toolbar-gutter:var(--page-gutter); } }
+@media(pointer:coarse) { .ui-page-toolbar button, .ui-page-toolbar .ui-button, .monymi-app .ui-page-toolbar .ui-button { min-height:36px; min-width:36px; } }

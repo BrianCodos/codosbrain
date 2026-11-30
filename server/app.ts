@@ -1,0 +1,142 @@
+import express from 'express';
+import type { ErrorRequestHandler } from 'express';
+import { randomBytes } from 'node:crypto';
+import { InputError, type openStore } from './store.ts';
+import { GoogleCalendar } from './google-calendar.ts';
+import { MarketData } from './market.ts';
+import { Gmail } from './gmail.ts';
+import { MailProcessor } from './mail-processor.ts';
+import { TelegramSettings } from './telegram-settings.ts';
+
+export function validateBinding(host: string | undefined): '127.0.0.1' {
+  if (host !== undefined && host !== '127.0.0.1') throw new Error('Solo se permite 127.0.0.1. Despliegue remoto bloqueado.');
+  return '127.0.0.1';
+}
+export function createApp(store: ReturnType<typeof openStore>, { origin, market = new MarketData(store.marketCache) }: { origin: string; market?: MarketData }) {
+  const url = new URL(origin);
+  validateBinding(url.hostname);
+  if (url.protocol !== 'http:' || url.origin !== origin) throw new Error('Origen local inválido.');
+  const token = randomBytes(32).toString('hex');
+  const google = new GoogleCalendar(store.calendarAuth, origin);
+  const gmail = new Gmail(store.connectors.auth, origin);
+  const processor = new MailProcessor(store, gmail);
+  const telegram = new TelegramSettings(store.connectors.telegram);
+  const app = express();
+  app.locals.mailProcessor = processor;
+  app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://" + url.host + "; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    // Only the OAuth redirect may arrive via a cross-site top-level GET. Its
+    // one-use state, PKCE and HttpOnly browser binding are checked below.
+    const oauthCallback = req.method === 'GET' && ['/api/google/callback', '/api/gmail/callback'].includes(req.path);
+    const publicNavigation = req.method === 'GET' && req.path === '/' && req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
+    if (req.headers.host !== url.host || (!(oauthCallback || publicNavigation) && ((req.headers.origin !== undefined && req.headers.origin !== origin) || req.headers['sec-fetch-site'] === 'cross-site'))) {
+      res.status(403).json({ error: 'Solicitud externa bloqueada.' }); return;
+    }
+    if (!['GET', 'HEAD'].includes(req.method) && (req.headers.origin !== origin || req.headers['x-codosbrain-token'] !== token)) {
+      res.status(403).json({ error: 'Origen o token local inválido. Recarga la página.' }); return;
+    }
+    next();
+  });
+  app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  app.use('/api/pappy/write', express.json({ limit: '12mb' }));
+  app.use(express.json({ limit: '32kb' }));
+  app.get('/api/pappy/records', (req, res) => res.json(store.pappy.list(String(req.query.path ?? ''))));
+  app.get('/api/pappy/record', (req, res) => res.json(store.pappy.get(String(req.query.path ?? '')) ?? null));
+  app.get('/api/pappy/archived', (req, res) => res.json(store.pappy.archived(String(req.query.childId ?? ''))));
+  app.post('/api/pappy/write', (req, res) => res.json(store.pappy.write(req.body)));
+  app.get('/api/session', (_req, res) => res.json({ token, mode: 'local-sin-ia' }));
+  app.get('/api/bot', (_req, res) => res.json(telegram.status()));
+  app.post('/api/bot', (req, res) => res.json(telegram.configure(req.body)));
+  app.post('/api/bot/verify', async (_req, res) => res.json(await telegram.verify()));
+  app.get('/api/connections', (_req, res) => res.json(processor.status()));
+  app.post('/api/connections/processor', (req, res) => { processor.invalidate(); store.connectors.configure(req.body); res.json(processor.status()); });
+  app.post('/api/connections/enable', (req, res) => {
+    if (req.body?.enabled === true && !gmail.status().connected) throw new InputError('Conecta Gmail antes de activar el análisis.');
+    processor.invalidate(); store.connectors.enable(req.body?.enabled);
+    if (req.body.enabled) void processor.run();
+    res.json(processor.status());
+  });
+  app.post('/api/connections/run', (_req, res) => {
+    if (!store.connectors.config().enabled) throw new InputError('Activa el procesamiento antes de actualizar.');
+    void processor.run(); res.json(processor.status());
+  });
+  app.post('/api/gmail/configure', (req, res) => { processor.invalidate(); gmail.configure(req.body); res.json(processor.status()); });
+  app.post('/api/gmail/connect', (_req, res) => {
+    const flow = gmail.begin();
+    res.cookie('codos_gmail_oauth', flow.browserKey, { httpOnly: true, sameSite: 'lax', path: '/api/gmail/callback', maxAge: 600_000 });
+    res.json({ url: flow.url });
+  });
+  app.get('/api/gmail/callback', async (req, res) => {
+    const browserKey = (req.headers.cookie ?? '').split(';').map(part => part.trim()).find(part => part.startsWith('codos_gmail_oauth='))?.slice('codos_gmail_oauth='.length) ?? '';
+    res.clearCookie('codos_gmail_oauth', { httpOnly: true, sameSite: 'lax', path: '/api/gmail/callback' });
+    try { await gmail.finish(typeof req.query.state === 'string' ? req.query.state : '', typeof req.query.code === 'string' ? req.query.code : '', browserKey); res.redirect(303, '/?connections=connected'); }
+    catch { res.redirect(303, '/?connections=error'); }
+  });
+  app.post('/api/gmail/disconnect', (_req, res) => { processor.invalidate(); store.connectors.enable(false); gmail.disconnect(); res.json(processor.status()); });
+  app.get('/api/information', (_req, res) => res.json({ rows: store.information.list() }));
+  app.post('/api/information/:key/retry', (req, res) => { store.information.retry(req.params.key as string); res.json({ saved: true }); });
+  app.post('/api/information/:key/dismiss', (req, res) => { store.information.dismiss(req.params.key as string); res.json({ saved: true }); });
+  app.post('/api/information/:key/remember', (req, res) => { store.information.remember(req.params.key as string, req.body); res.json({ saved: true }); });
+  app.get('/api/reminders', (_req, res) => res.json({ events: store.reminders.list(), google: google.status() }));
+  app.post('/api/reminders', (req, res) => res.status(201).json(store.reminders.create(req.body)));
+  app.patch('/api/reminders/:id', (req, res) => res.json(store.reminders.edit(req.params.id as string, req.body)));
+  app.post('/api/google/configure', (req, res) => { google.configure(req.body); res.json(google.status()); });
+  app.post('/api/google/connect', (_req, res) => {
+    const flow = google.begin();
+    res.cookie('codos_calendar_oauth', flow.browserKey, { httpOnly: true, sameSite: 'lax', path: '/api/google/callback', maxAge: 600_000 });
+    res.json({ url: flow.url });
+  });
+  app.get('/api/google/callback', async (req, res) => {
+    const browserKey = (req.headers.cookie ?? '').split(';').map(part => part.trim()).find(part => part.startsWith('codos_calendar_oauth='))?.slice('codos_calendar_oauth='.length) ?? '';
+    res.clearCookie('codos_calendar_oauth', { httpOnly: true, sameSite: 'lax', path: '/api/google/callback' });
+    try {
+      await google.finish(typeof req.query.state === 'string' ? req.query.state : '', typeof req.query.code === 'string' ? req.query.code : '', browserKey);
+      res.redirect(303, '/?calendar=connected');
+    } catch { res.redirect(303, '/?calendar=error'); }
+  });
+  app.post('/api/google/disconnect', (_req, res) => { google.disconnect(); res.json(google.status()); });
+  app.get('/api/google/calendars', async (_req, res) => res.json({ calendars: await google.calendars() }));
+  app.get('/api/google/events', async (req, res) => {
+    if (typeof req.query.month !== 'string' || (req.query.calendar !== undefined && typeof req.query.calendar !== 'string')) throw new InputError('Mes o calendario inválido.');
+    res.json({ events: await google.events(req.query.month, req.query.calendar as string ?? 'primary') });
+  });
+  app.get('/api/state', (_req, res) => {
+    const expenses = store.listExpenses();
+    res.json({ expenses, memories: store.listMemories(), chat: store.listChat(), totalCop: expenses.reduce((total, expense) => total + BigInt(expense.amountCop), 0n).toString() });
+  });
+  app.post('/api/expenses', (req, res) => res.status(201).json(store.addExpense(req.body)));
+  app.get('/api/finance', (_req, res) => res.json(store.finance.state()));
+  app.get('/api/market/quotes', async (_req, res) => {
+    const symbols = [...new Set(store.finance.state().investments.filter(row => row.marketEnabled).map(row => row.symbol as string))];
+    const quotes = await Promise.all(symbols.map(async symbol => {
+      try { return { symbol, data: await market.get(symbol, '1d') }; }
+      catch { return { symbol, error: 'Cotización no disponible. Se conserva el valor de referencia.' }; }
+    }));
+    res.json({ quotes, refreshSeconds: 300 });
+  });
+  app.get('/api/market/:symbol', async (req, res) => {
+    const symbol = req.params.symbol as string;
+    if (!store.finance.state().investments.some(row => row.marketEnabled && row.symbol === symbol)) throw new InputError('Activo no habilitado en tu portafolio.');
+    if (typeof req.query.range !== 'string') throw new InputError('Intervalo obligatorio.');
+    res.json(await market.get(symbol, req.query.range));
+  });
+  app.post('/api/finance/:operation', (req, res) => res.status(201).json(store.finance.write(req.params.operation as string, req.body)));
+  app.post('/api/memories', (req, res) => res.status(201).json(store.addMemory(req.body)));
+  app.patch('/api/memories/:id', (req, res) => res.json(store.editMemory(req.params.id as string, req.body)));
+  app.post('/api/chat', (req, res) => {
+    const saved = store.sendCommand(req.body);
+    if (['/activarcorreo', '/pausarcorreo'].includes(saved.text.toLowerCase())) { processor.invalidate(); if (store.connectors.config().enabled) void processor.run(); }
+    res.status(201).json(saved);
+  });
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
+  const errors: ErrorRequestHandler = (error, _req, res, _next) => {
+    const invalid = error instanceof InputError || error instanceof SyntaxError || error?.status === 413;
+    res.status(invalid ? (error?.status === 413 ? 413 : 400) : 500).json({ error: invalid ? (error instanceof InputError ? error.message : 'JSON inválido o demasiado grande.') : 'No se pudo completar la operación. Verifica el estado antes de reintentar.' });
+  };
+  app.use(errors);
+  return app;
+}

@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { pappyStore } from '../server/pappy.ts';
+
+test('Pappy conserva perfiles y documentos por familia, reintentos y lotes atómicos', () => {
+  const db = new DatabaseSync(':memory:');
+  const p = pappyStore(db, 'local');
+  const write = (key: string, operations: any[]) => p.write({ idempotencyKey: key, operations });
+  const set = (path: string, data: any, version = 0) => ({ path, data, version, action: 'set' });
+  write('parents', [set('users/papa', { uid: 'papa', displayName: 'Papá' }), set('users/mama', { uid: 'mama', displayName: 'Mamá' })]);
+  const child = set('children/hija', { name: 'Perfil de prueba', parentIds: ['papa', 'mama'] });
+  write('child', [child]); write('child', [child]);
+  assert.equal(p.list('children').length, 1);
+  assert.throws(() => write('child', [set('children/otra', { name: 'Otra', parentIds: ['papa'] })]), /Clave/);
+  assert.throws(() => write('bad-batch', [set('children/hija/days/2026-12-01', { date: '2026-12-01', assignedTo: 'papa' }), set('children/ajena/reminders/x', { title: 'No', dueDate: '2026-12-01', status: 'pending' })]), /Perfil/);
+  assert.equal(p.list('children/hija/days').length, 0);
+  assert.throws(() => write('bad-parent', [set('children/hija/days/2026-12-01', { date: '2026-12-01', assignedTo: 'ajeno' })]), /Responsable/);
+  assert.throws(() => write('bad-date', [set('children/hija/days/2026-02-30', { date: '2026-02-30' })]), /Fecha/);
+  assert.throws(() => write('remote-file', [set('children/hija/documents/x', { title: 'Documento', url: 'https://external.example/private.pdf', uploadedBy: 'papa' })]), /archivo|Archivo/);
+  write('reminder', [set('children/hija/reminders/r', { title: 'Tarea', dueDate: '2026-12-01', status: 'pending', responsibleParentId: 'mama' })]);
+  write('complete', [set('children/hija/reminders/r', { status: 'completed' }, 1)]);
+  assert.equal(p.list('children/hija/reminders')[0].data.status, 'completed');
+  assert.throws(() => write('stale', [set('children/hija/reminders/r', { title: 'Viejo' }, 1)]), /cambió/);
+  write('archive', [{ path: 'children/hija/reminders/r', action: 'archive', version: 2 }]);
+  assert.equal(p.list('children/hija/reminders').length, 0);
+  assert.equal(p.archived('hija').length, 1);
+  write('restore', [{ path: 'children/hija/reminders/r', action: 'restore', version: 3 }]);
+  assert.equal(p.list('children/hija/reminders')[0].data.status, 'completed');
+  assert.equal(pappyStore(db, 'other').list('children').length, 0);
+  db.close();
+});
+
+test('Pappy separa IDs similares y valida adjuntos y acuerdos familiares completos', () => {
+  const db=new DatabaseSync(':memory:'),p=pappyStore(db,'local'); let n=0;
+  const set=(path:string,data:any,version=0)=>p.write({idempotencyKey:String(++n),operations:[{path,data,version,action:'set'}]});
+  for(const id of ['p','m'])set('users/'+id,{uid:id,displayName:id});
+  for(const id of ['a_b','aXb'])set('children/'+id,{name:id,parentIds:['p','m']});
+  set('children/aXb/reminders/r',{title:'Otro perfil',dueDate:'2026-12-01',status:'pending'});
+  assert.equal(p.list('children/a_b/reminders').length,0);
+  set('children/a_b/appointments/a',{title:'Control',date:'2026-12-01',responsibleId:'p',medications:[{id:'med',name:'Medicina',frequency:'Según receta',endDate:'2026-12-02',createdBy:'p'}]});
+  set('children/a_b/exams/e',{title:'Examen',date:'2026-12-02',status:'pending',appointmentId:'a',createdBy:'p',files:[{url:'data:application/pdf;base64,JVBERi0xLjQ=',name:'resultado.pdf',type:'application/pdf'}]});
+  set('children/a_b/recipes/r',{title:'Receta',description:'Manual',ingredients:['Ingrediente'],instructions:'Preparar',type:'almuerzo',createdBy:'p'});
+  set('children/a_b/meals/m',{date:'2026-12-01',type:'almuerzo',description:'Comida',recipeId:'r',createdBy:'m'});
+  set('children/a_b/agreements/a',{title:'Propuesta',content:'Contenido',status:'pending',proposedBy:'p',acceptedBy:['p'],annexes:[]});
+  assert.throws(()=>set('children/a_b/agreements/a',{status:'accepted'},1),/aceptación/);
+  set('children/a_b/agreements/a',{status:'accepted',acceptedBy:['p','m']},1);
+  assert.throws(()=>set('children/a_b/agreements/a',{content:'Sobrescrito'},2),/aceptado/);
+  set('children/a_b/agreements/a',{annexes:[{text:'Anexo',addedBy:'m',addedAt:'2026-11-30T12:00:00Z'}]},2);
+  assert.equal(p.get('children/a_b/agreements/a')?.data.annexes.length,1);
+  assert.throws(()=>set('children/a_b/documents/unsafe',{title:'Archivo',uploadedBy:'p',url:'data:text/html;base64,PHNjcmlwdD4='}),/Archivo/);
+  db.close();
+});

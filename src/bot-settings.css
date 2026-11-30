@@ -1,0 +1,14 @@
+.bot-settings { display:grid; gap:var(--space-5); min-width:0; }
+.bot-settings h2,.bot-settings h3 { display:flex; align-items:center; gap:var(--space-2); margin:0; }
+.bot-settings h2 { font-size:var(--text-section); }
+.bot-settings h3 { font-size:var(--text-title); }
+.bot-settings h2 svg,.bot-settings h3 svg { width:var(--text-section); height:var(--text-section); color:var(--color-primary); }
+.bot-settings-fields { border:0; padding:0; margin:0; min-width:0; }
+.bot-settings .connector-form { max-width:none; margin-bottom:0; }
+.bot-settings small { color:var(--color-muted); }
+.bot-settings-actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3); margin-top:var(--space-4); }
+.bot-status-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-4); margin:var(--space-4) 0; }
+.bot-status-grid dt { padding:0; margin:0; color:var(--color-muted); font-size:var(--text-caption); }
+.bot-status-grid dd { padding:0; border:0; margin:var(--space-1) 0 0; font-size:var(--text-body); overflow-wrap:anywhere; }
+.bot-settings .error .ui-button { margin-left:var(--space-2); }
+@media(max-width:600px) { .bot-status-grid { grid-template-columns:1fr; } }

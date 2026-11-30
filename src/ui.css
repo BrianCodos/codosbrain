@@ -1,0 +1,86 @@
+/* Shared primitives. Loaded after feature styles to keep the UI contract consistent. */
+.ui-button, .monymi-app .ui-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--control-height); min-width: var(--control-height); padding: var(--space-2) var(--space-4); border: 1px solid transparent;
+  border-radius: var(--radius-control); font:var(--font-weight-label) var(--text-body)/1.4 var(--font-body);
+  background: var(--color-primary); color: var(--color-on-primary); box-shadow: none;
+  cursor: pointer; transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+.ui-button:hover, .monymi-app .ui-button:hover { background: var(--color-buttonHover); color: var(--color-on-primary); }
+.ui-button[data-variant=secondary], .ui-button[data-variant=outline],
+.monymi-app .ui-button[data-variant=secondary], .monymi-app .ui-button[data-variant=outline] { background: var(--color-raised); color: var(--color-text); border-color: transparent; }
+.ui-button[data-variant=ghost], .monymi-app .ui-button[data-variant=ghost] { background: transparent; color: var(--color-accent-text); }
+.ui-button:is([data-variant=secondary],[data-variant=outline],[data-variant=ghost]):hover,
+.monymi-app .ui-button:is([data-variant=secondary],[data-variant=outline],[data-variant=ghost]):hover { background: var(--color-navHover); color: var(--color-text); }
+.ui-button[data-variant=danger], .monymi-app .ui-button[data-variant=danger] { background: var(--color-danger); color: var(--color-on-primary); }
+.ui-button[data-variant=danger]:hover, .monymi-app .ui-button[data-variant=danger]:hover { background: color-mix(in srgb, var(--color-danger) 80%, white); }
+.ui-button[data-size=sm], .monymi-app .ui-button[data-size=sm] { min-height: var(--control-small); padding: var(--space-1-5) var(--space-2-5); font-size: var(--text-small); }
+.ui-button[data-size=lg], .monymi-app .ui-button[data-size=lg] { min-height: 44px; padding-inline: var(--space-5); }
+.ui-button[data-icon-only], .monymi-app .ui-button[data-icon-only] { min-width: var(--control-height); padding: var(--space-2); }
+.ui-button:disabled, .monymi-app .ui-button:disabled { background: var(--color-buttonDisabled); color: var(--color-muted); opacity: 1; cursor: not-allowed; }
+.ui-button-icon { display: inline-flex; }
+.ui-button svg { width: 16px; height: 16px; }
+.ui-surface { background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: var(--radius); padding: var(--card-padding); min-width: 0; }
+.ui-badge, .monymi-app .ui-badge { --badge-color: var(--color-muted); display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); color: var(--badge-color); background: color-mix(in srgb, var(--badge-color) 12%, transparent); font: 500 var(--text-caption)/1.5 var(--font-body); }
+.ui-badge[data-tone=accent] { --badge-color: var(--color-accent-text); }
+.ui-badge[data-tone=success] { --badge-color: var(--color-success); }
+.ui-badge[data-tone=danger] { --badge-color: var(--color-danger); }
+.ui-badge[data-tone=warning] { --badge-color: var(--color-warning); }
+.ui-badge[data-tone=info] { --badge-color: var(--color-info); }
+.ui-empty { display: grid; justify-items: center; align-content: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); text-align: center; }
+.ui-empty h3 { margin: 0; font-size:var(--text-title); color: var(--color-text); }
+.ui-empty-description { max-width: 48ch; font-size: var(--text-body); color: var(--color-muted); }
+.ui-empty-description p { margin: 0; }
+.ui-empty-icon { display: inline-grid; place-items: center; color: var(--color-accent-text); margin-bottom: var(--space-1); }
+.ui-empty-icon svg { width: 24px; height: 24px; }
+.ui-disclosure { margin: 0; font-size: var(--text-small); }
+.ui-disclosure summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-small); cursor: pointer; color: var(--color-muted); list-style: none; }
+.ui-disclosure summary::-webkit-details-marker { display: none; }
+.ui-disclosure summary::before { content: '›'; font-size:var(--text-title); transition: transform var(--motion-fast); }
+.ui-disclosure[open] summary::before { transform: rotate(90deg); }
+.ui-disclosure summary:hover { color: var(--color-text); }
+.ui-disclosure > div { padding: var(--space-1) 0 var(--space-2); }
+.ui-section-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-5); }
+.ui-section-header h2 { font-size: var(--text-section); margin: 0; }
+.ui-section-header p { font-size: var(--text-body); color: var(--color-muted); margin: var(--space-1-5) 0 0; }
+.ui-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.monymi-app .ui-section-header h2 { font-size: var(--text-section); line-height: 1.3; }
+.monymi-app .ui-section-header p { margin-top: var(--space-1-5); }
+.monymi-app .ui-field { background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--radius-control); width: 100%; min-height: var(--control-height); color: var(--color-text); font-size: var(--text-body); }
+.monymi-app .ui-field[aria-invalid=true] { border-color: var(--color-danger); }
+.monymi-app button.bg-emerald-500 { color: var(--color-on-primary); }
+.monymi-app .bg-emerald-500.text-white { color: var(--color-on-primary); }
+.monymi-app table { font-variant-numeric: tabular-nums; }
+.monymi-app table th { font-size: var(--text-caption); text-transform: none; letter-spacing: 0; }
+.monymi-app table td { font-size: var(--text-small); }
+.monymi-app .budget-category-table { overflow-x: auto; }
+.monymi-app .budget-category-table table { min-width: 1040px; }
+.monymi-app .budget-category-table input[aria-label^="Nombre"],
+.monymi-app .budget-category-table input[aria-label^="Asignado"] { min-width:0; max-width:100%; text-overflow:ellipsis; }
+.monymi-app .budget-category-table td:first-child > div { min-width:0; }
+.monymi-app .budget-category-table td:nth-child(2) > span { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.monymi-app .budget-category-table td:nth-child(n+3) { white-space: nowrap; overflow-wrap: normal; }
+.monymi-app .ui-surface { box-shadow: none; }
+.ui-form-panel { max-width: 760px; }
+.ui-form-panel fieldset > .ui-button { align-self: flex-start; }
+.expense-disclosure { margin-bottom: var(--space-5); }
+.expense-disclosure > summary { cursor: pointer; min-height: var(--control-small); align-content: center; font-weight:var(--font-weight-heading); }
+.expense-disclosure[open] > summary { margin-bottom: var(--space-4); }
+.context-sidebar button[aria-current]:hover { color: var(--color-accent-text); background: var(--color-accent-soft); }
+@media(max-width:700px) { .ui-form-panel fieldset > .ui-button { align-self: stretch; } }
+.sidebar nav, .context-sidebar nav { scrollbar-width: thin; scrollbar-color: var(--color-divider) transparent; }
+@media(max-width:700px) {
+  .sidebar { padding: var(--space-3) var(--space-4); gap: var(--space-3); }
+  .context-sidebar h2, .budget-sidebar-list { display: none; }
+  .context-sidebar { padding: var(--space-2) var(--space-4); }
+  .reminders input, .reminders select, .reminders textarea, .monymi-app .ui-field { font-size:var(--text-title); }
+}
+/* Focus is an interaction state, never persistent selection decoration. */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible,
+.monymi-app :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+:where(input, select, textarea)[aria-invalid=true] { border-color: var(--color-danger); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+.bank-logo-wrap { width:112px; height:40px; padding:var(--space-1) var(--space-2); background:var(--color-logo-canvas); border-radius:var(--radius-sm); display:flex; align-items:center; flex-shrink:0; }
+.bank-logo { display:block; width:100%; max-width:120px; height:32px; object-fit:contain; background:var(--color-logo-canvas); border-radius:var(--radius-sm); }
+.bank-source-row { flex-wrap:wrap; }
+@media(max-width:700px) { .bank-source-row > .min-w-0 { min-width:140px; } .bank-source-row > .text-right { flex:1; text-align:left; padding-left:var(--space-6); } }

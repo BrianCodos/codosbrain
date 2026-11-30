@@ -1,0 +1,89 @@
+@tailwind components;
+.monymi-app :where(button) { background: transparent; color: inherit; padding: 0; border-radius: 0; }
+.monymi-app :where(input, select) { width: auto; margin: 0; }
+.monymi-app :where(table) { width: 100%; border-collapse: collapse; }
+@tailwind utilities;
+
+.monymi-app {
+  --text-h1-size: var(--text-metric); --text-h2-size: var(--text-section); --text-h3-size: var(--text-title);
+  --text-body-size: var(--text-body); --text-muted-size: var(--text-small); --text-label-size: var(--text-body);
+  color: var(--color-text); min-width: 0; font-family: Lato, 'Google Sans', 'Segoe UI', sans-serif;
+}
+.monymi-app *, .monymi-app ::before, .monymi-app ::after { box-sizing: border-box; border-style: solid; border-width: 0; }
+.monymi-app h1, .monymi-app h2, .monymi-app h3, .monymi-app p { margin: 0; }
+.monymi-app button, .monymi-app input, .monymi-app select { font: inherit; }
+.monymi-app button { cursor: pointer; min-height: 36px; }
+.monymi-app button:disabled { cursor: not-allowed; background: transparent; color: var(--color-muted); opacity: .35; }
+.monymi-app button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.monymi-app svg { flex-shrink: 0; }
+.finance .monymi-app form { max-width: none; margin: 0; padding: 0; }
+.monymi-app [role="button"]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.monymi-app [hidden] { display: none !important; }
+.monymi-app .local-limits { color: var(--color-muted); font-size: .8rem; margin-bottom: var(--space-4); }
+.monymi-app .local-budget-form { background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: var(--radius); padding: var(--space-6); max-width: 900px; margin: 0 auto; }
+.monymi-app .local-budget-form h3 { margin-bottom: var(--space-6); }
+.monymi-app .local-budget-form fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+.monymi-app .local-budget-form label { display: grid; gap: var(--space-2); font-size:var(--text-body); }
+.monymi-app .local-budget-form input { width: 100%; border: 1px solid var(--color-divider); background: var(--color-background); padding: var(--space-3); border-radius:var(--radius); }
+.monymi-app .local-budget-form button { background: var(--color-primary); color: var(--color-background); border-radius: var(--radius-control); padding: var(--space-3) var(--space-6); grid-column: 1/-1; justify-self: end; }
+@media (max-width: 600px) { .monymi-app .local-budget-form fieldset { grid-template-columns: 1fr; } }
+.monymi-app dialog { max-width: 460px; width: calc(100% - 32px); background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-divider); border-radius: var(--radius); padding: var(--space-6); }
+.monymi-app dialog::backdrop { background: var(--color-overlay); }
+@media (max-width: 700px) { .monymi-app button { min-height: 44px; } .monymi-app { padding-bottom: 80px; } }
+
+/* Compact category rows: retain native table layout and a shared vertical center. */
+.monymi-app .budget-category-table > .ui-table-scroll > table > tbody > tr > td:not([colspan]) {
+  display: table-cell;
+  vertical-align: middle;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+.monymi-app .budget-category-table > .ui-table-scroll > table > tbody > tr > td > input,
+.monymi-app .budget-category-table > .ui-table-scroll > table > tbody > tr > td > div > input {
+  height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin: 0;
+}
+.monymi-app .budget-category-table > .ui-table-scroll > table > tbody > tr > td > div > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.monymi-app .budget-category-table > .ui-table-scroll > table > tbody > tr > td:nth-child(6) > div {
+  margin: 0 auto;
+}
+.monymi-app .budget-category-table > .ui-table-scroll > table > tbody > tr > td svg { display: block; }
+@media (min-width: 701px) {
+  .monymi-app .budget-category-table > .ui-table-scroll > table > tbody > tr > td input { min-height: 36px; }
+}
+
+/* Icon-only controls have square hit areas; labels and amounts retain their own width. */
+.monymi-app button:has(> svg):not(:has(span)):not(:has(input)):not(.w-full):not(.ui-button) {
+  aspect-ratio: 1; min-width: 36px; height: 36px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.monymi-app [role="button"][aria-roledescription="sortable"] {
+  min-width: 28px; width: 28px; height: 28px; padding: 0; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.monymi-app .budget-group-label { overflow: visible; }
+.monymi-app .budget-group-label > span { min-width: 0; }
+.monymi-app .budget-group-label > div:has(> svg):not(:has(span)) { flex-shrink:0; aspect-ratio:1; display:flex; align-items:center; justify-content:center; }
+.monymi-app .budget-detail-header { display:grid; grid-template-columns:minmax(180px,auto) 1fr; align-items:center; gap:var(--space-4); margin-bottom:var(--space-5); }
+.monymi-app .budget-title-row { grid-column:1; grid-row:1; }
+.monymi-app .budget-header-tools { grid-column:2; grid-row:1; justify-content:flex-end; }
+.monymi-app .budget-header-progress { grid-column:1 / -1; grid-row:2; }
+@media(max-width:1200px) {
+  .monymi-app .budget-detail-header { grid-template-columns:1fr; }
+  .monymi-app .budget-header-tools { grid-column:1; grid-row:2; justify-content:flex-start; }
+  .monymi-app .budget-header-progress { grid-row:3; }
+}
+@media(max-width:700px) {
+  .monymi-app button:has(> svg):not(:has(span)):not(:has(input)):not(.w-full):not(.ui-button) { min-width:44px; height:44px; }
+}
+
+.monymi-app .budget-group-label > div:has(> svg):not(:has(span)):not([role="button"]) { width:28px; height:28px; padding:0; }
+.monymi-app button > svg { display:block; }
+
+.monymi-app .budget-group-label > div:has(> span) { flex-shrink:0; white-space:nowrap; }
