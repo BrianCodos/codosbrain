@@ -6,4 +6,6 @@ test('Calendario agrupa filtros y coloca integración en Configuración',()=>{
  assert.ok(pages);
  assert.ok(pages.includes('Configuración'));
  assert.ok(!pages.includes('Google Calendar'));
+ assert.ok(pages.includes('Calendario de pagos'));
+ assert.ok(!(contextual['Mis finanzas'] as readonly string[]).includes('Calendario de pagos'));
 });

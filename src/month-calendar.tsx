@@ -71,6 +71,7 @@ export function MonthCalendar({ month, selectedDay, today = bogotaDay(), onSelec
         </button>
         {onCreateDay && cell.isCurrentMonth && <Button className="ui-calendar-create" variant="ghost" iconOnly icon={<Plus size={14} />} disabled={inactive}
           aria-label={`Crear evento el ${key}`} title={`Crear evento el ${key}`} onClick={() => onCreateDay(key)} />}
+        {items.length > 1 && <span className="ui-calendar-compact-count" aria-hidden="true">+{items.length - 1}</span>}
         <div className="ui-calendar-items">{items.slice(0, 2).map(item => <CalendarItemLabel key={item.id} item={item} disabled={inactive} />)}
           {items.length > 2 && <span className="ui-calendar-more">+{items.length - 2} más</span>}
         </div>

@@ -1,0 +1,10 @@
+Acreedor: Banco Norte
+Concepto: Crédito de libre inversión
+Capital: 12000000
+Fecha de desembolso: 2026-11-15
+Primera cuota: 2026-12-15
+Plazo: 24 meses
+Tasa mensual: 1.2 %
+Seguro mensual: 18000
+Referencia: CP-1042
+Notas: Cuota mensual con seguro de vida.

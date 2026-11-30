@@ -271,7 +271,7 @@ export const MoneySourcesView: React.FC<MoneySourcesViewProps> = ({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 accounts-workspace">
       <PageHeader
         title="Mis Cuentas"
         subtitle="Registra tus cuentas y tarjetas con su saldo real y tasa de interés, y revisa tus gastos por fuente."
@@ -327,14 +327,14 @@ export const MoneySourcesView: React.FC<MoneySourcesViewProps> = ({
                     size={16}
                     className={`shrink-0 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-transform ${isExpanded ? '' : '-rotate-90'}`}
                   />
-                  <div className={source.institution === 'bancolombia' ? 'bank-logo-wrap' : 'h-9 w-9 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center shrink-0'}>
+                  <div className={source.institution === 'bancolombia' ? 'bank-logo-wrap account-identity-icon' : 'account-identity-icon h-9 w-9 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center shrink-0'}>
                     {source.institution === 'bancolombia' ? <img className="bank-logo" src="/banks/bancolombia.svg" alt="Bancolombia" /> : getIcon(source.type)}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{source.name}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{getTypeLabel(source.type)}</p>
-                    {source.last4 && <p className="text-xs text-slate-500 dark:text-slate-400">•••• {source.last4}</p>}
-                    {source.statementEnd && <p className="text-xs text-slate-500 dark:text-slate-400">Extracto al {source.statementEnd} · sin conexión bancaria</p>}
+                    <p className="account-inline-meta">{getIcon(source.type)}<span>{getTypeLabel(source.type)}</span>{source.last4 && <span>•••• {source.last4}</span>}</p>
+
+                    {source.statementEnd && <p className="text-xs text-slate-500 dark:text-slate-400">Extracto al {source.statementEnd}</p>}
                   </div>
                   {!!source.budget && (
                     <Badge color="emerald" size="sm" className="hidden sm:inline-flex shrink-0">

@@ -25,7 +25,7 @@ export function Chat({ entries, draft, onDraft, onSend, busy }: {
       </article>)}
     </div>
     <div className="quick-actions">{['/ayuda', '/gastos', '/memoria', '/correo'].map(command =>
-      <Button className="secondary" key={command} disabled={busy} onClick={() => onDraft(command)}>{command}</Button>)}
+      <Button size="sm" className="secondary" key={command} disabled={busy} onClick={() => onDraft(command)}>{command}</Button>)}
     </div>
     <form onSubmit={onSend} className="composer">
       <label htmlFor={commandId}>Mensaje o comando local</label>

@@ -1,13 +1,13 @@
 import { PanelToggle, SidebarNavItem } from './panel-controls.tsx';
-import { Users, UserRound, Stethoscope, Utensils, FileSignature, ContactRound, Bell, LayoutDashboard, MessageSquare, Terminal, Activity, Wallet, ArrowLeftRight, Landmark, HandCoins, CalendarClock, ChartNoAxesCombined, Archive, CalendarDays, ListTodo, Receipt, CalendarPlus, Link, BookOpen, Plus, History, Library, Info, Settings2, Brain, ShieldCheck, Database, type LucideIcon } from 'lucide-react';
+import { CreditCard, Users, UserRound, Stethoscope, Utensils, FileSignature, ContactRound, Bell, LayoutDashboard, MessageSquare, Terminal, Activity, Wallet, ArrowLeftRight, Landmark, HandCoins, CalendarClock, ChartNoAxesCombined, Archive, CalendarDays, ListTodo, Receipt, CalendarPlus, Link, BookOpen, Plus, History, Library, Info, Settings2, Brain, ShieldCheck, Database, type LucideIcon } from 'lucide-react';
 import type { FinanceData } from './finance-ui.tsx';
 export const contextual = {
   'Mi espacio': ['Resumen', 'Información'],
-  'Mis finanzas': ['Resumen', 'Presupuestos', 'Movimientos', 'Cuentas', 'Deudas', 'Calendario de pagos', 'Inversiones', 'Archivados'],
-  Calendario: ['Calendario', 'Agenda', 'Mis eventos', 'Archivados', 'Configuración'],
+  'Mis finanzas': ['Resumen', 'Presupuestos', 'Movimientos', 'Cuentas', 'Mis tarjetas', 'Deudas', 'Inversiones', 'Archivados'],
+  Calendario: ['Calendario', 'Calendario de pagos', 'Agenda', 'Mis eventos', 'Archivados', 'Configuración'],
   Suscripciones: ['Activas', 'Archivadas'],
   Pappy: ['Resumen', 'Perfil', 'Calendario', 'Salud', 'Comidas', 'Recordatorios', 'Documentos', 'Acuerdos', 'Contactos', 'Archivados', 'Configuración'],
-  Memoria: ['Todas', 'Crear', 'Procedencia'],
+  Memoria: ['Conversaciones', 'Todas', 'Crear', 'Procedencia'],
   Documentos: ['Biblioteca', 'Capacidades'],
   Configuración: ['General', 'Bot', 'Apps conectadas', 'Mi cerebro', 'Memoria', 'Comandos', 'Actividad', 'Privacidad', 'Almacenamiento'],
 } as const;
@@ -38,6 +38,7 @@ export function SectionIcon({ section }: { section: Section }) {
     <path d={iconPaths[section]} />
   </svg>;
 }
+export const sectionLabel = (section: Section) => section === 'Pappy' ? 'Violeta' : section;
 export const sections = Object.keys(contextual).filter(section => section !== 'Memoria') as Section[];
 export type Selection = Record<Section, string>;
 export const initialSelection = Object.fromEntries((Object.keys(contextual) as Section[]).map(section => [section, contextual[section][0]])) as Selection;
@@ -51,7 +52,7 @@ const pageIcons: Record<string, LucideIcon> = {
   Información: Library, 'Apps conectadas': Link,
   Activas: Receipt, Archivadas: Archive,
   Resumen: LayoutDashboard, Conversación: MessageSquare, Comandos: Terminal, Actividad: Activity,
-  Presupuestos: Wallet, Movimientos: ArrowLeftRight, Cuentas: Landmark, Deudas: HandCoins,
+  Presupuestos: Wallet, Movimientos: ArrowLeftRight, Cuentas: Landmark, 'Mis tarjetas': CreditCard, Deudas: HandCoins,
   'Calendario de pagos': CalendarClock, Inversiones: ChartNoAxesCombined, Archivados: Archive,
   Calendario: CalendarDays, Agenda: ListTodo, 'Pago de facturas': Receipt, 'Mis eventos': CalendarPlus,
   'Google Calendar': Link, Memoria: BookOpen, Todas: BookOpen, Crear: Plus, Procedencia: History,
@@ -65,14 +66,14 @@ export function contextualNote(section: Section, page: string, finance?: Finance
   if (section === 'Mis finanzas') {
     const count = (kind: string) => finance ? String((finance[kind] ?? []).length) : '—';
     return ({ Resumen: 'Una vista de tus cuentas, deudas y portafolio.', Movimientos: `${count('movements')} movimientos registrados. Filtra por cuenta, fecha o presupuesto.`,
-      Cuentas: `${count('accounts')} cuentas locales. Sus saldos se calculan desde los movimientos.`, Deudas: `${count('debts')} deudas registradas. Consulta capital y abonos.`,
+      Cuentas: `${count('accounts')} cuentas locales. Sus saldos se calculan desde los movimientos.`, Deudas: 'Condiciones del crédito, plan de cuotas e historial de abonos.',
       'Calendario de pagos': 'Facturas, obligaciones y vencimientos. No ejecuta pagos.',
       Inversiones: `${count('investments')} posiciones. ${finance?.investments?.some(row => row.marketEnabled) ? 'Precios públicos cada 5 min con el servidor encendido.' : 'Valora y revisa tus posiciones.'}`,
       Archivados: 'Presupuestos conservados con su historial. Puedes restaurarlos.' } as Record<string, string>)[page] ?? '';
   }
   return ({ Bot: 'Identidad, credenciales y acceso personal de tu bot de Telegram.', Información: 'Información extraída del correo, con procedencia y revisión de casos ambiguos.', 'Apps conectadas': 'Gmail, análisis con Gemini y controles del procesamiento automático.', Resumen: 'Lo próximo en tu agenda y un vistazo a tus finanzas.', Conversación: 'Tu chat local y su historial. Telegram se configura en Bot.',
     Comandos: 'Consultas locales explícitas para navegar y revisar tus datos.', Actividad: 'Historial de comandos, movimientos y memorias.',
-    Calendario: 'Eventos por fecha, con un color para cada tipo.', Agenda: 'Tus próximos eventos en orden cronológico.', 'Pago de facturas': 'Calendario de facturas. No se realizan pagos.',
+    Calendario: 'Eventos por fecha, con un color para cada tipo.', 'Calendario de pagos': 'Facturas, obligaciones y vencimientos.', Agenda: 'Tus próximos eventos en orden cronológico.', 'Pago de facturas': 'Calendario de facturas. No se realizan pagos.',
     'Mis eventos': 'Eventos propios guardados en este equipo.', Configuración: 'Integraciones del calendario y conexión con Google Calendar.', Archivados: 'Eventos archivados que puedes consultar y recuperar.',
     Todas: 'Recuerdos guardados por ti, visibles y corregibles.', Crear: 'Guarda un recuerdo e indica su procedencia.', Procedencia: 'Revisa de dónde viene cada recuerdo.',
     Biblioteca: 'Tu biblioteca de documentos. Función prevista.', Capacidades: 'Consulta qué funciones están disponibles y cuáles están pendientes.',
@@ -84,7 +85,7 @@ export function ContextSidebar({ section, selected, busy, onSelect, budgets, sel
   collapsed?: boolean; focused?: boolean; onToggle?: () => void; finance?: FinanceData;
 }) {
   return <aside id="context-sidebar" className="context-sidebar" inert={focused} aria-label="Menú contextual">
-    <div className="context-heading"><h2>{section}</h2><PanelToggle collapsed={collapsed} context onClick={() => onToggle?.()} /></div>
+    <div className="context-heading"><h2>{sectionLabel(section)}</h2><PanelToggle collapsed={collapsed} context onClick={() => onToggle?.()} /></div>
     <nav aria-label="Navegación contextual">
       {contextual[section].map(page => <SidebarNavItem key={page} label={page} icon={<PageIcon page={page} />} collapsed={collapsed} disabled={busy}
         aria-current={selected === page ? 'page' : undefined} onClick={() => onSelect(page)} />)}

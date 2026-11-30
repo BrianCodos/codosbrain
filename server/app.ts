@@ -1,3 +1,4 @@
+import { SubscriptionAnalyzer } from './subscription-import.ts';
 import express from 'express';
 import type { ErrorRequestHandler } from 'express';
 import { randomBytes } from 'node:crypto';
@@ -43,12 +44,27 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   });
   app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   app.use('/api/pappy/write', express.json({ limit: '12mb' }));
+  app.use('/api/subscriptions/analyze', express.json({ limit:'256kb' }));
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/pappy/records', (req, res) => res.json(store.pappy.list(String(req.query.path ?? ''))));
   app.get('/api/pappy/record', (req, res) => res.json(store.pappy.get(String(req.query.path ?? '')) ?? null));
   app.get('/api/pappy/archived', (req, res) => res.json(store.pappy.archived(String(req.query.childId ?? ''))));
   app.post('/api/pappy/write', (req, res) => res.json(store.pappy.write(req.body)));
   app.get('/api/session', (_req, res) => res.json({ token, mode: 'local-sin-ia' }));
+  app.post('/api/subscriptions/analyze',async(req,res)=>{
+    if(typeof req.body?.text!=='string'||!req.body.text.trim()||req.body.text.length>40000)throw new InputError('Selecciona un archivo con hasta 40.000 caracteres.');
+    const config=store.connectors.config();
+    if(!config.apiKey||!config.paidProject)throw new InputError('Configura Gemini en Configuración → Apps conectadas antes de analizar.');
+    const day=new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
+    if(!store.connectors.reserve(day))throw new InputError('Se alcanzó el límite diario de análisis.');
+    const result=await new SubscriptionAnalyzer().analyze(req.body.text,config.apiKey);
+    store.connectors.recordTokens(day,result.inputTokens,result.outputTokens);res.json({items:result.items});
+  });
+  app.get('/api/chat-memory', (_req,res)=>res.json(store.chatMemory.list()));
+  app.patch('/api/chat-memory/:id', (req,res)=>res.json(store.chatMemory.edit(req.params.id as string,req.body)));
+  app.get('/api/chat-memory/:id/file', (req,res)=>{const id=req.params.id as string;res.type('text/markdown').attachment('memoria-'+id+'.md').send(store.chatMemory.markdown(id));});
+  app.get('/api/bot/personality', (_req,res)=>res.json(store.chatMemory.personality()));
+  app.post('/api/bot/personality', (req,res)=>res.json(store.chatMemory.setPersonality(req.body)));
   app.get('/api/bot', (_req, res) => res.json(telegram.status()));
   app.post('/api/bot', (req, res) => res.json(telegram.configure(req.body)));
   app.post('/api/bot/verify', async (_req, res) => res.json(await telegram.verify()));
@@ -106,7 +122,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   });
   app.get('/api/state', (_req, res) => {
     const expenses = store.listExpenses();
-    res.json({ expenses, memories: store.listMemories(), chat: store.listChat(), totalCop: expenses.reduce((total, expense) => total + BigInt(expense.amountCop), 0n).toString() });
+    res.json({ expenses, memories: store.listMemories(), chat: store.listChat(), chatMemoryCount:store.chatMemory.list().length, totalCop: expenses.reduce((total, expense) => total + BigInt(expense.amountCop), 0n).toString() });
   });
   app.post('/api/expenses', (req, res) => res.status(201).json(store.addExpense(req.body)));
   app.get('/api/finance', (_req, res) => res.json(store.finance.state()));

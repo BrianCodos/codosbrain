@@ -46,7 +46,7 @@ export function PappyWorkspace({page,onNavigate}:{page:string;onNavigate:(page:s
       setSelected(savedChild.id);localStorage.setItem('codosbrain:pappy:child',savedChild.id);setCreating(false);setIds([crypto.randomUUID(),crypto.randomUUID(),crypto.randomUUID()]);
     } catch(e){reportError(e);}
   }
-  const selecting=<PageToolbar label="Pappy" context="Familia y cuidado compartido">
+  const selecting=<PageToolbar label="Violeta" context="Familia y cuidado compartido">
     {children.length>0&&<label className="pappy-selector">Perfil<select aria-label="Perfil familiar" value={child?.id??''} onChange={e=>{setSelected(e.target.value);setActor('');localStorage.setItem('codosbrain:pappy:child',e.target.value);setError('');}}>{children.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
     {parents.length>0&&<label className="pappy-selector">Registrar como<select aria-label="Registrar como" value={currentUser?.uid??''} onChange={e=>{setActor(e.target.value);setError('');}}>{parents.map(u=><option key={u.uid} value={u.uid}>{u.displayName}</option>)}</select></label>}
     <ToolbarAction label="Nuevo perfil" icon={<Plus/>} onClick={()=>{setCreating(true);setError('');}} />

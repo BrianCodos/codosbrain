@@ -1,7 +1,7 @@
 import { ReminderCard } from './reminder-card.tsx';
 import { Button } from './ui.tsx';
 import { Table } from './data-table.tsx';
-import { PageToolbar, ToolbarAction } from './page-toolbar.tsx';
+import { PageToolbar, ToolbarAction, ViewSwitcher } from './page-toolbar.tsx';
 import { RefreshCw } from 'lucide-react';
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -119,15 +119,14 @@ export function Reminders({ page, api = request, initialMonth, onBusy, initialVi
       <p className="muted">Los eventos de Google se consultan al abrir esta sección, cambiar de mes o pulsar Actualizar agenda. No se guardan copias de ellos en la base local.</p>
     </section> : <>
       {<div className="reminder-toolbar">
-        <PageToolbar label={page} context={<MonthNavigation month={month} onChange={changeMonth} onToday={setDay} disabled={busy}><Button onClick={() => newEvent()} disabled={busy || !snapshot || !!draft}>{page === 'Pago de facturas' ? 'Nuevo pago' : 'Crear evento'}</Button></MonthNavigation>}>{toolbarActions}</PageToolbar>
-        <div className="reminder-filters">
+        <PageToolbar label={page} filters={<div className="reminder-filters">
           <EventTypeFilter selected={kinds} onChange={setKinds} disabled={busy} only={page === 'Pago de facturas' ? 'bill' : undefined}
             googleOnly={googleOnly} onGoogleChange={page !== 'Mis eventos' && page !== 'Archivados' ? setGoogleOnly : undefined} />
           {snapshot?.google.connected && page !== 'Mis eventos' && <label>Calendario de Google<select value={calendar} disabled={busy || googleLoading} onChange={e => setCalendar(e.target.value)}><option value="primary">Mi calendario principal</option>{calendars.filter(row => !row.primary).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}
-          <ToolbarAction label="Actualizar agenda" icon={<RefreshCw />} disabled={busy || googleLoading} onClick={() => void work(async () => { await refresh(); setRevision(value => value + 1); })} />
-        </div>
+
+        </div>} context={<MonthNavigation month={month} onChange={changeMonth} onToday={setDay} disabled={busy}><Button onClick={() => newEvent()} disabled={busy || !snapshot || !!draft}>{page === 'Pago de facturas' ? 'Nuevo pago' : 'Crear evento'}</Button></MonthNavigation>}>{toolbarActions}<ViewSwitcher label="Vista de contenido" value={view} onChange={next => { setView(next); setDay(''); }} options={[{ value: 'table', label: 'Tabla' }, { value: 'calendar', label: 'Calendario' }]} /><ToolbarAction label="Actualizar agenda" icon={<RefreshCw />} disabled={busy || googleLoading} onClick={() => void work(async () => { await refresh(); setRevision(value => value + 1); })} /></PageToolbar>
+
       </div>}
-      <div className="calendar-view-switch" role="group" aria-label="Vista de contenido"><Button className="secondary" aria-pressed={view === 'table'} onClick={() => { setView('table'); setDay(''); }}>Tabla</Button><Button className="secondary" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}>Calendario</Button></div>
       {googleLoading && <p role="status">Consultando Google Calendar…</p>}
       {view !== 'calendar' && editor}
       <CalendarLayout stacked={view !== 'calendar'} aside={

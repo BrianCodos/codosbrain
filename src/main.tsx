@@ -20,3 +20,7 @@ import './bot-settings.css';
 import './pappy.css';
 initializeTheme();
 createRoot(document.getElementById('root')!).render(<App/>);
+
+import './debt-workspace.css';
+import './workspace-refinements.css';
+import './home-dashboard.css';

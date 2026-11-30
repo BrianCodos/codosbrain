@@ -1,5 +1,5 @@
 import type { Expense, Memory, ChatEntry } from '../server/store.ts';
-export interface State { expenses: Expense[]; memories: Memory[]; chat: ChatEntry[]; totalCop: string }
+export interface State { expenses: Expense[]; memories: Memory[]; chat: ChatEntry[]; totalCop: string; chatMemoryCount?: number }
 let token = '';
 export class ApiError extends Error { status: number; constructor(message: string, status: number) { super(message); this.status=status; } }
 export async function request<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {

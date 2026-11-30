@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { InputError, textField, type Expense } from './store.ts';
 import { positionValueMinor } from '../src/investment-model.ts';
+import { validateDebtTerms, debtSchedule } from '../shared/debt-terms.ts';
 
 export interface FinanceRecord {
   id: string;
@@ -102,17 +103,33 @@ export function financeStore(db: DatabaseSync, owner: string) {
       }
       const base: FinanceRecord = { id: randomUUID(), createdAt: new Date().toISOString(), version: 1 };
       let result: FinanceRecord;
-      if (kind === 'subscriptions') {
+      if (kind === 'cards') {
+        const allowed=['id','version','idempotencyKey','name','bank','network','type','last4','accountId','closingDay','paymentDay'];
+        if(Object.keys(input).some(key=>!allowed.includes(key)))throw new InputError('La tarjeta solo admite sus datos de identificación y últimos cuatro dígitos.');
+        const current=input.id?requireRecord('cards',input.id,'Tarjeta'):base;
+        if(input.id && input.version!==current.version)throw new InputError('La tarjeta cambió; actualiza los datos.');
+        if(typeof input.last4!=='string'||!/^\d{4}$/.test(input.last4))throw new InputError('Indica los últimos cuatro dígitos.');
+        const day=(value:unknown)=>{if(value===''||value===undefined)return '';if(typeof value!=='string'||!/^\d{1,2}$/.test(value)||Number(value)<1||Number(value)>31)throw new InputError('Día inválido (1–31).');return String(Number(value));};
+        if(input.accountId)requireRecord('accounts',input.accountId,'Cuenta');
+        result=save('cards',{...current,name:textField(input.name,'Nombre',100),bank:textField(input.bank,'Banco',100),network:choice(input.network,['visa','mastercard','amex','other']),type:choice(input.type,['credit','debit']),last4:input.last4,
+          accountId:input.accountId||'',closingDay:day(input.closingDay),paymentDay:day(input.paymentDay),version:input.id?current.version+1:1});
+      } else if (kind === 'subscriptions') {
         const current = input.id ? requireRecord('subscriptions', input.id, 'Suscripción') : base;
         if (input.id && input.version !== current.version) throw new InputError('La suscripción cambió; actualiza los datos.');
         if (typeof input.amount !== 'string' || !/^(0|[1-9][0-9]{0,16})([.,][0-9]{1,2})?$/.test(input.amount)) throw new InputError('Precio: usa un valor positivo o cero, con hasta dos decimales.');
         const [whole, fraction = ''] = input.amount.replace(',', '.').split('.');
         const amountMinor = integer((BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))).toString(), true);
         if (typeof input.notes !== 'string' || input.notes.length > 1000) throw new InputError('Notas: máximo 1000 caracteres.');
+        if(input.cardId!==undefined && typeof input.cardId!=='string')throw new InputError('Tarjeta inválida.');
+        if(input.cardId)requireRecord('cards',input.cardId,'Tarjeta');
+        const sourceFile=input.sourceFile===undefined?current.sourceFile:textField(input.sourceFile,'Archivo',200);
+        const sourceHash=input.sourceHash===undefined?current.sourceHash:input.sourceHash;
+        if(sourceHash!==undefined && (typeof sourceHash!=='string'||! /^[a-f0-9]{64}$/.test(sourceHash)))throw new InputError('Referencia de archivo inválida.');
+        if(!input.id&&sourceHash&&list('subscriptions').some(r=>r.sourceHash===sourceHash&&r.name===String(input.name).trim()))throw new InputError('Este servicio ya fue registrado desde el archivo.');
         result = save('subscriptions', { ...current, name: textField(input.name, 'Servicio', 100), amountMinor,
           currency: choice(input.currency, ['COP', 'USD']), cycle: choice(input.cycle, ['weekly', 'monthly', 'quarterly', 'yearly']),
-          renewal: date(input.renewal), notes: input.notes.trim(), archived: false,
-          source: 'Registro manual', updatedAt: base.createdAt, version: input.id ? current.version + 1 : 1 });
+          renewal: date(input.renewal), notes: input.notes.trim(), archived: false, cardId:input.cardId ?? current.cardId ?? '',
+          source:sourceFile?'Archivo: '+sourceFile:'Registro manual', ...(sourceFile?{sourceFile,sourceHash}:{}), updatedAt: base.createdAt, version: input.id ? current.version + 1 : 1 });
       } else if (kind === 'subscription-archive') {
         const current = list('subscriptions').find(row => row.id === input.id);
         if (!current) throw new InputError('Suscripción no disponible.');
@@ -273,8 +290,16 @@ export function financeStore(db: DatabaseSync, owner: string) {
         if (typeof input.archived !== 'boolean') throw new InputError('Estado inválido.');
         result = save('budgets', { ...current, archived: input.archived, version: current.version + 1 });
       } else if (kind === 'debts') {
+        let terms;
+        if (input.terms !== undefined) {
+          try { terms = validateDebtTerms(input.terms, input.date); debtSchedule(input.principalCop, terms); }
+          catch (error) { throw new InputError(error instanceof Error ? error.message : 'Condiciones de deuda inválidas.'); }
+        }
+        if (input.sourceFile && (typeof input.sourceHash !== 'string' || !/^[a-f0-9]{64}$/.test(input.sourceHash))) throw new InputError('Procedencia de archivo inválida.');
+        if (input.sourceFile && list('debts').some(row => row.sourceHash === input.sourceHash)) throw new InputError('Este archivo ya se utilizó para registrar una deuda.');
         result = save(kind, { ...base, creditor: textField(input.creditor, 'Acreedor'),
-          concept: textField(input.concept, 'Concepto'), principalCop: integer(input.principalCop), date: date(input.date) });
+          concept: textField(input.concept, 'Concepto'), principalCop: integer(input.principalCop), date: date(input.date),
+          ...(terms ? { terms } : {}), ...(input.sourceFile ? { sourceFile: textField(input.sourceFile, 'Archivo', 255), sourceHash: input.sourceHash } : {}) });
       } else if (kind === 'debt-text') {
         const current = requireRecord('debts', input.id, 'Deuda');
         if (input.version !== current.version) throw new InputError('La deuda cambió; actualiza los datos.');
@@ -386,7 +411,7 @@ export function financeStore(db: DatabaseSync, owner: string) {
       allocatedCop: categories.filter(category => category.budgetId === row.id)
         .reduce((total, category) => total + BigInt(category.allocatedCop), 0n).toString(),
     }));
-    return { accounts, movements: ledger, budgets, categories, groups: list('groups'), subscriptions: list('subscriptions'),
+    return { accounts, cards:list('cards'), movements: ledger, budgets, categories, groups: list('groups'), subscriptions: list('subscriptions'),
       debts: list('debts').map(row => ({ ...row, remainingCop: (BigInt(row.principalCop) - list('payments')
         .filter(payment => payment.debtId === row.id).reduce((sum, payment) => sum + BigInt(payment.amountCop), 0n)).toString() })),
       payments: list('payments'),

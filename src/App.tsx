@@ -1,3 +1,4 @@
+import { ChatMemories, BotPersonality } from './chat-memory.tsx';
 import { AppHeader } from './app-header.tsx';
 import { ThemeToggle } from './theme.tsx';
 import { MessageSquare, Plus, RefreshCw } from 'lucide-react';
@@ -8,7 +9,7 @@ import { Information } from './information.tsx';
 import { Overview } from './overview.tsx';
 import { BreadcrumbNav } from './breadcrumb-nav.tsx';
 import { Button } from './ui.tsx';
-import { PageToolbar, ToolbarAction } from './page-toolbar.tsx';
+import { PageToolbar, ViewSwitcher, ToolbarAction } from './page-toolbar.tsx';
 import { useEffect, useState, lazy, Suspense } from 'react';
 import type { FormEvent } from 'react';
 import type { ChatEntry, Memory } from '../server/store.ts';
@@ -19,8 +20,8 @@ import { Subscriptions } from './subscriptions.tsx';
 import { Memories } from './memories.tsx';
 import { Reminders } from './reminders.tsx';
 import { Finance, money, type FinanceState } from './finance.tsx';
-import { ContextSidebar, contextual, initialSelection, sections, selectPage, SectionIcon, type Section } from './navigation.tsx';
-import { FocusToggle, PanelToggle, SidebarNavItem, usePanelLayout } from './panel-controls.tsx';
+import { ContextSidebar, sectionLabel, contextual, initialSelection, sections, selectPage, SectionIcon, type Section } from './navigation.tsx';
+import { FocusToggle, SidebarNavItem, usePanelLayout } from './panel-controls.tsx';
 
 const PappyWorkspace=lazy(()=>import('./pappy-workspace.tsx').then(module=>({default:module.PappyWorkspace})));
 export function App() {
@@ -88,7 +89,7 @@ export function App() {
   }
   function navigate(destination: Section) { setSection(destination); setNotice(''); }
   const chat = <Chat entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} />;
-  return <div className={`app-shell${section === 'Mis finanzas' ? ' finance-shell' : ''}`} data-primary-collapsed={layout.panels.primary} data-context-collapsed={layout.panels.context} data-focus-mode={layout.focused}>
+  return <div className={`app-shell${section === 'Mis finanzas' ? ' finance-shell' : ''}`} data-primary-collapsed={false} data-context-collapsed={layout.panels.context} data-focus-mode={layout.focused}>
     <AppHeader onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }}>      <div className="topbar"><BreadcrumbNav section={section} page={page} busy={busy}
         detail={section === 'Mis finanzas' && page === 'Presupuestos' && selectedBudget ? finance?.budgets?.find(row => row.id === selectedBudget)?.name : undefined}
         onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); if (target === 'Mis finanzas' && targetPage === 'Presupuestos') setSelectedBudget(''); }}
@@ -99,9 +100,8 @@ export function App() {
         }} /><div className="topbar-actions"><ThemeToggle /><FocusToggle layout={layout} /><Button className="secondary compact chat-toggle" aria-label="Conversación" title="Conversación" aria-controls="conversation-panel" aria-expanded={chatOpen} onClick={() => setChatOpen(value => !value)}><MessageSquare size={18} aria-hidden="true" /></Button></div></div></AppHeader>
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
     <aside id="primary-sidebar" className="sidebar" inert={layout.focused} aria-label="Menú principal">
-      <div className="sidebar-heading"><PanelToggle collapsed={layout.panels.primary} onClick={() => layout.toggle('primary')} /></div>
       <nav aria-label="Navegación principal">
-        {sections.map(name => <SidebarNavItem key={name} label={name} icon={<SectionIcon section={name} />} collapsed={layout.panels.primary} disabled={busy} aria-current={name === section ? 'page' : undefined}
+        {sections.map(name => <SidebarNavItem key={name} label={sectionLabel(name)} icon={<SectionIcon section={name} />} collapsed={false} disabled={busy} aria-current={name === section ? 'page' : undefined}
           onClick={() => navigate(name)} />)}
       </nav>
 
@@ -115,6 +115,7 @@ export function App() {
 
       <div className="page">
         {(section === 'Documentos' || section === 'Configuración') && <PageToolbar label={page} context={section === 'Documentos' ? 'Biblioteca pendiente' : 'Servidor local'}>
+          {page === 'Memoria' && <ViewSwitcher label="Vistas de memoria" value={selection.Memoria} options={contextual.Memoria.map(value=>({value,label:value==='Todas'?'Manuales':value}))} onChange={value=>setSelection(previous=>selectPage(previous,'Memoria',value))} disabled={busy}/>}
           {page === 'Memoria' ? <ToolbarAction label="Nueva memoria" icon={<Plus />} onClick={() => { setEditing(null); setSelection(previous => selectPage(previous, 'Memoria', 'Crear')); }} disabled={busy} /> : <ToolbarAction label="Actualizar" icon={<RefreshCw />} disabled={busy} onClick={() => void execute(refresh)} />}
         </PageToolbar>}
         {error && <div role="alert" className="error">{error} Si se interrumpió el guardado, actualiza antes de reintentar; no se confirma éxito.</div>}
@@ -122,7 +123,7 @@ export function App() {
         {!state && <p role="status">Cargando datos…</p>}
 
         <div hidden={section !== 'Mi espacio'}>
-          <div hidden={selection['Mi espacio'] !== 'Resumen'}><Overview chat={chatOpen ? undefined : chat} onChat={() => setChatOpen(true)} state={state} finance={finance} visible={section === 'Mi espacio' && page === 'Resumen'} onOpen={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }} /></div>
+          <div hidden={selection['Mi espacio'] !== 'Resumen'}><Overview onChat={() => setChatOpen(true)} state={state} finance={finance} visible={section === 'Mi espacio' && page === 'Resumen'} onOpen={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }} /></div>
           {section === 'Mi espacio' && page === 'Información' && <Information onOpen={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); void refresh().catch(e => setError(e.message)); }} />}
 
         </div>
@@ -130,21 +131,22 @@ export function App() {
 
 
         </div>
-        <div hidden={section !== 'Mis finanzas'}>
-          {finance && <Finance data={finance} page={selection['Mis finanzas']} refresh={refresh} busy={busy} execute={execute} onBusy={setBusy}
+        <div hidden={section !== 'Mis finanzas' && !(section === 'Calendario' && page === 'Calendario de pagos')}>
+          {finance && <Finance data={finance} page={section === 'Calendario' && page === 'Calendario de pagos' ? page : selection['Mis finanzas']} refresh={refresh} busy={busy} execute={execute} onBusy={setBusy}
             selectedBudget={selectedBudget} onSelectBudget={setSelectedBudget}
-            onNavigate={value => { if (value === 'Presupuestos') setSelectedBudget(''); setSelection(previous => selectPage(previous, 'Mis finanzas', value)); }} />}
+            onNavigate={value => { if (value === 'Calendario de pagos') { navigate('Calendario'); setSelection(previous => selectPage(previous, 'Calendario', value)); return; } if (value === 'Presupuestos') setSelectedBudget(''); setSelection(previous => selectPage(previous, 'Mis finanzas', value)); }} />}
         </div>
-        {section === 'Calendario' && <Reminders page={selection.Calendario} onBusy={setBusy} />}
-        {section === 'Pappy' && <Suspense fallback={<p role="status">Cargando Pappy…</p>}><PappyWorkspace page={page} onNavigate={value=>setSelection(previous=>selectPage(previous,'Pappy',value))}/></Suspense>}
-        {section === 'Suscripciones' && finance && <Subscriptions rows={finance.subscriptions ?? []} page={page} refresh={refresh} onBusy={setBusy}
+        {section === 'Calendario' && page !== 'Calendario de pagos' && <Reminders page={selection.Calendario} onBusy={setBusy} />}
+        {section === 'Pappy' && <Suspense fallback={<p role="status">Cargando Violeta…</p>}><PappyWorkspace page={page} onNavigate={value=>setSelection(previous=>selectPage(previous,'Pappy',value))}/></Suspense>}
+        {section === 'Suscripciones' && finance && <Subscriptions cards={finance.cards ?? []} rows={finance.subscriptions ?? []} page={page} refresh={refresh} onBusy={setBusy}
           save={(operation, body) => create('/finance/' + operation, body)} />}
-        <div hidden={section !== 'Configuración' || page !== 'Memoria'}><h2>Memoria</h2><nav className="quick-actions" aria-label="Opciones de memoria">{contextual.Memoria.map(option => <Button key={option} className="secondary" aria-pressed={selection.Memoria === option} onClick={() => setSelection(previous => selectPage(previous, 'Memoria', option))}>{option}</Button>)}</nav>
-          <Memories memories={state?.memories ?? []} editing={editing} busy={busy || !state} page={selection.Memoria}
+        <div hidden={section !== 'Configuración' || page !== 'Memoria'}>
+          {section === 'Configuración' && page === 'Memoria' && selection.Memoria === 'Conversaciones' && <ChatMemories revision={state?.chat.length ?? 0}/>}
+          {selection.Memoria !== 'Conversaciones' && <Memories memories={state?.memories ?? []} editing={editing} busy={busy || !state} page={selection.Memoria}
             submit={submitMemory} setEditing={memory => {
               setEditing(memory ? new MemoryEdit(memory) : null);
               setSelection(previous => selectPage(previous, 'Memoria', 'Crear'));
-            }} />
+            }} />}
         </div>
         <div hidden={section !== 'Documentos'} className="panel">
           <section hidden={selection.Documentos !== 'Biblioteca'}><h2>Biblioteca</h2><p>Sin documentos: el almacenamiento de archivos aún no está implementado.</p></section>
@@ -167,7 +169,7 @@ export function App() {
             <p>Consulta tu información con estos comandos. Para guardar datos, abre el formulario correspondiente.</p>
           </section>
           {section === 'Configuración' && selection.Configuración === 'Mi cerebro' && <AgentSettings />}
-          {section === 'Configuración' && selection.Configuración === 'Bot' && <BotSettings />}
+          {section === 'Configuración' && selection.Configuración === 'Bot' && <><BotSettings /><BotPersonality /></>}
           {section === 'Configuración' && selection.Configuración === 'Apps conectadas' && <Connections />}
           <section hidden={selection.Configuración !== 'General'}><h2>General</h2><p>Aplicación en español, moneda financiera COP. Cambia entre el tema marfil y el modo oscuro desde la barra superior. El análisis de correo se configura en Apps conectadas.</p><p>Sin login productivo. Almacenamiento local · disco sin cifrar · sin backups automáticos configurados.</p></section>
           <section hidden={selection.Configuración !== 'Privacidad'}><h2>Privacidad</h2><p>Acceso exclusivamente por 127.0.0.1. Al activar el análisis de correo, se envía su contenido a Google Gemini. La verificación del bot utiliza su token con Telegram para consultar su identidad; no envía conversaciones ni datos financieros. No se transmiten datos a OpenAI, bancos ni Firebase. No hay autenticación productiva ni garantía multiusuario.</p></section>

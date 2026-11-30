@@ -1,3 +1,4 @@
+import { Cards } from './cards.tsx';
 import { Button } from './ui.tsx';
 import { PageToolbar } from './page-toolbar.tsx';
 import { Table } from './data-table.tsx';
@@ -9,9 +10,8 @@ import type { FinanceRecord } from '../server/finance.ts';
 import { pendingKey, request } from './api.ts';
 import { BudgetWorkspace } from './budget-workspace.tsx';
 import { MonymiWorkspace, MonymiBoundary } from './monymi-workspace.tsx';
-import { DebtList } from './monymi/components/debts/DebtList.tsx';
+import { DebtWorkspace } from './debt-workspace.tsx';
 import { Investments } from './investments.tsx';
-import { ConfirmProvider } from './monymi/contexts/ConfirmContext.tsx';
 import { FinanceForm, type Field } from './finance-form.tsx';
 import { BudgetIndex } from './budget-index.tsx';
 import { ArchiveConfirmation, Empty, FinanceHeader, FinanceIcon, History, Metric, Progress, money, sum, type FinanceData, type FinanceActions } from './finance-ui.tsx';
@@ -133,23 +133,10 @@ export function Finance({ data, page, selectedBudget, onSelectBudget, onNavigate
         <div className="finance-card-grid">{accounts.map(row => <article className="panel account-card" key={row.id}>{row.institution === 'bancolombia' ? <img className="bank-logo" src="/banks/bancolombia.svg" alt="Bancolombia" /> : <span className="account-symbol"><FinanceIcon name="wallet" /></span>}<small>{{ cash: 'Efectivo', debit: 'Débito', bank_account: 'Cuenta bancaria', other: 'Otra' }[row.type as string]}</small><h3>{row.name}</h3><p className="metric">{copMinor(accountMinor(row))}</p>{row.statementEnd && <p>Extracto al {row.statementEnd} · •••• {row.last4}</p>}<Button className="secondary" onClick={() => { setAccountFilter(row.id); onNavigate('Movimientos'); }}>Ver movimientos →</Button></article>)}</div>
         {!accounts.length && <Empty title="Tus cuentas, en un solo lugar"><p>Añade una cuenta para registrar su saldo y vincular movimientos.</p></Empty>}
       </>)}
-      {renderView('Deudas', <>
-        <FinanceHeader toolbar title="Mis deudas"><Button disabled={actions.busy} onClick={() => edit('Registrar deuda', 'debts', [
-          { name: 'creditor', label: 'Acreedor' }, { name: 'concept', label: 'Concepto' }, { name: 'principalCop', label: 'Capital COP' }, { name: 'date', label: 'Fecha de inicio', type: 'date' },
-        ])}>+ Nueva deuda</Button></FinanceHeader>
-        <div className="finance-stats"><Metric label="Capital pendiente" value={money(sum(debts, 'remainingCop'))} accent /><Metric label="Capital registrado" value={money(sum(debts, 'principalCop'))} /><Metric label="Abonos registrados" value={money(sum(data.payments ?? [], 'amountCop'))} /></div>
-        <div className="monymi-app dark"><ConfirmProvider><DebtList debts={debts.map(d => ({ id: d.id, bank: d.creditor, loanType: 'other', startDate: d.date,
-          amount: d.principalCop, remaining: d.remainingCop, paidCount: (data.payments ?? []).filter(p => p.debtId === d.id).length }))}
-          onSelectDebt={id => payment(debts.find(d => d.id === id))}
-          onEditDebt={d => { const row = debts.find(r => r.id === d.id)!; edit('Editar deuda', 'debt-text', [{ name: 'creditor', label: 'Acreedor', value: row.creditor }, { name: 'concept', label: 'Concepto', value: row.concept }], { id: row.id, version: row.version }); }}
-           /></ConfirmProvider></div>
-        {debts.length > 0 && <details className="panel"><summary>Detalle e historial de abonos</summary>
-        <div className="finance-card-grid">{debts.map(row => <article className="panel debt-card" key={row.id}><small>{row.creditor}</small><h3>{row.concept}</h3><p className="metric">{money(row.remainingCop)}<small>Capital pendiente</small></p><Progress value={BigInt(row.principalCop) - BigInt(row.remainingCop)} total={row.principalCop} label={`Capital abonado de ${row.concept}`} />
-          <div className="finance-actions"><Button disabled={actions.busy || row.remainingCop === '0'} onClick={() => payment(row)}>Registrar abono</Button><Button className="secondary" disabled={actions.busy} onClick={() => edit('Editar deuda', 'debt-text', [{ name: 'creditor', label: 'Acreedor', value: row.creditor }, { name: 'concept', label: 'Concepto', value: row.concept }], { id: row.id, version: row.version })}>Editar</Button></div>
-          <details><summary>Historial de abonos</summary>{(data.payments ?? []).filter(item => item.debtId === row.id).map(item => <p key={item.id}>{item.date} · {money(item.amountCop)}<small>{item.movementId ? 'Gasto vinculado a cuenta' : 'Informativo, sin débito'}</small></p>)}</details>
-        </article>)}</div></details>}
-        <p className="finance-footnote">Capital manual. Intereses, amortización y cuotas automáticas aún no disponibles.</p>
-      </>)}
+      {renderView('Mis tarjetas', <Cards rows={data.cards ?? []} accounts={accounts} onBusy={onBusy} save={async body => {const pending=pendingKey('/finance/cards',body);const saved=await request('/finance/cards',{...body,idempotencyKey:pending.key});await actions.refresh();pending.complete();return saved;}}/>)}
+      {renderView('Deudas', <DebtWorkspace debts={debts} payments={data.payments ?? []} onBusy={onBusy} onPay={payment}
+        onSave={async body => { const pending = pendingKey('/finance/debts', body); const saved = await request('/finance/debts', {...body,idempotencyKey:pending.key}); await actions.refresh(); pending.complete(); return saved; }}
+        onEdit={row => edit('Editar deuda', 'debt-text', [{ name:'creditor', label:'Acreedor', value:row.creditor }, { name:'concept', label:'Concepto', value:row.concept }], {id:row.id,version:row.version})} />)}
       {renderView('Calendario de pagos', <>
         <PageToolbar label="Calendario de pagos" context={<MonthNavigation month={dateKey(month).slice(0,7)} disabled={actions.busy} onToday={setDay} onChange={key => { setMonth(new Date(key + '-01T12:00:00')); setDay(''); }}><Button disabled={actions.busy} onClick={() => obligation(day || undefined)}>Nueva obligación</Button></MonthNavigation>} />
         <CalendarLayout aside={<section className="calendar-agenda"><CalendarAgendaHeader day={day} onClear={() => setDay('')} />

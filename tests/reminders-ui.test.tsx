@@ -37,6 +37,10 @@ test('demo: ejemplos con tipos y colores; filtra sin escribir datos y permite sa
     assert.equal(Array.from(ui.container.querySelectorAll('tbody tr')).length, 4);
     assert.ok(ui.getByText('Pagar factura de internet'));
     fireEvent.click(ui.getByRole('button', { name: 'Calendario' }));
+    const toolbar = ui.getByRole('group', { name: 'Herramientas de Pago de facturas' });
+    assert.ok(toolbar.contains(ui.getByRole('button', { name: 'Tabla' })));
+    assert.ok(toolbar.contains(ui.getByRole('button', { name: 'Calendario' })));
+    assert.ok(toolbar.contains(ui.getByRole('button', { name: 'Actualizar agenda' })));
     assert.ok(ui.getByRole('button', { name: '2026-11-03, 1 eventos' }));
     assert.ok(ui.getByRole('button', { name: '2026-11-05, 0 eventos' }));
     ui.rerender(<Reminders page="Calendario" api={api as any} initialMonth="2026-11" />);

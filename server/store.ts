@@ -1,3 +1,4 @@
+import { chatMemoryStore } from './chat-memory.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { pappyStore } from './pappy.ts';
 import { connectorsStore } from './connectors-store.ts';
@@ -32,7 +33,9 @@ export function openStore(filename: string) {
     CREATE TABLE IF NOT EXISTS chat (owner TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(owner,key));
     CREATE TABLE IF NOT EXISTS market_cache (key TEXT PRIMARY KEY, payload TEXT NOT NULL);`);
   const owner = 'local';
+  const chatMemory = chatMemoryStore(db, owner);
   const base = {
+    chatMemory,
     pappy: pappyStore(db, owner),
     connectors: connectorsStore(db, owner, filename),
     marketCache: {
@@ -102,6 +105,13 @@ export function openStore(filename: string) {
         }
         const command = text.toLowerCase();
         let response = localCommand(text, this.listExpenses(), this.listMemories());
+        if (command === '/memoria' || command.startsWith('/memoria ')) {
+          const query=text.slice('/memoria'.length).trim();
+          const docs=chatMemory.search(query);
+          const manual=this.listMemories().filter(m=>m.text.toLowerCase().includes(query.toLowerCase()));
+          response={reply:[...docs.map(d=>d.summary+'\nArchivo: '+d.filename),...manual.map(m=>m.text+' · '+m.source)].join('\n\n') || 'No encontré memorias para esa consulta.',navigate:'Memoria'};
+        }
+        if (!text.startsWith('/')) response={reply:'Mensaje guardado en tu memoria. Puedes consultarlo con /memoria y corregir el resumen en Configuración → Memoria.'};
         if (command === '/correo') {
           const config = base.connectors.config(), rows = information.list();
           response = { reply: `Procesamiento ${config.enabled ? 'activado' : 'pausado'}. Límite: ${config.dailyLimit} análisis por día. ${rows.filter(r => r.status === 'queued').length} en cola; ${rows.filter(r => r.status === 'review').length} por revisar. Abre Información para consultar el origen y resultado de cada mensaje.`, navigate: 'Mi espacio' };
@@ -113,6 +123,7 @@ export function openStore(filename: string) {
         }
         const saved = { id: randomUUID(), text, idempotencyKey: key, createdAt: new Date().toISOString(), ...response };
         db.prepare('INSERT INTO chat VALUES(?,?,?)').run(owner, key, JSON.stringify(saved));
+        chatMemory.compact([saved]);
         db.exec('RELEASE local_write'); return saved;
       } catch (error) { db.exec('ROLLBACK TO local_write; RELEASE local_write'); throw error; }
     },
@@ -129,5 +140,6 @@ export function openStore(filename: string) {
     const record = base.addMemory({ text: (item.title + '\n' + notes).slice(0, 4000), source: source.slice(0, 200), idempotencyKey: key });
     return { section: 'Memoria', id: record.id };
   });
+  chatMemory.compact(base.listChat());
   return { ...base, information };
 }

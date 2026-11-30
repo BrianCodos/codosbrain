@@ -1,4 +1,4 @@
-import { contextual, type Section } from './navigation.tsx';
+import { contextual, sectionLabel, type Section } from './navigation.tsx';
 
 export function BreadcrumbNav({ section, page, detail, busy, onNavigate, onBack }: {
   section: Section; page: string; detail?: string; busy: boolean;
@@ -13,7 +13,7 @@ export function BreadcrumbNav({ section, page, detail, busy, onNavigate, onBack 
     </button>
     <ol className="breadcrumbs">
       <li>{link('Personal', 'Mi espacio', 'Resumen')}</li>
-      <li>{link(section, section, contextual[section][0])}</li>
+      <li>{link(sectionLabel(section), section, contextual[section][0])}</li>
       <li><h1 className="page-title" aria-current={detail ? undefined : 'page'}>{link(page, section, page)}</h1></li>
       {detail && <li aria-current="page">{detail}</li>}
     </ol>

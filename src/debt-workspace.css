@@ -1,0 +1,21 @@
+.debt-workspace { display:grid; gap:var(--space-4); }
+.debt-workspace .ui-page-toolbar { margin-bottom:0; }
+.finance .debt-selector { display:flex; align-items:center; gap:var(--space-2); margin:0; }
+.debt-selector select { max-width:320px; }
+.debt-metrics,.debt-fields,.debt-facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4); }
+.debt-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-3); }
+.debt-heading h2 { margin:var(--space-2) 0 0; font-size:var(--text-section); }
+.debt-eyebrow { display:flex; align-items:center; gap:var(--space-2); font-size:var(--text-small); color:var(--color-muted); }
+.finance .debt-facts { margin:0; grid-template-columns:repeat(6,minmax(0,1fr)); gap:var(--space-3); }
+.finance .debt-facts dt { padding:0; border:0; font-size:var(--text-small); color:var(--color-muted); }
+.finance .debt-facts dd { margin:var(--space-1) 0 0; padding:0; border:0; font-size:var(--text-body); font-weight:var(--font-weight-label); }
+.debt-progress { display:grid; grid-template-columns:1fr auto; gap:var(--space-1); margin-block:var(--space-3); font-size:var(--text-small); }
+.debt-progress progress { grid-column:1/-1; width:100%; }
+.debt-editor fieldset { border:0; padding:0; margin:0; min-width:0; }
+.debt-fields { margin-bottom:var(--space-4); }
+.debt-fields label { min-width:0; }
+.debt-import { padding:var(--space-4); margin-bottom:var(--space-5); background:var(--color-background); border:1px dashed var(--color-divider); border-radius:var(--radius); }
+.debt-import pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow:auto; font:var(--text-small)/1.5 var(--font-body); }
+@media(max-width:800px) { .debt-metrics,.debt-fields,.debt-facts { grid-template-columns:1fr; } .debt-selector { width:100%; } .debt-selector select { max-width:100%; min-width:0; } }
+@media(max-width:1200px) { .finance .debt-facts { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:700px) { .finance .debt-facts { grid-template-columns:repeat(2,minmax(0,1fr)); } }

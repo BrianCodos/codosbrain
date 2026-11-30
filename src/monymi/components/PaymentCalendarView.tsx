@@ -1,3 +1,4 @@
+import { ViewSwitcher, ToolbarAction } from '../../page-toolbar.tsx';
 import { categorySwatches } from '../../design-system.ts';
 import { Table } from '../../data-table.tsx';
 import { bogotaDay } from '../../reminder-dates.ts';
@@ -131,6 +132,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
 
     const today = new Date(bogotaDay() + 'T12:00:00');
     const [selectedDay, setSelectedDay] = useState('');
+    const [layoutView, setLayoutView] = useState<'calendar'|'table'>('calendar');
     const [viewYear, setViewYear] = useState(today.getFullYear());
     const [viewMonth, setViewMonth] = useState(today.getMonth());
 
@@ -787,7 +789,9 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
         <div className="h-full flex flex-col space-y-6">
             <PageHeader
                 title="Calendario de Pagos"
-                action={toolbarActions}
+                action={<>{toolbarActions}<ViewSwitcher value={layoutView} onChange={setLayoutView} options={[{value:'calendar',label:'Calendario'},{value:'table',label:'Tabla'}]} />
+                  <ViewSwitcher label="Contenido de pagos" value={panelTab} onChange={setPanelTab} options={[{value:'proximos',label:'Próximos'},{value:'calendarios',label:'Categorías'}]} />
+                  <ToolbarAction label="Administrar categorías" icon={<Tag/>} onClick={()=>setIsManagingCategories(true)}/></>}
                 context={<MonthNavigation month={monthKey} onChange={changeMonth} onToday={setSelectedDay}>
                     <Button onClick={() => openCreateModal(selectedDay ? new Date(selectedDay + 'T12:00:00') : undefined)} icon={<Plus size={18} />}>
                         Nuevo pago
@@ -798,53 +802,8 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
             {loading ? (
                 <LoadingView message="Cargando tu calendario..." className="min-h-[30vh]" />
             ) : (
-                <CalendarLayout aside={
+                <CalendarLayout stacked={layoutView === 'table'} aside={
                     <Card className="flex flex-col overflow-hidden" padding="p-4 md:p-6">
-                        <div className="flex items-center gap-2 mb-4 shrink-0">
-                            <div className="flex-1 flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-                                <button
-                                    onClick={() => setPanelTab('proximos')}
-                                    className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-lg transition-all ${panelTab === 'proximos'
-                                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
-                                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                        }`}
-                                >
-                                    Próximos
-                                </button>
-                                <button
-                                    onClick={() => setPanelTab('calendarios')}
-                                    className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-lg transition-all ${panelTab === 'calendarios'
-                                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
-                                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                        }`}
-                                >
-                                    Calendarios
-                                </button>
-                                <button
-                                    disabled title="Compartir no está disponible en modo local"
-                                    onClick={() => setPanelTab('compartidos')}
-                                    className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-lg transition-all flex items-center justify-center gap-1 ${panelTab === 'compartidos'
-                                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
-                                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                        }`}
-                                >
-                                    Compartidos
-                                    {sharedEntries.length > 0 && (
-                                        <span className="text-xs bg-emerald-500 text-white rounded-full h-4 w-4 flex items-center justify-center shrink-0">
-                                            {sharedEntries.length}
-                                        </span>
-                                    )}
-                                </button>
-                            </div>
-                            <button
-                                onClick={() => setIsManagingCategories(true)}
-                                className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                                title="Administrar categorías"
-                            >
-                                <Tag size={16} />
-                            </button>
-                        </div>
-
                         <div className="flex-1 min-h-0 overflow-y-auto">
                             {panelTab === 'proximos' && (
                                 <>

@@ -1,0 +1,29 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
+import { InputError, textField, type ChatEntry } from './store.ts';
+export interface ChatMemoryDocument {id:string; filename:string; summary:string; sources:{id:string;text:string;createdAt:string}[]; edited:boolean; version:number; createdAt:string; updatedAt:string}
+export function chatMemoryStore(db:DatabaseSync,owner:string) {
+ db.exec('CREATE TABLE IF NOT EXISTS chat_documents(owner TEXT NOT NULL,id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,id)); CREATE TABLE IF NOT EXISTS bot_personality(owner TEXT PRIMARY KEY,payload TEXT NOT NULL)');
+ const list=():ChatMemoryDocument[]=>db.prepare('SELECT payload FROM chat_documents WHERE owner=? ORDER BY rowid').all(owner).map(r=>JSON.parse(r.payload as string));
+ const put=(doc:ChatMemoryDocument)=>db.prepare('INSERT INTO chat_documents VALUES(?,?,?) ON CONFLICT(owner,id) DO UPDATE SET payload=excluded.payload').run(owner,doc.id,JSON.stringify(doc));
+ const get=(id:string)=>{const doc=list().find(d=>d.id===id);if(!doc)throw new InputError('Documento de memoria no encontrado.');return doc;};
+ return {list,
+  compact(entries:ChatEntry[]) {
+   const docs=list(), seen=new Set(docs.flatMap(d=>d.sources.map(s=>s.id)));
+   for(const entry of entries.filter(e=>!e.text.trim().startsWith('/')&&!seen.has(e.id))) {
+    let doc=docs.at(-1);const now=new Date().toISOString();
+    if(!doc||doc.edited||doc.sources.length>=8){const id=randomUUID();doc={id,filename:`conversacion-${entry.createdAt.slice(0,10)}-${id.slice(0,8)}.md`,summary:'',sources:[],edited:false,version:0,createdAt:entry.createdAt,updatedAt:now};docs.push(doc);}
+    doc.sources.push({id:entry.id,text:entry.text,createdAt:entry.createdAt});
+    // Extractive compaction only: quoted user statements, never inferred facts or assistant replies.
+    const excerpts=[...new Set(doc.sources.map(s=>s.text.replace(/\s+/g,' ').trim()))];
+    doc.summary=excerpts.map(text=>`• ${text.length>220?text.slice(0,217)+'…':text}`).join('\n');
+    doc.version++;doc.updatedAt=now;put(doc);seen.add(entry.id);
+   }
+  },
+  edit(id:string,input:{summary:string;version:number}) {const doc=get(id);if(input?.version!==doc.version)throw new InputError('La memoria cambió; recarga antes de editar.');const saved={...doc,summary:textField(input.summary,'Resumen',4000),edited:true,version:doc.version+1,updatedAt:new Date().toISOString()};put(saved);return saved;},
+  search(query:string) {const needle=query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return list().filter(d=>`${d.summary} ${d.sources.map(s=>s.text).join(' ')}`.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(needle));},
+  markdown(id:string) {const d=get(id);return `# Memoria de conversación\n\n${d.summary}\n\n## Procedencia\n\n${d.sources.map(s=>`### ${s.createdAt} · ${s.id}\n\n${s.text}`).join('\n\n')}\n`;},
+  personality():{instructions:string} {const row=db.prepare('SELECT payload FROM bot_personality WHERE owner=?').get(owner);return row?JSON.parse(row.payload as string):{instructions:'Responde en español, de forma clara, cercana y breve. Conserva la procedencia y pregunta cuando falte información.'};},
+  setPersonality(input:{instructions:string}) {const saved={instructions:textField(input?.instructions,'Personalidad',6000)};db.prepare('INSERT INTO bot_personality VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET payload=excluded.payload').run(owner,JSON.stringify(saved));return saved;},
+ };
+}
