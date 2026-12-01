@@ -85,6 +85,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.use('/api/subscriptions/analyze', express.json({ limit:'256kb' }));
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/agent', (_req,res)=>res.json(agent.status()));
+  app.get('/api/usage', (_req,res)=>res.json(store.connectors.usageSummary()));
   app.post('/api/agent/config', (req,res)=>res.json(agent.configure(req.body?.enabled,req.body?.version)));
   app.post('/api/agent/actions/:id', (req,res)=>{
     if(!req.body||Object.keys(req.body).some(key=>key!=='confirm'))throw new InputError('La confirmación no admite modificar los datos de la propuesta.');

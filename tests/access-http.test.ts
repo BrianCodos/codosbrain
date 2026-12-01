@@ -15,7 +15,7 @@ test('private API requires login, per-session CSRF and revokes access on logout'
   server.on('request', createApp(store, { origin, access: { passwordHash, secure: false } }));
   const post = (path: string, body: unknown, headers = {}) => fetch(origin + path, { method:'POST', headers:{ Origin:origin, 'Content-Type':'application/json', ...headers }, body:JSON.stringify(body) });
   try {
-    for (const path of ['/api/state', '/api/finance', '/api/connections', '/api/chat-memory', '/api/bot', '/api/pappy/records']) assert.equal((await fetch(origin + path)).status, 401);
+    for (const path of ['/api/state', '/api/finance', '/api/connections', '/api/chat-memory', '/api/bot', '/api/pappy/records', '/api/usage']) assert.equal((await fetch(origin + path)).status, 401);
     const anonymous = await (await fetch(origin + '/api/session')).json() as any;
     assert.equal(anonymous.authenticated, false); assert.equal(anonymous.token, undefined);
     assert.equal((await post('/api/access/login', {password}, {Origin:'https://evil.example'})).status, 403);

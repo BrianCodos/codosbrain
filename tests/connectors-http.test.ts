@@ -18,6 +18,13 @@ test('conexiones HTTP: secretos privados, escritura protegida y OAuth sin acceso
     const status = await (await fetch(origin + '/api/connections')).json() as any;
     assert.equal(status.configured, true); assert.equal(status.enabled, false);
     assert.ok(!JSON.stringify(status).includes('synthetic-private'));
+    const usage = await fetch(origin + '/api/usage');
+    assert.equal(usage.status, 200);
+    assert.equal(usage.headers.get('cache-control'), 'no-store');
+    const usageData = await usage.json() as any;
+    assert.equal(usageData.dailyLimit, 10);
+    assert.equal(usageData.monthToDate.estimatedUsd, '0.000000000');
+    assert.ok(!JSON.stringify(usageData).includes('synthetic-private'));
     assert.equal((await post('/api/connections/enable', { enabled: true })).status, 400);
     assert.equal((await fetch(origin + '/api/connections/processor', { method: 'POST', headers: { ...headers, Origin: 'https://external.test' }, body: '{}' })).status, 403);
     await post('/api/gmail/configure', { clientId: 'test.apps.googleusercontent.com', clientSecret: 'secret' });

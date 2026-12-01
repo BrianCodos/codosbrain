@@ -6,8 +6,9 @@ import { InputError, textField } from './store.ts';
 import type { PrivateBotSettings } from './telegram-settings.ts';
 import { defaultBotParameters } from '../shared/bot-settings.ts';
 import { environmentAuth, type DeploymentSecrets } from './deployment-env.ts';
+import { geminiPricing, priceUsage, type ApiUsageSummary, type TokenUsage } from '../shared/api-usage.ts';
 
-export const GEMINI_MODEL = 'gemini-3.1-flash-lite';
+export const GEMINI_MODEL = geminiPricing.model;
 export interface ProcessorConfig { apiKey: string; enabled: boolean; dailyLimit: number; paidProject: boolean }
 export interface SyncState { cursor: string; lastSync: string }
 export function connectorsStore(db: DatabaseSync, owner: string, filename: string, secrets:DeploymentSecrets={}) {
@@ -65,6 +66,19 @@ export function connectorsStore(db: DatabaseSync, owner: string, filename: strin
     sync: (account: string) => read<SyncState>('sync:' + account),
     saveSync: (account: string, value: SyncState) => write('sync:' + account, value),
     usage(day: string): { attempts: number; inputTokens: number; outputTokens: number } { return read('usage:' + day) ?? { attempts: 0, inputTokens: 0, outputTokens: 0 }; },
+    usageSummary(now = new Date()): ApiUsageSummary {
+      const timeZone = 'America/Bogota';
+      const day = now.toLocaleDateString('en-CA', {timeZone}), month = day.slice(0, 7);
+      const total: TokenUsage = {attempts: 0, inputTokens: 0, outputTokens: 0};
+      const rows = db.prepare('SELECT key FROM connectors WHERE owner=? AND key>=? AND key<=? ORDER BY key')
+        .all(owner, 'usage:' + month + '-01', 'usage:' + day);
+      for (const row of rows) {
+        const usage = read<TokenUsage>(String(row.key));
+        if (usage) for (const field of ['attempts', 'inputTokens', 'outputTokens'] as const) total[field] += usage[field];
+      }
+      return {model: GEMINI_MODEL, day, month, timeZone, updatedAt: now.toISOString(),
+        dailyLimit: config().dailyLimit, today: priceUsage(this.usage(day)), monthToDate: priceUsage(total), pricing: geminiPricing};
+    },
     reserve(day: string) { const usage = this.usage(day); if (usage.attempts >= config().dailyLimit) return false; write('usage:' + day, { ...usage, attempts: usage.attempts + 1 }); return true; },
     recordTokens(day: string, inputTokens: number, outputTokens: number) { const usage = this.usage(day); write('usage:' + day, { ...usage, inputTokens: usage.inputTokens + inputTokens, outputTokens: usage.outputTokens + outputTokens }); },
   };

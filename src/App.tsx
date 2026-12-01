@@ -1,6 +1,7 @@
 import {LoadingState,useViewMotion} from './loading.tsx';
 import { ChatMemories, BotPersonality } from './chat-memory.tsx';
 import { AppHeader } from './app-header.tsx';
+import { ApiUsagePanel } from './api-usage-panel.tsx';
 import { ThemeToggle } from './theme.tsx';
 import { MessageSquare, Plus, RefreshCw } from 'lucide-react';
 import { BotSettings } from './bot-settings.tsx';
@@ -109,8 +110,7 @@ export function App() {
         {sections.map(name => <SidebarNavItem key={name} label={sectionLabel(name)} icon={<SectionIcon section={name} />} collapsed={false} disabled={busy} aria-current={name === section ? 'page' : undefined}
           onClick={() => navigate(name)} />)}
       </nav>
-
-
+      <ApiUsagePanel refreshKey={state?.chat.length ?? 0}/>
     </aside>
     <ContextSidebar section={section} selected={page} busy={busy} collapsed={layout.panels.context} focused={layout.focused} onToggle={() => layout.toggle('context')} finance={finance ?? undefined}
       onSelect={value => { if (section === 'Mis finanzas' && value === 'Presupuestos') setSelectedBudget(''); setSelection(previous => selectPage(previous, section, value)); }}

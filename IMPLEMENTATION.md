@@ -182,3 +182,27 @@ Acceso inicial simplificado: CODOS_PASSWORD acepta una contraseña de14–256car
 
 Código preparado subido a la rama codex/render-production. En Dashboard quedó preparado, todavía sin enviar, el formulario de creación de codosbrain dentro del proyecto indicado: Node, rama verificada, Virginia, disco1GB, /health, autodeploy Off y nombres de variables. Falta que Brian complete su contraseña y secretos y confirme la creación del recurso de pago. No se ha declarado el servicio live ni se han migrado datos personales. La configuración no se considera guardada como servicio hasta enviar ese formulario.
 Verificación final con contraseña por entorno:153/153 pruebas correctas; smoke local completo correcto. Ningún secreto real usado en las pruebas.
+
+## 2026-12-01 — Primer despliegue Render activo
+
+Brian completó los secretos y envió el formulario. Servicio codosbrain srv-dc7cra6k1f9s73dcvd30 en CODOSBRAIN / Production, URL https://codosbrain.onrender.com, una instancia0.5c-512mb en Virginia y disco persistente1GB /var/data. Autodeploy Off. Deploy dep-dc7craek1f9s73dcveg0 de commit c9bb2e2c1a90ed926134928dfc1a7040dbcd3cc3 confirmado live por el conector; finalizó2026-12-01T13:38:50Z. Build y typecheck remotos correctos, auditoría npm reportó0vulnerabilidades. Logs de arranque correctos; advertencias conocidas de SQLite experimental y bundle grande.
+
+Navegador real HTTPS: pantalla de contraseña visible; /health devuelve status ok; /api/session devuelve authenticationRequired true y authenticated false; /api/state anónimo devuelve Inicia sesión para continuar, sin datos. La prueba HTTP desde PowerShell recibió un challenge403 de Cloudflare y no se contabiliza como rechazo de la aplicación; la comprobación posterior se hizo con navegación normal. No se inició sesión ni se verificaron cookies de una sesión autenticada. No se leyó la contraseña.
+
+En Environment se confirmó que GEMINI_API_KEY tiene un valor guardado sin registrarlo ni copiarlo, y GEMINI_PAID_PROJECT continúa false. No se ha comprobado la validez de la clave con el proveedor ni se han realizado llamadas facturables. Gmail/Calendar todavía necesitan cliente OAuth web y consentimiento independiente; una API key no equivale a autorización del correo. Datos personales locales todavía no transferidos a Render; restauración y persistencia con datos tras redeploy pendientes. No se modificaron otros servicios del workspace.
+
+## 2026-12-01 — Diciembre de Monymi como presupuesto inicial online
+
+Brian autorizó copiar exclusivamente la versión más reciente del presupuesto de diciembre de 2026 desde Monymi a CodosBrain online. Lectura de UI autenticada: categorías, grupos, asignaciones, estados completados e historial. No se modificaron registros de Monymi. El destino estaba sin registros financieros ni gastos y pasó quick_check.
+
+La operación monymi-import existente se probó primero en SQLite en memoria dentro del servicio, incluyendo igualdad de totales e idempotencia. Después se creó un respaldo consistente mediante VACUUM INTO, verificado con integrity_check y permisos 0600. Importación en transacción BEGIN IMMEDIATE con condición de destino financiero vacío y validaciones antes de COMMIT. La copia conserva procedencia y gastos sin cuentas vinculadas; no modifica saldos bancarios ni ejecuta pagos. El periodo local abarca el historial observado desde noviembre hasta diciembre, pues la fuente no muestra fechas de periodo.
+
+Verificación real tras recargar la web: un único presupuesto, grupos y totales coincidentes con Monymi, historial incorporado. Snapshot privado y resultado en data/monymi-diciembre-2026-production-2026-12-01.json (ignorado por Git); respaldo y snapshot también en el disco privado de Render. No se migró la base local completa ni otras entidades. Sin cambios al código ejecutable, push o despliegue; se utilizó el importador existente. Los ejemplos de presentación existentes siguen siendo fixtures, no registros importados. Restauración del respaldo y persistencia tras redeploy aún no probadas.
+
+## 2026-12-01 — Consumo de API en el menú principal
+
+Panel persistente con estimación USD diaria y mensual, llamadas/límite y detalle de tokens/modelo/tarifas. Endpoint autenticado sin caché sobre contadores cifrados ya existentes; zona Bogotá, aislamiento por propietario y cálculo entero. Skeleton inicial, conservación del último dato ante error y actualización al usar chat, recuperar foco y cada 15 segundos. Alcance y límites documentados en docs/API_USAGE.md.
+
+TDD: fallos iniciales por método/módulo ausentes, después pruebas verdes de resumen, cambio de día/mes, aislamiento, precio, carga, error y reintento. Release aislada sobre c9bb2e2 con únicamente este cambio: 155/155 pruebas, compilación TypeScript y build correctos. check:ui correcto; persiste advertencia previa de bundle grande. Otros cambios simultáneos del agente en la carpeta compartida no forman parte de esta validación ni de este release.
+
+Navegador real en 127.0.0.1:3031: panel al pie del menú, importe pequeño visible, detalle desplegable y temas claro/oscuro verificados con datos sintéticos en una base de prueba separada. Sin llamadas facturables. Publicación y verificación remota pendientes al registrar esta entrada.

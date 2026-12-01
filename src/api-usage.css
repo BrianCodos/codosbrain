@@ -1,0 +1,28 @@
+.app-shell > .sidebar > nav { flex-shrink:0; }
+.api-usage { margin-top:auto; padding:var(--space-3) var(--space-2) 0; border-top:1px solid var(--color-divider); color:var(--color-secondary); font-size:var(--text-caption); min-width:0; }
+.api-usage-heading { display:flex; align-items:center; gap:var(--space-1-5); font-weight:var(--font-weight-label); color:var(--color-text); }
+.api-usage-heading > svg { width:var(--text-body); height:var(--text-body); }
+.api-usage-heading .ui-button { margin-left:auto; padding:var(--space-1); min-width:var(--control-small); }
+.api-usage-heading .ui-button svg { width:var(--text-small); height:var(--text-small); }
+.api-usage-cost { display:grid; gap:var(--space-1); margin:var(--space-1) 0 var(--space-2); }
+.api-usage-cost strong { font-size:var(--text-title); font-weight:var(--font-weight-emphasis); color:var(--color-text); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.api-usage dl,.api-usage p { margin:0; }
+.api-usage-summary > div { display:flex; justify-content:space-between; gap:var(--space-1); }
+.api-usage dt,.api-usage dd { margin:0; padding:0; }
+.api-usage dd { font-variant-numeric:tabular-nums; color:var(--color-text); }
+.api-usage progress { display:block; width:100%; height:var(--space-1); margin:var(--space-2) 0; border:0; border-radius:var(--radius-pill); overflow:hidden; accent-color:var(--color-primary); background:var(--color-raised); }
+.api-usage progress::-webkit-progress-bar { background:var(--color-raised); }
+.api-usage progress::-webkit-progress-value { background:var(--color-primary); }
+.api-usage-details { color:var(--color-muted); }
+.api-usage-details summary { cursor:pointer; }
+.api-usage-details[open] { display:grid; gap:var(--space-2); }
+.api-usage-details p { overflow-wrap:anywhere; }
+.api-usage-details a { display:block; color:var(--color-accent-text); }
+.api-usage-error { color:var(--color-warning); padding-top:var(--space-2); }
+.api-usage-loading { display:grid; gap:var(--space-2); padding:var(--space-2) 0; min-height:var(--control-touch); }
+@media(max-width:700px) {
+  .api-usage { margin:0; display:grid; grid-template-columns:1fr 1fr; column-gap:var(--space-3); padding:var(--space-1) var(--space-2); }
+  .api-usage-cost { margin:0; text-align:right; }
+  .api-usage-cost strong { font-size:var(--text-body); }
+  .api-usage-summary,.api-usage progress,.api-usage-details,.api-usage-error { grid-column:1 / -1; }
+}
