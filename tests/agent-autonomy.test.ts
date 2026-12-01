@@ -79,6 +79,28 @@ test('tool failures cannot be presented as a successful mutation',async()=>{
  const text='Guarda el recuerdo';const {store,agent}=setup([[{functionCall:{name:'remember',args:{text:'',clarity:'clear',instructionQuote:text,question:''}}}],[{text:'Guardado correctamente.'}]]);
  try {const reply=await agent.send({text,idempotencyKey:'invalid'},'web');assert.equal(reply.agent?.status,'failed');assert.doesNotMatch(reply.reply,/guardado correctamente/i);assert.equal(store.listMemories().length,0);}finally{store.close();}
 });
+
+test('a redundant confirmation of a clear current expense saves once and updates its budget',async()=>{
+ const store=openStore(':memory:');try {
+  const budget=store.finance.write('monymi-import',{sourceKey:'test',name:'Diciembre 2026',limitCop:'100000',start:'2026-12-01',end:'2026-12-31',categories:[{name:'Alimentación',group:'Gastos',allocatedCop:'100000',completed:false}],expenses:[],idempotencyKey:'budget'});
+  store.connectors.configure({apiKey:'synthetic',paidProject:true,dailyLimit:20});store.agent.configure(true,0);
+  const text='Agrega 19000 por almuerzo en alimentación',authorization={clarity:'clear',instructionQuote:text,question:''};let step=0;
+  const agent=new CentralAgent(store,{async generate(){step++;return {content:{role:'model',parts:step===1?[{functionCall:{name:'record_movement',args:{concept:'Almuerzo',amountCop:'19000',date:'2026-12-01',kind:'expense',category:'Alimentación',accountId:'',budgetId:budget.id,...authorization}}}]:step===2?[{functionCall:{name:'resolve_action',args:{actionId:store.agent.actions()[0].id,confirm:true,...authorization}}}]:[{text:'Registré el almuerzo.'}]},inputTokens:1,outputTokens:1};}});
+  const input={text,idempotencyKey:'lunch'},reply=await agent.send(input,'web');
+  assert.equal(reply.agent?.status,'complete',reply.reply);assert.equal(reply.agent?.actions.length,1);assert.equal(reply.agent?.actions[0].status,'applied');
+  const finance=store.finance.state();assert.equal(finance.movements.length,1);assert.equal(finance.budgets[0].spentCop,'19000');assert.equal(finance.budgets[0].executedCop,'19000');assert.equal(finance.categories[0].spentCop,'19000');
+  await agent.send(input,'web');assert.equal(store.finance.state().movements.length,1);
+ }finally{store.close();}
+});
+
+test('the model cannot confirm its own ambiguous proposal in the same turn',()=>{
+ const store=openStore(':memory:');try {
+  const tools=new AgentTools(store),turn=store.agent.begin('web','ambiguous','Guarda mi preferencia');
+  const action=tools.propose(turn.id,'remember',{text:'Breve',clarity:'needs_confirmation',instructionQuote:turn.text,question:'¿Prefieres respuestas breves?'});
+  assert.throws(()=>tools.propose(turn.id,'resolve_action',{actionId:action.id,confirm:true,clarity:'clear',instructionQuote:turn.text,question:''}));
+  assert.equal(store.listMemories().length,0);
+ }finally{store.close();}
+});
 test('a stale target rolls back all direct actions in the same turn',async()=>{
  const store=openStore(':memory:');try {
   const memory=store.addMemory({text:'Anterior',source:'Usuario',idempotencyKey:'m'});

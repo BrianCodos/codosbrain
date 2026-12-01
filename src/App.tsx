@@ -2,6 +2,7 @@ import {LoadingState,useViewMotion} from './loading.tsx';
 import { ChatMemories, BotPersonality } from './chat-memory.tsx';
 import { AppHeader } from './app-header.tsx';
 import { ApiUsagePanel } from './api-usage-panel.tsx';
+import { RecentLinks } from './recent-links.tsx';
 import { ThemeToggle } from './theme.tsx';
 import { MessageSquare, Plus, RefreshCw } from 'lucide-react';
 import { BotSettings } from './bot-settings.tsx';
@@ -59,11 +60,11 @@ export function App() {
     setFinance({ ...financial, budgets: [...(financial.budgets ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
   }
   useEffect(() => { refresh().catch(error => setError(error.message)); }, []);
-  async function execute(work: () => Promise<void>) {
+  async function execute(work: () => Promise<void>, successNotice='Datos actualizados y verificados.') {
     setBusy(true); setError(''); setNotice('');
     try {
       await work();
-      setNotice('Datos actualizados y verificados.');
+      setNotice(successNotice);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Error de conexión.');
     } finally { setBusy(false); }
@@ -94,7 +95,7 @@ export function App() {
       if (destination && sections.includes(destination as Section)) setSection(destination as Section);
       if (saved.text.toLowerCase() === '/correo') setSelection(previous => selectPage(previous, 'Mi espacio', 'Información'));
       if (['/activarcorreo', '/pausarcorreo'].includes(saved.text.toLowerCase())) setSelection(previous => selectPage(previous, 'Configuración', 'Apps conectadas'));
-    });
+    },'');
   }
   function navigate(destination: Section) { setSection(destination); setNotice(''); }
   const configureAgent=()=>{navigate('Configuración');setSelection(previous=>selectPage(previous,'Configuración','Mi cerebro'));setChatOpen(false);};
@@ -111,6 +112,7 @@ export function App() {
         {sections.map(name => <SidebarNavItem key={name} label={sectionLabel(name)} icon={<SectionIcon section={name} />} collapsed={false} disabled={busy} aria-current={name === section ? 'page' : undefined}
           onClick={() => navigate(name)} />)}
       </nav>
+      <RecentLinks section={section} page={page} disabled={busy} onNavigate={(target,targetPage)=>{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));if(target==='Mis finanzas'&&targetPage==='Presupuestos')setSelectedBudget('');}}/>
       <ApiUsagePanel refreshKey={state?.chat.length ?? 0}/>
     </aside>
     <ContextSidebar section={section} selected={page} busy={busy} collapsed={layout.panels.context} focused={layout.focused} onToggle={() => layout.toggle('context')} finance={finance ?? undefined}
@@ -181,9 +183,9 @@ export function App() {
           </section>
           <section hidden={selection.Configuración !== 'Comandos'} className="panel">
             <h2>Comandos locales</h2>
-            <p>/ayuda · capacidades; /gastos · total histórico; /memoria · consultar memorias; /finanzas · abrir Mis finanzas; /inicio · Mi espacio.</p>
+            <p>/ayuda · capacidades; /gastos · total histórico; /memoria · enfoque de memoria; /finanzas · enfoque financiero; /todo · enfoque general; /inicio · Mi espacio.</p>
             <p>/correo · consultar procesamiento; /activarcorreo · activar después de configurar Gmail y Gemini; /pausarcorreo · pausar y conservar pendientes.</p>
-            <p>Consulta tu información con estos comandos. Para guardar datos, abre el formulario correspondiente.</p>
+            <p>Consulta y gestiona tus datos desde el chat. Las instrucciones claras se aplican directamente; si hay ambigüedad, el agente te preguntará antes de guardar.</p>
           </section>
           {section === 'Configuración' && selection.Configuración === 'Mi cerebro' && <AgentSettings onChanged={()=>void refresh().catch(e=>setError(e.message))} onConnections={()=>setSelection(previous=>selectPage(previous,'Configuración','Apps conectadas'))}/>}
           {section === 'Configuración' && selection.Configuración === 'Bot' && <><BotSettings /><BotPersonality /></>}
