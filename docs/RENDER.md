@@ -12,7 +12,8 @@ Destino solicitado: proyecto CODOSBRAIN, entorno Production. Una instancia Node 
 | `NODE_ENV` | `production` |
 | `HOST` | `0.0.0.0` |
 | `CODOS_DB` | `/var/data/codosbrain.sqlite` |
-| `CODOS_PASSWORD_HASH` | Ejecutar `npm run auth:password` localmente y pegar el hash directamente en Render. Sin hash válido el servidor no arranca. |
+| `CODOS_PASSWORD` | Contraseña privada de acceso de 14–256 caracteres. El servidor calcula scrypt antes de arrancar; no la devuelve al cliente ni la guarda en SQLite. Este modo cierra las sesiones al reiniciar. |
+| `CODOS_PASSWORD_HASH` | Alternativa a la contraseña: ejecutar `npm run auth:password` localmente y pegar el hash en Render. Tiene prioridad y permite conservar sesiones tras reiniciar. Sin contraseña o hash válido el servidor no arranca. |
 | `CODOS_CONNECTORS_KEY` | 32 bytes aleatorios codificados en base64, generados por Render. Conservarla como secreto estable; cambiarla impide abrir los tokens cifrados existentes. |
 | `GEMINI_API_KEY` | Clave del proyecto propio; vacía hasta configurarla. |
 | `GEMINI_PAID_PROJECT` | `false` inicialmente; cambiar a `true` solo para una clave de un proyecto de pago. |

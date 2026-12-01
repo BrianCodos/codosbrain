@@ -8,9 +8,10 @@ import { createApp } from './app.ts';
 import { MarketData } from './market.ts';
 import { runtimeConfig } from './runtime.ts';
 import { deploymentSecrets } from './deployment-env.ts';
+import { withAccessHash } from './access-env.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const { host, port, dbPath, origin, access, production } = runtimeConfig(process.env, root);
+const { host, port, dbPath, origin, access, production } = runtimeConfig(await withAccessHash(process.env), root);
 const secrets=deploymentSecrets(process.env);
 const development = process.argv.includes('--dev');
 if (production && development) throw new Error('Vite dev no está permitido en producción.');

@@ -24,7 +24,7 @@ services:
         value: 0.0.0.0
       - key: CODOS_DB
         value: /var/data/codosbrain.sqlite
-      - key: CODOS_PASSWORD_HASH
+      - key: CODOS_PASSWORD
         sync: false
       - key: CODOS_CONNECTORS_KEY
         generateValue: true
