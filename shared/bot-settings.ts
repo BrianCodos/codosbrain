@@ -11,7 +11,13 @@ export interface BotStatus extends BotParameters {
   verifiedAt: string;
   username: string;
   botId: string;
-  receiving: false;
+  receiving: boolean;
+  receiverEnabled?:boolean;
+  lastPollAt?:string;
+  lastReceivedAt?:string;
+  lastSentAt?:string;
+  channelError?:string;
+  channelVersion?:number;
 }
 export const defaultBotParameters: BotParameters = {
   name: 'CodosBrain', chatId: '', userId: '', timeZone: 'America/Bogota', version: 0,

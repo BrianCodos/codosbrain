@@ -1,6 +1,6 @@
 # Motor central y chat web
 
-Implementación inicial del 2026-11-30, ampliada el 2026-12-01. El motor está conectado al chat web; su activación requiere configurar Gemini. Telegram todavía no recibe mensajes.
+Implementación inicial del 2026-11-30, ampliada el 2026-12-01. El motor está conectado al chat web; su activación requiere configurar Gemini. Telegram recibe texto del usuario/chat privado autorizado mediante el mismo motor; ver BOT_TELEGRAM.md.
 
 ## Activación
 
@@ -15,7 +15,7 @@ Los comandos locales siguen disponibles sin proveedor. Una pregunta en lenguaje 
 ```mermaid
 flowchart LR
   Web[Chat web] --> Engine[Motor central]
-  Telegram[Telegram futuro] -. adaptador pendiente .-> Engine
+  Telegram[Chat privado de Telegram] --> Engine
   Engine <--> Model[Gemini]
   Engine --> Read[Consulta acotada de registros]
   Read --> DB[(SQLite)]
@@ -87,7 +87,7 @@ Límites explícitos: no hay SQL libre ni herramientas para alterar credenciales
 - `POST /api/chat`: `{ text, idempotencyKey, attachmentIds? }`; comandos `/…` locales, prosa al motor.
 - `POST /api/agent/actions/:id`: `{ confirm: true | false }`.
 
-El siguiente adaptador Telegram debe autenticar al usuario/chat permitido, traducir `update_id` a una clave idempotente, llamar al mismo motor y ofrecer confirmaciones vinculadas al propietario y a la propuesta. El tipo de canal ya admite `telegram`, pero el webhook/polling, entrega de respuestas y controles de sus botones no están implementados. No conectar directamente Telegram a SQLite ni duplicar las reglas financieras.
+El adaptador Telegram valida usuario/chat, persiste update_id y entrega respuestas del mismo motor. Las confirmaciones se hacen mediante un nuevo mensaje claro, conservando las reglas de propuestas pendientes. No duplica reglas financieras ni expone SQL. Véase [BOT_TELEGRAM.md](BOT_TELEGRAM.md).
 
 ## Verificación
 

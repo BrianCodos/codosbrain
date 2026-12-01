@@ -8,6 +8,7 @@ import { MarketData } from './market.ts';
 import { Gmail } from './gmail.ts';
 import { MailProcessor } from './mail-processor.ts';
 import { TelegramSettings } from './telegram-settings.ts';
+import { TelegramChannel } from './telegram-channel.ts';
 import { verifyPassword } from './access.ts';
 import { passwordHashPattern, type AccessConfig } from './runtime.ts';
 import { CentralAgent } from './agent.ts';
@@ -18,7 +19,7 @@ export function validateBinding(host: string | undefined): '127.0.0.1' {
   if (host !== undefined && host !== '127.0.0.1') throw new Error('Solo se permite 127.0.0.1. Despliegue remoto bloqueado.');
   return '127.0.0.1';
 }
-export function createApp(store: ReturnType<typeof openStore>, { origin, market = new MarketData(store.marketCache), access, agentModel }: { origin: string; market?: MarketData; access?: AccessConfig; agentModel?:AgentModel }) {
+export function createApp(store: ReturnType<typeof openStore>, { origin, market = new MarketData(store.marketCache), access, agentModel, telegramTransport }: { origin: string; market?: MarketData; access?: AccessConfig; agentModel?:AgentModel; telegramTransport?:typeof fetch }) {
   const url = new URL(origin);
   if (access && !passwordHashPattern.test(access.passwordHash)) throw new Error('Hash de acceso inválido.');
   if (!access?.secure) validateBinding(url.hostname);
@@ -34,6 +35,9 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   const telegram = new TelegramSettings(store.connectors.telegram);
   const app = express();
   const agent = new CentralAgent(store,agentModel);
+  const channel = new TelegramChannel(store,agent,telegramTransport,message=>console.info(message));
+  const botStatus=()=>({...telegram.status(),...channel.status()});
+  app.locals.telegramChannel = channel;
   app.locals.centralAgent = agent;
   app.locals.mailProcessor = processor;
   app.disable('x-powered-by');
@@ -119,9 +123,10 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.get('/api/chat-memory/:id/file', (req,res)=>{const id=req.params.id as string;res.type('text/markdown').attachment('memoria-'+id+'.md').send(store.chatMemory.markdown(id));});
   app.get('/api/bot/personality', (_req,res)=>res.json(store.chatMemory.personality()));
   app.post('/api/bot/personality', (req,res)=>res.json(store.chatMemory.setPersonality(req.body)));
-  app.get('/api/bot', (_req, res) => res.json(telegram.status()));
-  app.post('/api/bot', (req, res) => res.json(telegram.configure(req.body)));
-  app.post('/api/bot/verify', async (_req, res) => res.json(await telegram.verify()));
+  app.get('/api/bot', (_req, res) => res.json(botStatus()));
+  app.post('/api/bot', (req, res) => {telegram.configure(req.body);res.json(botStatus());});
+  app.post('/api/bot/verify', async (_req, res) => {await telegram.verify();res.json(botStatus());});
+  app.post('/api/bot/channel', (req,res)=>{channel.configure(req.body?.enabled,req.body?.version);res.json(botStatus());});
   app.get('/api/connections', (_req, res) => res.json(processor.status()));
   app.post('/api/connections/processor', (req, res) => { processor.invalidate(); store.connectors.configure(req.body); res.json(processor.status()); });
   app.post('/api/connections/enable', (req, res) => {

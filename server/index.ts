@@ -44,12 +44,13 @@ if (development) {
   app.use(express.static(resolve(root, 'dist'), { index: 'index.html' }));
   app.use((_req, res) => res.status(404).send('Ruta no encontrada. Ejecuta npm run build antes de iniciar.'));
 }
-server.listen(port, host, () => { console.log(`CodosBrain · ${production ? 'producción' : 'local'} · ${origin}`); void refreshMarkets(); void processor.run(); });
+server.listen(port, host, () => { console.log(`CodosBrain · ${production ? 'producción' : 'local'} · ${origin}`); app.locals.telegramChannel.start(); void refreshMarkets(); void processor.run(); });
 server.on('error', error => { console.error(error.message); store.close(); process.exitCode = 1; });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => {
   clearInterval(marketTimer);
   clearInterval(mailTimer);
+  void app.locals.telegramChannel.stop();
   void app.locals.centralAgent.stop();
-  server.close(async () => { await app.locals.centralAgent.stop(); await processor.stop(); await closeDev?.(); store.close(); process.exit(0); });
+  server.close(async () => { await app.locals.telegramChannel.stop(); await app.locals.centralAgent.stop(); await processor.stop(); await closeDev?.(); store.close(); process.exit(0); });
   server.closeIdleConnections();
 });

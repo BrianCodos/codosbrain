@@ -54,7 +54,8 @@ export class CentralAgent {
       return this.store.chatMemory.saveContext(summary,entries);
     }finally{this.compacting=false;}
   }
-  async send(input:{text:string;idempotencyKey:string;attachmentIds?:string[]},channel:'web'|'telegram'):Promise<ChatEntry> {
+  async send(input:{text:string;idempotencyKey:string;attachmentIds?:string[]},channel:'web'|'telegram',authorized:()=>boolean=()=>true):Promise<ChatEntry> {
+    if(!authorized())throw new InputError('El acceso al canal cambió.');
     const text=textField(input?.text,'Mensaje',4000),key=textField(input?.idempotencyKey,'Clave',100),activeKey=channel+':'+key;
     const attachmentIds=input.attachmentIds??[];
     if(!Array.isArray(attachmentIds)||attachmentIds.length>3||new Set(attachmentIds).size!==attachmentIds.length||attachmentIds.some(id=>typeof id!=='string'))throw new InputError('Adjunta hasta tres archivos distintos.');
@@ -76,17 +77,17 @@ export class CentralAgent {
     if(!this.store.agent.config().enabled)throw new InputError('Activa el agente en Configuración → Mi cerebro.');
     if(command)this.store.agent.setFocus(channel,command.focus);
     const turn=this.store.agent.begin(channel,key,text,attachmentIds);
-    const promise=this.run(turn);this.active={key:activeKey,text,files,promise};
+    const promise=this.run(turn,authorized);this.active={key:activeKey,text,files,promise};
     try{return await promise;}finally{this.active=undefined;this.tools.release(turn.id);}
   }
   private publish(turn:AgentTurn):ChatEntry {
     const entry:ChatEntry={attachments:(turn.attachmentIds??[]).map(id=>{const {name,mimeType,size}=this.store.documents.get(id);return {id,name,mimeType,size};}),id:turn.id,text:turn.text,reply:turn.reply,createdAt:turn.createdAt,idempotencyKey:'agent:'+turn.channel+':'+turn.key,agent:{turnId:turn.id,status:turn.status==='complete'?'complete':'failed',sources:turn.sources,trace:turn.trace,actions:this.store.agent.actions(turn.id)}};
     this.store.saveAgentReply(entry);return entry;
   }
-  private async run(turn:AgentTurn):Promise<ChatEntry> {
+  private async run(turn:AgentTurn,authorized:()=>boolean):Promise<ChatEntry> {
     const config=this.store.agent.config(),provider=this.store.connectors.config(),sources=new Map<string,AgentSource>();
     const deadline=Date.now()+180_000;
-    const check=()=>{if(this.stopping||!this.store.agent.config().enabled||this.store.agent.config().version!==config.version||this.store.connectors.config().apiKey!==provider.apiKey)throw new InputError('La configuración cambió. Envía de nuevo tu consulta.');if(Date.now()>=deadline)throw new InputError('No pude terminar esta consulta a tiempo. No guardé cambios; puedes reintentar el mismo mensaje.');};
+    const check=()=>{if(!authorized()||this.stopping||!this.store.agent.config().enabled||this.store.agent.config().version!==config.version||this.store.connectors.config().apiKey!==provider.apiKey)throw new InputError('La configuración cambió. Envía de nuevo tu consulta.');if(Date.now()>=deadline)throw new InputError('No pude terminar esta consulta a tiempo. No guardé cambios; puedes reintentar el mismo mensaje.');};
     const memory=this.store.chatMemory.context(),compacted=new Set(memory?.compactedIds??[]);
     const history=this.store.listChat().filter(e=>!compacted.has(e.id)||e.agent?.actions.some(a=>a.status==='pending')).slice(-16);
     const contents:ModelContent[]=history.flatMap(entry=>[

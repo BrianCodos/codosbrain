@@ -16,6 +16,9 @@ export function BotSettings({ api = request }: { api?:typeof request }) {
     return ()=>{current=false;};
   },[api]);
   const dirty=!!token || !!status && (['name','chatId','userId','timeZone'] as const).some(key=>fields[key]!==status[key]);
+  useEffect(()=>{if(dirty||busy)return;let current=true;const timer=setInterval(()=>{void api<BotStatus>('/bot').then(value=>{if(current)setStatus(value);}).catch(()=>{});},5000);return()=>{current=false;clearInterval(timer);};},[api,dirty,busy]);
+  const stamp=(value?:string)=>value?new Date(value).toLocaleString('es-CO',{timeZone:status?.timeZone}):'Todavía no';
+  async function toggleChannel(){if(!status)return;setBusy(true);setError('');try{setStatus(await api<BotStatus>('/bot/channel',{enabled:status.receiverEnabled===false,version:status.channelVersion??0}));}catch(e){setError(e instanceof Error?e.message:'No se pudo cambiar el canal.');}finally{setBusy(false);}}
   const change=(key:keyof BotParameters,value:string)=>{setFields(previous=>({...previous,[key]:value}));setNotice('');};
   async function save(event:FormEvent) {
     event.preventDefault();if(!status || busy)return;
@@ -64,12 +67,17 @@ export function BotSettings({ api = request }: { api?:typeof request }) {
       <div><dt>Usuario del bot</dt><dd>{status?.username?'@'+status.username:'Por verificar'}</dd></div>
       <div><dt>Acceso personal</dt><dd>{status?.configured?'Parámetros completos':'Pendiente de configurar'}</dd></div>
       <div><dt>Última verificación</dt><dd>{status?.verifiedAt?new Date(status.verifiedAt).toLocaleString('es-CO',{timeZone:status.timeZone}):'Sin verificar'}</dd></div>
-      <div><dt>Recepción de mensajes</dt><dd>Pendiente de implementación</dd></div>
-    </dl><p className="muted">Guardar y verificar prepara las credenciales. Todavía no inicia la recepción ni envía mensajes.</p></Surface>
+      <div><dt>Recepción de mensajes</dt><dd>{status?.receiverEnabled===false?'Pausada':status?.channelError?'Reintentando conexión':status?.receiving?'Activa':status?.configured&&status.verifiedAt?'Conectando…':'Completa y verifica los parámetros'}</dd></div>
+      <div><dt>Última conexión</dt><dd>{stamp(status?.lastPollAt)}</dd></div>
+      <div><dt>Último mensaje recibido</dt><dd>{stamp(status?.lastReceivedAt)}</dd></div>
+      <div><dt>Última respuesta enviada</dt><dd>{stamp(status?.lastSentAt)}</dd></div>
+    </dl>{status?.channelError&&<p role="alert" className="error">{status.channelError}</p>}
+    <Button type="button" variant="secondary" disabled={busy||dirty||!status?.configured||!status.verifiedAt} onClick={()=>void toggleChannel()}>{status?.receiverEnabled===false?'Activar recepción':'Pausar recepción'}</Button>
+    <p className="muted">Abre tu bot en Telegram y envía /start. Solo tu usuario y chat privado autorizados pueden consultar y gestionar CodosBrain. Para preguntas y acciones, activa el agente en Mi cerebro.</p></Surface>
     <Disclosure label="Cómo preparar tu bot"><ol>
       <li>Abre <a href="https://t.me/BotFather" target="_blank" rel="noreferrer">BotFather</a> en Telegram y crea tu bot con /newbot.</li>
       <li>Copia el token en este formulario, guarda y pulsa Verificar token con Telegram.</li>
       <li>Añade tu ID numérico como usuario autorizado y chat privado. Guarda de nuevo para completar los parámetros de acceso.</li>
-    </ol><p>La verificación consulta únicamente la identidad del bot mediante <a href="https://core.telegram.org/bots/api#getme" target="_blank" rel="noreferrer">getMe de Telegram</a>. El token se guarda cifrado en este equipo y no se devuelve al navegador.</p></Disclosure>
+    </ol><p>Verificar token comprueba la identidad del bot. Con los parámetros completos, la recepción se inicia automáticamente y muestra su estado arriba. El token se guarda cifrado y no se devuelve al navegador.</p></Disclosure>
   </div>;
 }

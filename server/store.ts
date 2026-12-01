@@ -1,5 +1,6 @@
 import { chatMemoryStore } from './chat-memory.ts';
 import { documentsStore } from './documents.ts';
+import { telegramDeliveryStore } from './telegram-channel.ts';
 import { accessStore } from './access.ts';
 import { agentStore } from './agent-store.ts';
 import type { AgentAction, AgentSource } from './agent-store.ts';
@@ -43,6 +44,7 @@ export function openStore(filename: string, secrets:DeploymentSecrets={}) {
   const connectors=connectorsStore(db,owner,filename,secrets);
   const base = {
     documents: documentsStore(db,owner),
+    telegramDelivery: telegramDeliveryStore(db,owner),
     agent,
     access: accessStore(db),
     chatMemory,

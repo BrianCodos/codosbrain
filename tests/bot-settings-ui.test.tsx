@@ -12,7 +12,8 @@ test('Bot: formulario conserva cambios fallidos, limpia token guardado y verific
   let status:BotStatus={...defaultBotParameters,hasToken:false,configured:false,verifiedAt:'',username:'',botId:'',receiving:false};
   let fail=true, writes=0,checks=0;
   const api=async(path:string,body?:any)=>{
-    if(path==='/bot/verify'){checks++;return {...status,verifiedAt:'2026-11-30T12:00:00Z',username:'test_bot',botId:'123',version:2};}
+    if(path==='/bot/verify'){checks++;status={...status,verifiedAt:'2026-11-30T12:00:00Z',username:'test_bot',botId:'123',version:2,receiverEnabled:true,receiving:true,channelVersion:0,lastPollAt:'2026-11-30T12:00:01Z'};return status;}
+    if(path==='/bot/channel'){assert.equal(body.enabled,false);status={...status,receiverEnabled:false,receiving:false,channelVersion:1};return status;}
     if(body){writes++;if(fail)throw new Error('No se guardó');const {token,...fields}=body;status={...status,...fields,hasToken:true,configured:true,version:1};}
     return status;
   };
@@ -33,6 +34,9 @@ test('Bot: formulario conserva cambios fallidos, limpia token guardado y verific
     fireEvent.click(ui.getByRole('button',{name:'Verificar token con Telegram'}));
     await waitFor(()=>assert.ok(ui.getByText('@test_bot')));
     assert.equal(checks,1);
+    assert.ok(ui.getByText('Activa'));
+    fireEvent.click(ui.getByRole('button',{name:'Pausar recepción'}));
+    await waitFor(()=>assert.ok(ui.getByText('Pausada')));
     fireEvent.change(ui.getByLabelText('Nombre en CodosBrain'),{target:{value:'Otro'}});
     assert.equal((ui.getByRole('button',{name:'Verificar token con Telegram'}) as HTMLButtonElement).disabled,true);
   } finally {cleanup();await window.happyDOM.close();}

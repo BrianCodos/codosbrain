@@ -1,39 +1,32 @@
-# Configuración del bot de Telegram
+# Telegram: configuración y conversación
 
-## Alcance disponible
+Actualización 2026-12-01: recepción y respuesta de texto conectadas al mismo CentralAgent del chat web. Un solo propietario, usuario y chat privado; no grupos. La verificación del token y la recepción son estados distintos.
 
-Configuración → Bot permite guardar nombre local, token de BotFather, ID del usuario autorizado, ID de su chat privado y zona horaria. Los IDs pueden quedar ambos vacíos durante la preparación; para completar el acceso deben ser positivos e iguales. Esta versión configura un canal personal, no grupos ni canales públicos.
+## Verificación desde la app
 
-Guardar no conecta un receptor ni transmite datos a Telegram. El botón Verificar token con Telegram consulta exclusivamente `getMe`, guarda la identidad devuelta y la fecha de verificación. Se requiere guardar los cambios antes de verificar. Una verificación correcta acredita el token del bot, no la titularidad del chat ni permisos operativos de administración de CodosBrain.
+1. Configuración → Bot: guardar token e IDs personales, verificar token. Los dos IDs deben coincidir; el token vacío conserva el anterior.
+2. Con parámetros completos y token verificado, el receptor se inicia automáticamente. Esperar «Recepción de mensajes: Activa» y una fecha de Última conexión.
+3. Abrir el @usuario mostrado en Telegram y enviar /start. La respuesta de bienvenida no consume Gemini.
+4. Enviar una consulta nueva. Para lenguaje natural, Gemini debe estar configurado y el agente activo en Mi cerebro. Se aplican su cuota, memoria y reglas de claridad.
+5. Revisar Último mensaje recibido y Última respuesta enviada. La última conexión acredita polling exitoso; la fecha de envío acredita que Telegram aceptó la respuesta, no que la persona la haya leído.
 
-La recepción de mensajes, el envío de respuestas, el procesamiento de comandos desde Telegram y las notificaciones están pendientes de implementación. No hay botón de activación que simule estas capacidades. La UI muestra su estado por separado. Gmail/Gemini y las instrucciones de Mi cerebro conservan sus flujos existentes.
+El botón Pausar recepción detiene nuevas operaciones; Activar recepción las reanuda. No se ejecutan mensajes anteriores a la primera activación ni recibidos durante una pausa. Reenviar la petición después de activar. El historial de consultas procesadas se comparte con el chat web; las vistas consultan los mismos registros persistidos.
 
-## Parámetros
+## Implementación
 
-| Parámetro | Comportamiento |
-| --- | --- |
-| Nombre en CodosBrain | Etiqueta local, máximo 64 caracteres; no cambia el perfil remoto. |
-| Token de BotFather | Campo de contraseña; vacío al editar conserva el token anterior. |
-| ID del usuario autorizado | ID numérico personal para preparar la futura restricción del receptor. |
-| ID del chat privado | Debe coincidir con el usuario en este modo personal. |
-| Zona horaria | Identificador IANA válido; America/Bogota por defecto. Se usa para presentar la verificación. |
-| Usuario e ID del bot | Se obtienen de getMe, no se aceptan como identidad confiable desde el formulario. |
+- `TelegramSettings` conserva la validación, cifrado y getMe existentes. `TelegramChannel` utiliza getUpdates con long polling de 20 segundos y sendMessage, solo contra api.telegram.org, sin redirecciones. No abre un endpoint webhook público.
+- Arranque y apagado ligados a server/index.ts. Una instancia, sin receptor adicional. Un webhook o segundo consumidor existente produce un error visible; no se elimina ni reconfigura automáticamente.
+- Entrada estricta: mensaje nuevo, chat privado, from.id y chat.id iguales a los IDs autorizados, remitente humano. Otros usuarios/grupos se ignoran sin enviar sus textos al modelo ni responderles. No se procesan mensajes editados.
+- Los reenvíos se consideran evidencia y requieren que el usuario escriba una instrucción propia. Esta entrega admite texto hasta 4000 caracteres. Fotos, documentos, audios y álbumes de Telegram aún no se importan; el bot dirige al chat web para adjuntar archivos.
+- Cola y cursor persistentes en SQLite. Se guardan antes de confirmar el offset. Clave de turno basada en bot, usuario y update_id: los reintentos reutilizan el resultado del motor. Las respuestas se guardan antes de enviarse y se dividen en fragmentos compatibles, sin parse_mode ni previsualización de enlaces.
+- Un fallo al entregar reintenta el envío, no la acción. Si Telegram aceptó una respuesta pero la conexión se perdió antes del acuse, puede aparecer un mensaje duplicado: sendMessage no ofrece clave idempotente. No se promete entrega exactamente una vez.
+- La autorización se comprueba también durante el turno y antes de aplicar mutaciones; pausar o cambiar token/usuario/chat invalida el trabajo pendiente. Cambiar el destino no redirige respuestas de una conversación anterior. Los errores remotos se sanejan y no exponen tokens ni cuerpos de mensajes en logs.
+- Estado de conexión, última recepción, último envío y error visibles. Backoff para red, cuota y conflicto; la cuota del agente es compartida con la web. Cola/auditoría no tienen purga automática.
 
-## Implementación y privacidad
+`GET /api/bot` conserva metadatos sin token y añade estado operativo. `POST /api/bot/channel` recibe `{enabled,version}` con sesión/CSRF y versión optimista. `POST /api/bot/verify` sigue verificando identidad. La credencial permanece cifrada en connectors; base y clave deben respaldarse juntas.
 
-- `shared/bot-settings.ts`: contrato público, parámetros y estado.
-- `server/telegram-settings.ts`: validación, configuración y verificación con timeout de diez segundos; API remota fija, sin redirects, errores saneados sin URL/token ni texto remoto.
-- `server/connectors-store.ts`: entrada telegram-bot cifrada con AES-256-GCM, reutilizando el almacén de conexiones y su clave local .connectors-key. Respaldar base y clave juntas. Quien accede a ambas puede descifrar el contenido; no es una bóveda externa.
-- `GET /api/bot`: devuelve parámetros, presencia de token e identidad verificada; nunca devuelve el token.
-- `POST /api/bot`: escritura con versión optimista; no hace llamadas externas. Token nuevo invalida la verificación anterior.
-- `POST /api/bot/verify`: solo getMe. Rechaza resultados si cambió la configuración mientras se verificaba. Un fallo descarta la identidad verificada anterior y permite reintentar.
-- Las rutas heredan validación de Host/Origin, CSRF local y no-store. El formulario no guarda el token en localStorage/sessionStorage y lo limpia tras persistir. No se registran credenciales en logs.
+## Comprobaciones
 
-## Preparación
+Pruebas sintéticas: filtro de usuario/grupo, reenvíos, mensajes antiguos, deduplicación, recuperación tras cerrar/reabrir SQLite, fallo de entrega sin repetir modelo, pausa durante consulta antes de escritura, HTTP/CSRF y controles UI. Chrome real local verificó recepción Activa, fechas, Pausada y reactivación; Telegram/Gemini inyectados, sin usar datos personales ni credenciales reales en las pruebas. El resultado remoto concreto se documenta en IMPLEMENTATION.md.
 
-1. Crear un bot con /newbot en BotFather.
-2. Pegar el token directamente en la app, guardar y verificar.
-3. Completar los IDs privados y la zona horaria, y guardar los parámetros.
-4. Implementar después el receptor con validación de usuario/chat, idempotencia, cola y control explícito de envío antes de habilitar operaciones remotas. No desplegar la app actual fuera de 127.0.0.1.
-
-Fuentes oficiales consultadas el 30 de noviembre de 2026: [Telegram Bot API, getMe](https://core.telegram.org/bots/api#getme) y [BotFather](https://t.me/BotFather).
+Referencia oficial consultada: [Bot API: getUpdates y entrega de mensajes](https://core.telegram.org/bots/api). Se usa la configuración del servicio Render existente; no se crearon servicios, credenciales ni permisos externos nuevos.
