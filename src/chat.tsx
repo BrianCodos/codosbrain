@@ -6,6 +6,7 @@ import { Paperclip } from 'lucide-react';
 import type { ChatMemoryDocument } from '../server/chat-memory.ts';
 import type { ChatEntry } from '../server/store.ts';
 import { AgentActionCard } from './agent-action.tsx';
+import {attachmentAccept} from '../shared/file-formats.ts';
 
 // Presentation compatibility for the two retired system notices; stored history is unchanged.
 function displayReply(reply: string) {
@@ -41,7 +42,7 @@ export function Chat({ entries, draft, onDraft, onSend, busy, onDecide, onConfig
         {entry.agent?.status==='failed'&&<Button size="sm" variant="ghost" disabled={busy} onClick={()=>onDraft(entry.text)}>Volver a preparar consulta</Button>}
       </article>)}
     </div>
-    <div className="chat-controls"><details className="chat-commands" ref={commands}><summary>Comandos</summary><div>{['¿Qué tengo pendiente?', '/finanzas', '/agenda', '/memoria', '/documentos', '/todo', '/ayuda'].map(command =>
+    <div className="chat-controls"><details className="chat-commands" ref={commands}><summary>Comandos</summary><div>{['¿Qué tengo pendiente?', '/finanzas', '/agenda', '/memoria', '/notas', '/nota', '/documentos', '/todo', '/ayuda'].map(command =>
       <Button type="button" size="sm" variant="ghost" key={command} disabled={busy} onClick={() => {onDraft(command);if(commands.current)commands.current.open=false;}}>{command}</Button>)}</div></details>
       <Button type="button" variant="ghost" size="sm" disabled={busy||!onCompact||agentReady===false} onClick={onCompact}>Compactar chat</Button>
     </div>
@@ -49,9 +50,8 @@ export function Chat({ entries, draft, onDraft, onSend, busy, onDecide, onConfig
     {error&&<p role="alert" className="error">{error}</p>}
     <form onSubmit={onSend} className="composer">
       {attachments.length>0&&<ul className="chat-attachments">{attachments.map(file=><li key={file.id}><span>{file.name}</span><Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={'Quitar '+file.name} onClick={()=>onRemoveFile?.(file.id)}>×</Button></li>)}</ul>}
-      <label htmlFor={commandId}>Escribe a CodosBrain</label>
-      <input ref={files} type="file" multiple hidden aria-label="Adjuntar fotos o documentos" accept=".pdf,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" disabled={busy} onChange={e=>{if(e.target.files?.length)onFiles?.(Array.from(e.target.files));e.target.value='';}}/>
-      <div><Button type="button" variant="ghost" icon={<Paperclip size={18}/>} iconOnly aria-label="Adjuntar archivo" title="Adjuntar foto o documento" disabled={busy||!onFiles} onClick={()=>files.current?.click()}/><input id={commandId} value={draft} onChange={event => onDraft(event.target.value)}
+      <input ref={files} type="file" multiple hidden aria-label="Adjuntar fotos o documentos" accept={attachmentAccept} disabled={busy} onChange={e=>{if(e.target.files?.length)onFiles?.(Array.from(e.target.files));e.target.value='';}}/>
+      <div><Button type="button" variant="ghost" icon={<Paperclip size={18}/>} iconOnly aria-label="Adjuntar archivo" title="Adjuntar imagen, audio o documento" disabled={busy||!onFiles} onClick={()=>files.current?.click()}/><input id={commandId} aria-label="Escribe a CodosBrain" value={draft} onChange={event => onDraft(event.target.value)}
         maxLength={4000} required={!attachments.length} disabled={busy} autoComplete="off" />
         <Button type="submit" busy={busy} disabled={!draft.trim()&&!attachments.length}>Enviar</Button></div>
     </form>

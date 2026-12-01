@@ -22,5 +22,5 @@ export function runtimeConfig(env: NodeJS.ProcessEnv, root: string) {
   const dbPath = resolve(root, env.CODOS_DB ?? 'data/codosbrain.sqlite');
   const location = relative(root, dbPath);
   if (!production && (location.startsWith('..') || isAbsolute(location))) throw new Error('La base local debe permanecer dentro del workspace.');
-  return { production, host, port, origin, dbPath, access: passwordHash ? { passwordHash, secure: production } satisfies AccessConfig : undefined };
+  return { production, host, port, origin, dbPath, telegramReceiver:env.CODOS_TELEGRAM_RECEIVER!=='false', access: passwordHash ? { passwordHash, secure: production } satisfies AccessConfig : undefined };
 }

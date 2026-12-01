@@ -6,6 +6,8 @@ import { runtimeConfig } from '../server/runtime.ts';
 test('local defaults stay on loopback; production fails closed before opening storage', () => {
   const root = resolve('.test-data/runtime');
   assert.equal(runtimeConfig({}, root).host, '127.0.0.1');
+  assert.equal(runtimeConfig({}, root).telegramReceiver,true);
+  assert.equal(runtimeConfig({CODOS_TELEGRAM_RECEIVER:'false'},root).telegramReceiver,false);
   assert.throws(() => runtimeConfig({ HOST: '0.0.0.0' }, root), /127/);
   assert.throws(() => runtimeConfig({ NODE_ENV: 'production' }, root), /CODOS_PUBLIC_ORIGIN/);
   assert.throws(() => runtimeConfig({ NODE_ENV: 'production', CODOS_PUBLIC_ORIGIN: 'http://brain.example.com' }, root), /HTTPS/);

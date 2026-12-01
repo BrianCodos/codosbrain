@@ -274,3 +274,21 @@ TDD: receptor falló por módulo ausente y pasó con una respuesta autorizada y 
 Chrome real en 127.0.0.1:3031, SQLite en memoria y Telegram/Gemini sintéticos: Estado del canal mostró Activa, últimas fechas de recepción y envío; Pausar pasó a Pausada; Activar volvió a Activa. El selector de espera encontró un texto oculto duplicado, pero el árbol accesible confirmó el estado visible correcto; consola sin errores. Pestaña y servidor cerrados. Uso del canal real y despliegue en preparación. Se mantienen src/api.ts y tests/api.test.ts ajenos fuera de la entrega.
 
 Copia exacta de publicación: 190/190 pruebas, typecheck, check:ui y build correctos; incluye reapertura de SQLite tras fallo de entrega. Evidencia .test-data/telegram-release-*.txt. No incluye src/api.ts ni tests/api.test.ts. Servicio y rama remota comprobados antes de publicar; autodeploy desactivado.
+
+Publicado commit b0a39ec752edd921243dba59f7a4223f9972e5bc, deploy dep-dc7jjdd6e07s73anr4cg live 2026-12-01T21:19:49Z (16:19 Bogotá). El proceso remoto registró «Telegram · recepción activa» a las 21:19:48Z, acreditando getUpdates exitoso con la configuración existente. Se pidió al usuario un mensaje nuevo /start y hola para comprobar entrega, aún pendiente al registrar esta nota. No se enviaron mensajes proactivos de prueba ni se leyeron credenciales.
+
+Verificación final: Brian confirmó «Sí, respondió» al probar el bot real después del despliegue. Recepción y respuesta Telegram comprobadas por el usuario; no se infiere de esta prueba validación de todas las acciones ni soporte de adjuntos Telegram.
+
+## 2026-12-01 — Notas con texto, imágenes y audio
+
+Solicitud: retirar la etiqueta visible del compositor y añadir Notas alimentada desde web/chat/Telegram. Implementada biblioteca con filtros, búsqueda, edición, archivo/restauración, imagen, reproductor, descarga original y consulta en chat. /nota guarda de forma determinista sin Gemini; /notas enfoca el agente. El nombre accesible del compositor se conserva mediante aria-label. Ver docs/NOTES.md.
+
+TDD por cortes: almacén inexistente y comando sin implementar → verde; audio rechazado → verde; API 404 → verde; receptor rechazaba voz → verde; componente/navegación ausentes → verde; guardia de archivos del agente faltante (Missing expected exception) → verde; opción de receptor local inexistente → verde. Se probaron idempotencia, versiones, originales, CSRF, rangos de audio, propiedad del chat, límites y rutas de descarga. Logs locales en .test-data/notes-*.txt. La primera ejecución sin acceso a loopback falló en pruebas HTTP; la ejecución autorizada completa aprobó 199/199, typecheck, build y check:ui. Persiste aviso previo de chunk principal >500 kB.
+
+Navegador real local 127.0.0.1:3031 con SQLite en memoria y archivos sintéticos: crear nota con WAV por selector nativo, guardar, buscar, reproducir (duración 1 s, readyState 4 y sin error), editar, archivar/restaurar y /nota desde el chat. Imagen original cargada (naturalWidth 1, fixture de un píxel). Tema claro/oscuro, sin desborde horizontal a 1659 px; etiqueta visible ausente y campo accesible presente. No se usó IA real ni se enviaron archivos personales en estas pruebas. No equivale a una prueba real de adjuntos Telegram.
+
+Se diagnosticó el servidor local antiguo: /health y /api/agent 200, /api/chat/context y /api/notes 404. Se añadió CODOS_TELEGRAM_RECEIVER=false para iniciar solo la copia local sin competir con el receptor publicado. No altera la configuración persistida ni el valor predeterminado de producción.
+
+Reinicio local verificado: /health, /api/chat/context y /api/notes responden 200; solo loopback 3030. La instancia local se inició con receptor Telegram deshabilitado a nivel de proceso. Conserva la base habitual; las notas de prueba permanecen exclusivamente en la instancia sintética de 3031.
+
+Validación del contenido exacto preparado para publicación: 198/198 pruebas, typecheck, check:ui y build aprobados desde .test-data/notes-release. Se excluyeron src/api.ts y tests/api.test.ts, cambios preexistentes ajenos a este pedido (por eso el workspace completo contaba 199). Segunda revisión real del build final: temas/acciones y enlaces visibles en oscuro; color de acción rgb(198,216,173) sobre superficie rgb(28,32,27). No se modificó el sistema de tokens.

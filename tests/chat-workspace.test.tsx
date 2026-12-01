@@ -8,6 +8,7 @@ test('chat offers files, commands and compaction without introductory text; resi
   const {Chat}=await import('../src/chat.tsx');let compacted=0,draft='';
   const ui=render(<Chat entries={[]} draft="" onDraft={v=>draft=v} onSend={()=>{}} busy={false} onCompact={()=>compacted++} onFiles={()=>{}}/>);
   assert.equal(ui.queryByText('Conversemos con tus datos'),null);assert.equal(ui.queryByText('Consulta, analiza y gestiona tu información desde aquí.'),null);
+  assert.ok(ui.queryByText('Escribe a CodosBrain')===null);assert.ok(ui.getByRole('textbox',{name:'Escribe a CodosBrain'}));
   fireEvent.click(ui.getByText('Comandos'));fireEvent.click(ui.getByRole('button',{name:'/finanzas'}));assert.equal(draft,'/finanzas');
   fireEvent.click(ui.getByRole('button',{name:'Compactar chat'}));assert.equal(compacted,1);assert.ok(ui.getByLabelText('Adjuntar fotos o documentos'));
   ui.unmount();

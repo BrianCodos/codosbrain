@@ -3,9 +3,10 @@ import type {DatabaseSync} from 'node:sqlite';
 import {InputError,type openStore} from './store.ts';
 import type {CentralAgent} from './agent.ts';
 import type {PrivateBotSettings} from './telegram-settings.ts';
+import {messageMedia,downloadTelegramMedia,type TelegramMedia} from './telegram-media.ts';
 
 interface ChannelState {enabled:boolean;epoch:number;since:number;offset:number;lastPollAt:string;lastReceivedAt:string;lastSentAt:string;error:string;version:number}
-interface Delivery {id:number;epoch:number;text:string;notice?:string;reply?:string[];sent:number;done:boolean}
+interface Delivery {id:number;epoch:number;text:string;notice?:string;reply?:string[];sent:number;done:boolean;media?:TelegramMedia;attachmentId?:string}
 export function telegramDeliveryStore(db:DatabaseSync,owner:string){
  db.exec('CREATE TABLE IF NOT EXISTS telegram_channel(owner TEXT NOT NULL,route TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,route)); CREATE TABLE IF NOT EXISTS telegram_delivery(owner TEXT NOT NULL,route TEXT NOT NULL,id INTEGER NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,route,id))');
  const state=(route:string):ChannelState=>{const row=db.prepare('SELECT payload FROM telegram_channel WHERE owner=? AND route=?').get(owner,route);if(row)return JSON.parse(String(row.payload));const value={enabled:true,epoch:1,since:Math.floor(Date.now()/1000),offset:0,lastPollAt:'',lastReceivedAt:'',lastSentAt:'',error:'',version:0};putState(route,value);return value;};
@@ -31,8 +32,8 @@ export class TelegramChannel {
  start(){if(this.timer||this.stopped)return;const tick=async()=>{await this.run();if(!this.stopped){this.timer=setTimeout(()=>void tick(),2000);this.timer.unref();}};this.timer=setTimeout(()=>void tick(),0);this.timer.unref();}
  async stop(){this.stopped=true;if(this.timer)clearTimeout(this.timer);this.controller?.abort();await this.work;}
  run(){if(this.work)return this.work;const work=this.cycle();this.work=work;return work.finally(()=>{if(this.work===work)this.work=undefined;});}
- private async api(c:PrivateBotSettings,method:'getUpdates'|'sendMessage',body:object){
-  this.controller=new AbortController();const signal=AbortSignal.any([this.controller.signal,AbortSignal.timeout(method==='getUpdates'?30000:15000)]);
+ private async api(c:PrivateBotSettings,method:'getUpdates'|'sendMessage'|'getFile',body:object,parentSignal?:AbortSignal){
+  if(!parentSignal)this.controller=new AbortController();const signal=AbortSignal.any([parentSignal??this.controller!.signal,AbortSignal.timeout(method==='getUpdates'?30000:15000)]);
   try {const response=await this.transport(`https://api.telegram.org/bot${c.token}/${method}`,{method:'POST',redirect:'error',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await response.json() as any;if(!response.ok||result.ok!==true)throw new TelegramError(result.error_code??response.status,result.parameters?.retry_after);return result.result;}
   catch(error){if(error instanceof TelegramError)throw error;throw new TelegramError(0);}
  }
@@ -50,9 +51,13 @@ export class TelegramChannel {
     let offset=state.offset,received=false;
     for(const u of updates){if(!Number.isSafeInteger(u.update_id)||u.update_id<offset)continue;offset=Math.max(offset,u.update_id+1);const m=u.message;
      if(!m||!Number.isSafeInteger(m.date)||m.date<state.since||!Number.isSafeInteger(m.message_id)||m.from?.is_bot!==false||String(m.from?.id)!==c.userId||m.chat?.type!=='private'||String(m.chat.id)!==c.chatId)continue;
-     const text=typeof m.text==='string'?m.text.trim():'';
-     const notice=m.forward_origin||m.forward_date?'Recibí un mensaje reenviado. Escribe con tus palabras qué quieres que haga con esa información.':!text?'Por ahora recibo texto en Telegram. Puedes subir fotos y documentos desde el chat web de CodosBrain.':text.length>4000?'El mensaje supera 4000 caracteres. Divídelo en varios mensajes.':undefined;
-     this.store.telegramDelivery.add(route,{id:u.update_id,epoch,text:notice?'':text,notice,sent:0,done:false});received=true;
+     const text=typeof m.text==='string'?m.text.trim():typeof m.caption==='string'?m.caption.trim():'';
+     let notice:string|undefined,media:TelegramMedia|undefined;
+     if(m.forward_origin||m.forward_date)notice='Recibí un mensaje reenviado. Escribe con tus palabras qué quieres que haga con esa información.';
+     else try{media=messageMedia(m);}catch(error){notice=error instanceof InputError?error.message:'Archivo no admitido.';}
+     if(!notice&&!text&&!media)notice='Puedes enviar texto, imágenes y audios para tus notas.';
+     if(text.length>4000)notice='El mensaje supera 4000 caracteres. Divídelo en varios mensajes.';
+     this.store.telegramDelivery.add(route,{id:u.update_id,epoch,text:notice?'':text,notice,media:notice?undefined:media,sent:0,done:false});received=true;
     }
     patch({offset,lastPollAt:new Date().toISOString(),error:'',...(received?{lastReceivedAt:new Date().toISOString()}:{} )});
    });
@@ -67,8 +72,16 @@ export class TelegramChannel {
    if(!delivery.reply){
     if(this.agent.status().running)return false;
     let reply=delivery.notice;
-    if(!reply&&/^\/(?:start|help|ayuda)(?:@\w+)?(?:\s.*)?$/i.test(delivery.text))reply='Estoy conectado a CodosBrain. Puedes consultar tu información y pedirme crear, editar o borrar registros. Si falta claridad, te preguntaré. Usa /finanzas, /agenda, /memoria o /todo para cambiar el enfoque.';
-    if(!reply){try{const result=await this.agent.send({text:delivery.text,idempotencyKey:`tg:${c.botId}:${c.userId}:${delivery.id}`},'telegram',valid);reply=result.reply;}catch(error){reply=error instanceof InputError?error.message:'No pude completar la consulta. Inténtalo de nuevo.';}}
+    if(!reply&&delivery.media&&!delivery.attachmentId){
+     try{
+      this.controller=new AbortController();const signal=AbortSignal.any([this.controller.signal,AbortSignal.timeout(20000)]);
+      const data=await downloadTelegramMedia(c.token,delivery.media,()=>this.api(c,'getFile',{file_id:delivery.media!.fileId},signal),this.transport,signal);
+      if(!valid())return false;
+      delivery.attachmentId=this.store.documents.upload({name:delivery.media.name,mimeType:delivery.media.mimeType,data,idempotencyKey:`tg-file:${c.botId}:${c.userId}:${delivery.id}`}).id;this.store.telegramDelivery.put(route,delivery);
+     }catch(error){if(error instanceof InputError)reply=error.message;else throw error;}
+    }
+    if(!reply&&/^\/(?:start|help|ayuda)(?:@\w+)?(?:\s.*)?$/i.test(delivery.text))reply='Estoy conectado a CodosBrain. Puedes consultar tu información y pedirme crear, editar o borrar registros. Si falta claridad, te preguntaré. Usa /nota seguido de tu texto para guardarlo en Notas. Las fotos y audios se guardan allí con su original. Usa /finanzas, /agenda, /memoria, /notas o /todo para cambiar el enfoque.';
+    if(!reply){try{const result=await this.agent.send({text:delivery.media?'/nota '+(delivery.text||(delivery.media.mimeType.startsWith('audio/')?'Nota de voz':'Imagen o archivo recibido')):delivery.text,attachmentIds:delivery.attachmentId?[delivery.attachmentId]:[],idempotencyKey:`tg:${c.botId}:${c.userId}:${delivery.id}`},'telegram',valid);reply=result.reply;}catch(error){reply=error instanceof InputError?error.message:'No pude completar la consulta. Inténtalo de nuevo.';}}
     delivery.reply=splitReply(reply||'No se obtuvo una respuesta. Inténtalo de nuevo.');this.store.telegramDelivery.put(route,delivery);
    }
    while(delivery.sent<delivery.reply.length){if(!valid())return false;await this.api(c,'sendMessage',{chat_id:c.chatId,text:delivery.reply[delivery.sent],link_preview_options:{is_disabled:true}});delivery.sent++;this.store.telegramDelivery.put(route,delivery);const state=this.store.telegramDelivery.state(route);this.store.telegramDelivery.putState(route,{...state,lastSentAt:new Date().toISOString(),error:''});this.notify('Telegram · respuesta entregada');}

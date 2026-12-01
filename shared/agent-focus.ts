@@ -1,4 +1,4 @@
-export const agentFocuses=['todo','finanzas','agenda','memoria','violeta','suscripciones','informacion','documentos'] as const;
+export const agentFocuses=['todo','finanzas','agenda','memoria','violeta','suscripciones','informacion','documentos','notas'] as const;
 export type AgentFocus=typeof agentFocuses[number];
 export function parseFocusCommand(text:string):{focus:AgentFocus;query:string}|undefined {
  const match=/^\/([^\s]+)(?:\s+([\s\S]*))?$/.exec(text.trim());

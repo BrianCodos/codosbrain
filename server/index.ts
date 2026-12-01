@@ -11,7 +11,7 @@ import { deploymentSecrets } from './deployment-env.ts';
 import { withAccessHash } from './access-env.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const { host, port, dbPath, origin, access, production } = runtimeConfig(await withAccessHash(process.env), root);
+const { host, port, dbPath, origin, access, production, telegramReceiver } = runtimeConfig(await withAccessHash(process.env), root);
 const secrets=deploymentSecrets(process.env);
 const development = process.argv.includes('--dev');
 if (production && development) throw new Error('Vite dev no está permitido en producción.');
@@ -44,7 +44,7 @@ if (development) {
   app.use(express.static(resolve(root, 'dist'), { index: 'index.html' }));
   app.use((_req, res) => res.status(404).send('Ruta no encontrada. Ejecuta npm run build antes de iniciar.'));
 }
-server.listen(port, host, () => { console.log(`CodosBrain · ${production ? 'producción' : 'local'} · ${origin}`); app.locals.telegramChannel.start(); void refreshMarkets(); void processor.run(); });
+server.listen(port, host, () => { console.log(`CodosBrain · ${production ? 'producción' : 'local'} · ${origin}`); if(telegramReceiver)app.locals.telegramChannel.start(); else void app.locals.telegramChannel.stop(); void refreshMarkets(); void processor.run(); });
 server.on('error', error => { console.error(error.message); store.close(); process.exitCode = 1; });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => {
   clearInterval(marketTimer);

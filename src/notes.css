@@ -1,0 +1,13 @@
+.notes-workspace { display: grid; gap: var(--space-4); }
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap: var(--space-4); align-items: start; }
+.note-card,.note-editor { padding: var(--space-5); min-width: 0; }
+.note-heading { display: flex; align-items: start; justify-content: space-between; gap: var(--space-3); }
+.note-heading h2 { font-size: var(--text-body); margin: 0; overflow-wrap: anywhere; }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto; }
+.note-media { margin-block: var(--space-3); overflow-wrap: anywhere; }
+.note-media a { color: var(--color-accent-text); }
+.note-media img { display: block; width: 100%; max-height: 16rem; object-fit: contain; border-radius: var(--radius); background: var(--color-surface); margin-bottom: var(--space-2); }
+.note-media audio { display: block; width: 100%; margin-bottom: var(--space-2); }
+.note-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.note-editor form { display: grid; gap: var(--space-3); }
+.note-editor label { display: grid; gap: var(--space-2); }

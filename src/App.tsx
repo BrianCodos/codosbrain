@@ -3,6 +3,7 @@ import { ChatMemories, BotPersonality } from './chat-memory.tsx';
 import { AppHeader } from './app-header.tsx';
 import { ApiUsagePanel } from './api-usage-panel.tsx';
 import {Documents,readChatFile} from './documents.tsx';
+import {Notes} from './notes.tsx';
 import type {DocumentRecord} from '../server/documents.ts';
 import type {ChatMemoryDocument} from '../server/chat-memory.ts';
 import {useChatWidth,ChatResizeHandle} from './chat-resize.tsx';
@@ -183,6 +184,7 @@ export function App() {
               setSelection(previous => selectPage(previous, 'Memoria', 'Crear'));
             }} />}
         </div>
+        {section==='Notas'&&<Notes page={page} revision={state?.chat.length??0} onChat={note=>{setAttachments(note.files);setDraft('Consulta la nota «'+note.title+'». ');openConversation();}}/>}
         {section==='Documentos'&&<Documents revision={state?.chat.length??0} onChat={doc=>{setAttachments([doc]);setDraft('Consulta este documento: ');openConversation();}}/>}
         <div hidden={section !== 'Configuración' || page === 'Memoria'} className="panel">
           <section hidden={selection.Configuración !== 'Actividad'} className="panel">
@@ -196,6 +198,7 @@ export function App() {
           </section>
           <section hidden={selection.Configuración !== 'Comandos'} className="panel">
             <h2>Comandos locales</h2>
+            <p>/nota tu texto · guardar en Notas; /notas · enfocar la conversación en tus notas, imágenes y audios.</p>
             <p>/ayuda · capacidades; /gastos · total histórico; /memoria · enfoque de memoria; /finanzas · enfoque financiero; /todo · enfoque general; /inicio · Mi espacio.</p>
             <p>/correo · consultar procesamiento; /activarcorreo · activar después de configurar Gmail y Gemini; /pausarcorreo · pausar y conservar pendientes.</p>
             <p>Consulta y gestiona tus datos desde el chat. Las instrucciones claras se aplican directamente; si hay ambigüedad, el agente te preguntará antes de guardar.</p>

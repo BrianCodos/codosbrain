@@ -4,6 +4,7 @@ import {request} from './api.ts';
 import {Button} from './ui.tsx';
 import {Table} from './data-table.tsx';
 import {PageToolbar} from './page-toolbar.tsx';
+import {mimeForName} from '../shared/file-formats.ts';
 export function Documents({revision,onChat}:{revision:number;onChat:(doc:DocumentRecord)=>void}){
  const [rows,setRows]=useState<DocumentRecord[]>([]),[query,setQuery]=useState(''),[error,setError]=useState('');
  useEffect(()=>{let cancelled=false;request<DocumentRecord[]>('/documents').then(r=>{if(!cancelled)setRows(r);}).catch(e=>{if(!cancelled)setError(e.message);});return()=>{cancelled=true;};},[revision]);
@@ -19,9 +20,8 @@ export function Documents({revision,onChat}:{revision:number;onChat:(doc:Documen
 }
 export async function readChatFile(file:File){
  if(!file.size||file.size>6*1024*1024)throw new Error('Cada archivo debe tener contenido y pesar hasta 6 MB.');
- const extension=file.name.split('.').at(-1)?.toLowerCase()??'';
- const mimeType=({pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',txt:'text/plain',md:'text/markdown',csv:'text/csv'} as Record<string,string>)[extension];
- if(!mimeType)throw new Error('Puedes adjuntar PDF, PNG, JPG, WebP, TXT, Markdown o CSV.');
+ const mimeType=mimeForName(file.name);
+ if(!mimeType)throw new Error('Puedes adjuntar imágenes, PDF, texto y audios MP3, WAV, OGG, M4A, WebM o FLAC.');
  const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('No pude leer '+file.name));reader.readAsDataURL(file);});
  return {name:file.name,mimeType,data,idempotencyKey:crypto.randomUUID()};
 }

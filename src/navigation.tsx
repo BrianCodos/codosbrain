@@ -1,6 +1,7 @@
 import { PanelToggle, SidebarNavItem } from './panel-controls.tsx';
 import { CreditCard, Users, UserRound, Stethoscope, Utensils, FileSignature, ContactRound, Bell, LayoutDashboard, MessageSquare, Terminal, Activity, Wallet, ArrowLeftRight, Landmark, HandCoins, CalendarClock, ChartNoAxesCombined, Archive, CalendarDays, ListTodo, Receipt, CalendarPlus, Link, BookOpen, Plus, History, Library, Info, Settings2, Brain, ShieldCheck, Database, type LucideIcon } from 'lucide-react';
 import type { FinanceData } from './finance-ui.tsx';
+import {Image,AudioLines,FileText} from 'lucide-react';
 export const contextual = {
   'Mi espacio': ['Resumen', 'Conversación', 'Información'],
   'Mis finanzas': ['Resumen', 'Presupuestos', 'Movimientos', 'Cuentas', 'Mis tarjetas', 'Deudas', 'Inversiones', 'Archivados'],
@@ -8,6 +9,7 @@ export const contextual = {
   Suscripciones: ['Activas', 'Archivadas'],
   Pappy: ['Resumen', 'Perfil', 'Calendario', 'Salud', 'Comidas', 'Recordatorios', 'Documentos', 'Acuerdos', 'Contactos', 'Archivados', 'Configuración'],
   Memoria: ['Conversaciones', 'Todas', 'Crear', 'Procedencia'],
+  Notas: ['Todas', 'Texto', 'Imágenes', 'Audio', 'Archivadas'],
   Documentos: ['Biblioteca'],
   Configuración: ['General', 'Bot', 'Apps conectadas', 'Mi cerebro', 'Memoria', 'Comandos', 'Actividad', 'Privacidad', 'Almacenamiento'],
 } as const;
@@ -19,6 +21,7 @@ export const sectionDescriptions: Record<Section, string> = {
   Calendario: 'Organiza tu agenda con Google Calendar y tus eventos propios.',
   Suscripciones: 'Tus servicios, precios y fechas de renovación.',
   Memoria: 'Tú eliges qué recordar, corregir y conservar.',
+  Notas: 'Tus ideas, imágenes y audios guardados desde la web o Telegram.',
   Documentos: 'Tus archivos originales y la información que guardas desde el chat.',
   Configuración: 'Conoce cómo funciona tu espacio y dónde se guardan tus datos.',
 };
@@ -29,6 +32,7 @@ const iconPaths: Record<Section, string> = {
   Calendario: 'M4 5h16v16H4ZM8 3v4m8-4v4M4 10h16m-12 4h2m4 0h2m-8 3h2',
   Suscripciones: 'M20 7h-5m5 0V2M4 17h5m-5 0v5M5 8a8 8 0 0 1 13-3l2 2M4 17l2 2a8 8 0 0 0 13-3',
   Memoria: 'M6 3h12v18l-6-4-6 4Z',
+  Notas: 'M4 3h16v13l-5 5H4Zm11 18v-5h5M8 8h8m-8 4h6',
   Documentos: 'M5 3h9l5 5v13H5Zm9 0v6h5M8 13h8m-8 4h6',
   Configuración: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',
 };
@@ -47,6 +51,7 @@ export function selectPage(previous: Selection, section: Section, page: string):
   return { ...previous, [section]: page };
 }
 const pageIcons: Record<string, LucideIcon> = {
+  Texto:FileText, Imágenes:Image, Audio:AudioLines,
   Perfil: UserRound, Salud: Stethoscope, Comidas: Utensils, Acuerdos: FileSignature, Contactos: ContactRound, Recordatorios: Bell, Documentos: Library, Configuración: Settings2,
   Bot: MessageSquare,
   Información: Library, 'Apps conectadas': Link,
@@ -61,6 +66,7 @@ const pageIcons: Record<string, LucideIcon> = {
 export function PageIcon({ page }: { page: string }) { const Icon = pageIcons[page] ?? Info; return <Icon className="nav-icon" strokeWidth={1.6} aria-hidden="true" focusable="false" />; }
 
 export function contextualNote(section: Section, page: string, finance?: FinanceData): string {
+  if (section === 'Notas') return 'Guarda texto con /nota, imágenes y audio desde el chat o Telegram. Conserva y consulta tus originales aquí.';
   if (section === 'Pappy') return ({ Resumen: 'Un vistazo a su cuidado y lo próximo en familia.', Perfil: 'Datos personales, escolares y medidas.', Calendario: 'Días con cada responsable, citas y recordatorios.', Salud: 'Citas, medicamentos, exámenes y resultados.', Comidas: 'Menú familiar y recetario.', Recordatorios: 'Tareas, responsables y seguimiento.', Documentos: 'Archivos familiares guardados en este equipo.', Acuerdos: 'Propuestas, aceptaciones y anexos.', Contactos: 'Personas de referencia para su cuidado.', Archivados: 'Consulta y recupera registros conservados.', Configuración: 'Responsables y almacenamiento del espacio familiar.' } as Record<string,string>)[page] ?? '';
   if (section === 'Suscripciones') return page === 'Archivadas' ? 'Registros conservados. Archivarlos no cancela el servicio.' : 'Servicios y renovaciones registrados por ti.';
   if (section === 'Mis finanzas') {
