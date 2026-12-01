@@ -21,5 +21,9 @@ test('web chat delegates to the central engine; only an explicit protected decis
   assert.equal((await post(path,{confirm:true})).status,200);assert.equal(store.listMemories().length,1);
   const state=await (await fetch(origin+'/api/state')).json() as any;assert.equal(state.chat[0].agent.actions[0].status,'applied');
   await post('/api/chat',{text:'Recuerda mi preferencia',idempotencyKey:'one'});assert.equal(calls,2);
+  const focus=await (await post('/api/chat',{text:'/finanzas',idempotencyKey:'focus'})).json() as any;
+  assert.match(focus.reply,/Enfoque: finanzas/);assert.equal(focus.navigate,undefined);assert.equal(calls,2);
+  await post('/api/chat',{text:'/finanzas analiza mis gastos',idempotencyKey:'query'});assert.equal(calls,3);
+  assert.equal((await (await fetch(origin+'/api/agent')).json() as any).focus,'finanzas');
  }finally{await app.locals.centralAgent?.stop();await new Promise<void>(resolve=>server.close(()=>resolve()));store.close();}
 });

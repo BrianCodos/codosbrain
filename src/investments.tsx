@@ -9,7 +9,7 @@ import { PortfolioChart } from './portfolio-chart.tsx';
 import type { FinanceRecord } from '../server/finance.ts';
 import { request } from './api.ts';
 import { Badge, Button, Disclosure, EmptyState, SectionHeader, Surface } from './ui.tsx';
-import { positionValueMinor, usd, type MarketRange, type MarketSeries } from './investment-model.ts';
+import { positionValueMinor, positionUnitMinor, usd, type MarketRange, type MarketSeries } from './investment-model.ts';
 
 type Quote = { symbol: string; data?: MarketSeries; error?: string };
 const colors = chartTheme.series;
@@ -17,7 +17,7 @@ const colors = chartTheme.series;
 const stamp = (date: string) => new Date(date).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', year: 'numeric' });
 const priceText = (price: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(price);
 const percent = (value: number) => `${value > 0 ? '+' : ''}${value.toLocaleString('es-CO', { maximumFractionDigits: 2 })}%`;
-const reference = (row: FinanceRecord) => row.totalValueMinor ?? (BigInt(row.valueMinor) * BigInt(row.quantity)).toString();
+const reference = (row: FinanceRecord) => row.totalValueMinor ?? positionUnitMinor(row.quantity,row.valueMinor);
 
 export function Investments({ positions, snapshots = [], onManual, onEdit, onQuotesUpdated }: { positions: FinanceRecord[]; snapshots?: FinanceRecord[]; onManual: () => void; onEdit: (row: FinanceRecord) => void; onQuotesUpdated?: () => void }) {
   const notify = useRef(onQuotesUpdated); notify.current = onQuotesUpdated;
@@ -57,7 +57,7 @@ export function Investments({ positions, snapshots = [], onManual, onEdit, onQuo
     return () => { cancelled = true; };
   }, [symbol, active?.marketEnabled, range, tick]);
   const rows = positions.map((row, index) => {
-    const quote = quotes.find(item => item.symbol === row.symbol)?.data;
+    const quote = row.marketEnabled?quotes.find(item => item.symbol === row.symbol)?.data:undefined;
     return { row, quote, value: quote ? positionValueMinor(row.quantity, quote.price) : reference(row), color: colors[index % colors.length] };
   });
   const usdRows = rows.filter(item => item.row.currency === 'USD');
@@ -67,7 +67,7 @@ export function Investments({ positions, snapshots = [], onManual, onEdit, onQuo
   const failed = quoteError || quotes.some(item => item.error || item.data?.stale);
   const lastFetched = quotes.flatMap(item => item.data ? [item.data.fetchedAt] : []).sort()[0];
   const selectedRow = rows.find(item => item.row.id === active?.id);
-  const chart = series && series.symbol === symbol && series.range === range ? series : null;
+  const chart = active?.marketEnabled && series && series.symbol === symbol && series.range === range ? series : null;
   const first = chart?.points[0]?.price, last = chart?.points.at(-1)?.price;
   const change = first && last ? (last / first - 1) * 100 : null;
   let offset = 0;
@@ -114,13 +114,13 @@ export function Investments({ positions, snapshots = [], onManual, onEdit, onQuo
       </Surface>
     </div>
     <Disclosure label="Datos de origen y actualización">
-      <p>Las cantidades corresponden a tus capturas. Los precios y el historial se consultan cada cinco minutos mientras el servidor local esté encendido; al volver a esta vista se consulta de nuevo. Compras y ventas nuevas requieren actualizar las posiciones.</p>
+      <p>Las cantidades parten de tus capturas y pueden corregirse desde el chat; los datos de origen se conservan abajo. Los precios y el historial de las posiciones con cotización activa se consultan cada cinco minutos mientras el servidor esté encendido. Compras y ventas nuevas requieren actualizar las posiciones.</p>
       <p>Los gráficos muestran precios de mercado, no la rentabilidad de tu inversión. 1D corresponde a la última sesión disponible; 1S, a cinco sesiones. Las demás vistas usan cierres diarios. No incluyen dividendos ni comisiones.</p>
       <p>Fuente: <a href="https://finance.yahoo.com/" target="_blank" rel="noreferrer">Yahoo Finance</a> · <a href="https://help.yahoo.com/kb/finance/article-exchanges-data-delays-sln2310.html" target="_blank" rel="noreferrer">Información sobre demoras</a>. Solo se envía el símbolo del activo; cantidades e importes permanecen en este equipo.</p>
       {positions.some(row => row.snapshotDate) && <>
         {snapshots.map(snapshot => <p key={snapshot.id}>Capturas del {snapshot.snapshotDate}, interpretadas en USD. Total mostrado: {usd(snapshot.reportedTotalMinor)}; suma de posiciones: {usd(snapshot.totalValueMinor)}. Diferencia de origen: {usd(snapshot.differenceMinor)}.</p>)}
         <p>Variaciones de las capturas · Periodo no indicado</p>
-        <Table label="Capturas de inversiones" data={positions.filter(row => row.snapshotDate)} rowKey={row => row.id} columns={[
+        <Table label="Capturas de inversiones" data={positions.filter(row => row.snapshotDate).map(row=>row.originalPosition??row)} rowKey={row => row.id} columns={[
           { key: 'symbol', header: 'Activo', filter: 'text', value: row => row.symbol, render: row => row.symbol },
           { key: 'value', header: 'Valor capturado USD', align: 'right', filter: 'number', value: row => { const minor = reference(row).padStart(3, '0'); return minor.slice(0, -2) + '.' + minor.slice(-2); }, render: row => usd(reference(row)) },
           { key: 'change', header: 'Variación capturada', align: 'right', render: row => <>{usd(row.displayedPnlMinor)} ({row.displayedPnlPercent}%)</> },

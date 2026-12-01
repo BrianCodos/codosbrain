@@ -68,7 +68,15 @@ export function pappyStore(db: DatabaseSync, owner: string) {
     }
   }
   return {
-    agentRecords(): PappyRecord[] { return db.prepare('SELECT * FROM pappy_records WHERE owner=? AND archived=0').all(owner).map(row); },
+    agentRecords(): PappyRecord[] { return db.prepare('SELECT * FROM pappy_records WHERE owner=?').all(owner).map(row); },
+    remove(path:string,version:number) {
+      validPath(path);const current=get(path);if(!current||current.version!==version)throw new InputError('El registro cambió o no existe.');
+      const parts=path.split('/'),id=parts.at(-1)!;
+      const rows=db.prepare('SELECT * FROM pappy_records WHERE owner=?').all(owner).map(row);
+      const references=(value:any,key=''):boolean=>Array.isArray(value)?value.some(v=>references(v,key)):value&&typeof value==='object'?Object.entries(value).some(([k,v])=>references(v,k)):/(Id|Ids|By|To)$/.test(key)&&value===id;
+      if(rows.some(r=>r.path!==path&&(r.path.startsWith(path+'/')||references(r.data))))throw new InputError('Hay registros vinculados al perfil o registro. Indica cómo gestionarlos primero.');
+      db.prepare('DELETE FROM pappy_records WHERE owner=? AND path=?').run(owner,path);return {id,path,deleted:true};
+    },
     list(collection: string): PappyRecord[] {
       validPath(collection,true);
       return db.prepare('SELECT * FROM pappy_records WHERE owner=? AND archived=0 AND path LIKE ?').all(owner,collection+'/%').map(row).filter(r => r.path.startsWith(collection+'/') && r.path.split('/').length === collection.split('/').length + 1);
@@ -95,7 +103,8 @@ export function pappyStore(db: DatabaseSync, owner: string) {
           if (op.action === 'set' && (!op.data || typeof op.data !== 'object' || Array.isArray(op.data) || previous?.archived)) throw new InputError('Datos inválidos o registro archivado.');
           const data = op.action === 'set' ? { ...previous?.data,...op.data } : previous!.data;
           if (op.action === 'set' || op.action === 'restore') validate(path,data,previous);
-          const archived = op.action === 'archive', version = (previous?.version ?? 0)+1;
+          const priorVersion=previous?.version??Number(db.prepare('SELECT MAX(version) AS version FROM pappy_history WHERE owner=? AND path=?').get(owner,path)?.version??0);
+          const archived = op.action === 'archive', version = priorVersion+1;
           db.prepare('INSERT INTO pappy_records VALUES(?,?,?,?,?) ON CONFLICT(owner,path) DO UPDATE SET payload=excluded.payload,version=excluded.version,archived=excluded.archived').run(owner,path,JSON.stringify(data),version,Number(archived));
           db.prepare('INSERT INTO pappy_history VALUES(?,?,?,?,?,?)').run(owner,path,version,JSON.stringify(data),Number(archived),new Date().toISOString());
           results.push({ path,id:path.split('/').at(-1)!,data,version,archived });

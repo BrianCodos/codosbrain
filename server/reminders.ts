@@ -29,6 +29,13 @@ export function remindersStore(db: DatabaseSync, owner: string) {
   db.exec('CREATE TABLE IF NOT EXISTS reminders (owner TEXT NOT NULL, id TEXT NOT NULL, key TEXT NOT NULL, original TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(owner,id), UNIQUE(owner,key))');
   return {
     list(): Reminder[] { return db.prepare('SELECT payload FROM reminders WHERE owner=?').all(owner).map(r => { const row = JSON.parse(r.payload as string); return { ...row, kind: row.kind ?? 'event' }; }); },
+    remove(id:string,version:number) {
+      const row=db.prepare('SELECT payload FROM reminders WHERE owner=? AND id=?').get(owner,id);
+      if(!row)throw new InputError('Evento no encontrado.');
+      if(JSON.parse(row.payload as string).version!==version)throw new InputError('El evento cambió; consulta su detalle de nuevo.');
+      db.prepare('DELETE FROM reminders WHERE owner=? AND id=?').run(owner,id);
+      return {id,deleted:true};
+    },
     create(input: EventInput & { idempotencyKey: string }): Reminder {
       const valid = validate(input), key = textField(input.idempotencyKey, 'Clave', 128);
       db.exec('SAVEPOINT reminder_write');

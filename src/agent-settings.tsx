@@ -21,7 +21,7 @@ export function AgentSettings({onConnections,onChanged}:{onConnections?:()=>void
  <p>Al activarlo, tus mensajes, el contexto reciente y los registros que consulte se enviarán a Gemini. El límite diario se comparte con correo e importaciones.</p>
  </Surface>
  <div className="connections-grid"><Surface><h3>Consultar</h3><p>Cuentas, tarjetas, movimientos, presupuestos, deudas, inversiones, agenda, suscripciones, memoria, información incorporada del correo y registros de Violeta.</p><p>Los archivos adjuntos se consultan por sus metadatos; la lectura de su contenido binario no está conectada al agente.</p></Surface>
- <Surface><h3>Actuar</h3><p>Guardar recuerdos, crear eventos, registrar ingresos y gastos y añadir suscripciones.</p><p>Cada cambio se presenta en el chat. Confirmarlo aplica la operación y actualiza las vistas; cancelarlo conserva tus datos.</p></Surface></div>
+ <Surface><h3>Actuar</h3><p>Crear, editar y borrar registros locales de agenda, finanzas, suscripciones, memoria y Violeta, y ajustar la personalidad del bot.</p><p>Una instrucción clara se ejecuta directamente. Si falta información, hay varios registros posibles o el alcance es ambiguo, el bot pide aclaración o confirmación antes de cambiar datos.</p><p>Las acciones quedan registradas en el chat. Borrar o cancelar un registro local no realiza pagos ni modifica servicios externos.</p></Surface></div>
  <Surface><h3>Personalidad y canales</h3><p>El agente usa la personalidad guardada en Configuración → Bot. El chat web ya utiliza este motor; Telegram se conectará al mismo servicio en la siguiente etapa.</p></Surface>
  </section>;
 }

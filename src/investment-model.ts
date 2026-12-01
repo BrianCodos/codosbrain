@@ -14,6 +14,11 @@ export function positionValueMinor(quantity: string, price: string): string {
   };
   return ((fixed(quantity) * fixed(price) + 50000000000000n) / 100000000000000n).toString();
 }
+/** Unit prices expressed in cents, including fractional quantities. */
+export function positionUnitMinor(quantity:string,unitMinor:string):string {
+  const unit=BigInt(unitMinor);
+  return positionValueMinor(quantity,`${unit/100n}.${(unit%100n).toString().padStart(2,'0')}`);
+}
 export function usd(minor: string | bigint): string {
   const value = BigInt(minor), absolute = value < 0n ? -value : value;
   return `${value < 0n ? '−' : ''}US$ ${(absolute / 100n).toLocaleString('es-CO')},${(absolute % 100n).toString().padStart(2, '0')}`;

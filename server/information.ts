@@ -7,7 +7,7 @@ export interface Mail { account: string; id: string; threadId: string; subject: 
 export const informationKinds = ['bill', 'event', 'task', 'subscription', 'order', 'memory', 'other'] as const;
 export type InformationKind = typeof informationKinds[number];
 export interface InformationItem { kind: InformationKind; title: string; summary: string; evidence: string; date: string; amount: string; currency: string; reference: string }
-export interface InformationRow { key: string; mail: Mail; status: 'queued' | 'saved' | 'review' | 'ignored'; reason: string; items: InformationItem[]; links: { section: string; id: string }[]; attempts: number; createdAt: string; updatedAt: string; staged?: unknown }
+export interface InformationRow { key: string; mail: Mail; status: 'queued' | 'saved' | 'review' | 'ignored'; reason: string; items: InformationItem[]; links: { section: string; id: string }[]; attempts: number; createdAt: string; updatedAt: string; staged?: unknown; version?:number }
 export const mailKey = (account: string, id: string) => createHash('sha256').update(account + ':' + id).digest('hex');
 export const sourceOf = (mail: Mail) => `Gmail · ${mail.account} · ${mail.id}`;
 
@@ -54,12 +54,21 @@ function validateAnalysis(input: any, mail: Mail): { disposition: 'save' | 'revi
 
 export function informationStore(db: DatabaseSync, owner: string, project: (item: InformationItem, mail: Mail, key: string) => { section: string; id: string } | undefined) {
   db.exec(`CREATE TABLE IF NOT EXISTS information (owner TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(owner,key));`);
+  db.exec('CREATE TABLE IF NOT EXISTS information_exclusions(owner TEXT NOT NULL,key TEXT NOT NULL,PRIMARY KEY(owner,key))');
   function list(): InformationRow[] { return db.prepare('SELECT payload FROM information WHERE owner=? ORDER BY rowid DESC').all(owner).map(row => JSON.parse(row.payload as string)); }
   function get(key: string): InformationRow | undefined { const row = db.prepare('SELECT payload FROM information WHERE owner=? AND key=?').get(owner, key); return row ? JSON.parse(row.payload as string) : undefined; }
-  function save(row: InformationRow) { db.prepare('INSERT INTO information VALUES(?,?,?) ON CONFLICT(owner,key) DO UPDATE SET payload=excluded.payload').run(owner, row.key, JSON.stringify(row)); }
+  function save(row: InformationRow) { row.version=(get(row.key)?.version??0)+1;db.prepare('INSERT INTO information VALUES(?,?,?) ON CONFLICT(owner,key) DO UPDATE SET payload=excluded.payload').run(owner, row.key, JSON.stringify(row)); }
   function atomic<T>(work: () => T): T { db.exec('SAVEPOINT information_write'); try { const result = work(); db.exec('RELEASE information_write'); return result; } catch (e) { db.exec('ROLLBACK TO information_write; RELEASE information_write'); throw e; } }
   return {
     list, get,
+    remove(key:string,version:number) {
+      return atomic(()=>{
+        const row=get(key);if(!row||(row.version??0)!==version)throw new InputError('La información cambió o no existe.');
+        db.prepare('INSERT OR IGNORE INTO information_exclusions VALUES(?,?)').run(owner,key);
+        db.prepare('DELETE FROM information WHERE owner=? AND key=?').run(owner,key);
+        return {id:key,deleted:true};
+      });
+    },
     remember(key: string, input: { text: string; version: string }) {
       return atomic(() => {
         const row = get(key); if (!row) throw new InputError('Correo no encontrado.');
@@ -75,7 +84,7 @@ export function informationStore(db: DatabaseSync, owner: string, project: (item
     pending(account?: string) { return list().filter(row => row.status === 'queued' && (!account || row.mail.account === account) && row.attempts < 3).reverse(); },
     enqueue(messages: Mail[]) {
       atomic(() => { for (const mail of messages) {
-        const key = mailKey(mail.account, mail.id); if (get(key)) continue;
+        const key = mailKey(mail.account, mail.id); if (get(key)||db.prepare('SELECT key FROM information_exclusions WHERE owner=? AND key=?').get(owner,key)) continue;
         if (!/^[a-zA-Z0-9_-]{1,200}$/.test(mail.id) || !mail.account || mail.text.length > 24000) throw new InputError('Correo inválido.');
         const now = new Date().toISOString();
         save({ key, mail, status: 'queued', reason: '', items: [], links: [], attempts: 0, createdAt: now, updatedAt: now });

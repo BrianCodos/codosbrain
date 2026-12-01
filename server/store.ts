@@ -72,6 +72,12 @@ export function openStore(filename: string, secrets:DeploymentSecrets={}) {
       } catch (error) { db.exec('ROLLBACK TO local_write; RELEASE local_write'); throw error; }
     },
     listMemories(): Memory[] { return db.prepare('SELECT payload FROM memories WHERE owner=? ORDER BY rowid DESC').all(owner).map(r => JSON.parse(r.payload as string)); },
+    removeMemory(id:string,version:number) {
+      const row=db.prepare('SELECT payload FROM memories WHERE owner=? AND id=?').get(owner,id);
+      if(!row)throw new InputError('Memoria no encontrada.');
+      if(JSON.parse(row.payload as string).version!==version)throw new InputError('La memoria cambió; consulta su detalle de nuevo.');
+      db.prepare('DELETE FROM memories WHERE owner=? AND id=?').run(owner,id);return {id,deleted:true};
+    },
     addMemory(input: MemoryInput): Memory {
       const valid = { text: textField(input?.text, 'Texto', 4000), source: textField(input?.source, 'Procedencia'), idempotencyKey: textField(input?.idempotencyKey, 'Clave', 128) };
       db.exec('SAVEPOINT local_write');

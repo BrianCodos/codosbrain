@@ -1,14 +1,16 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { InputError, textField } from './store.ts';
+import { agentFocuses, type AgentFocus } from '../shared/agent-focus.ts';
 
 export interface AgentSource { ref:string; title:string }
-export interface AgentAction { id:string; turnId:string; kind:string; input:Record<string,unknown>; status:'pending'|'applied'|'cancelled'; result?:any; createdAt:string }
+export interface AgentAction { id:string; turnId:string; kind:string; input:Record<string,unknown>; status:'pending'|'applied'|'cancelled'; result?:any; createdAt:string; title?:string; authorization?:{clarity:'clear'|'needs_confirmation';instructionQuote:string;question:string} }
 export interface AgentTurn { id:string; channel:string; key:string; text:string; status:'running'|'complete'|'failed'; reply:string; sources:AgentSource[]; trace:{tool:string;ok:boolean}[]; createdAt:string }
 export function agentStore(db:DatabaseSync, owner:string) {
   db.exec(`CREATE TABLE IF NOT EXISTS agent_turns(owner TEXT NOT NULL,id TEXT NOT NULL,channel TEXT NOT NULL,key TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,id),UNIQUE(owner,channel,key));
     CREATE TABLE IF NOT EXISTS agent_actions(owner TEXT NOT NULL,id TEXT NOT NULL,turn_id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,id));
     CREATE TABLE IF NOT EXISTS agent_config(owner TEXT PRIMARY KEY,payload TEXT NOT NULL);`);
+  db.exec('CREATE TABLE IF NOT EXISTS agent_focus(owner TEXT NOT NULL,channel TEXT NOT NULL,focus TEXT NOT NULL,PRIMARY KEY(owner,channel))');
   const decode=<T>(row:any):T|undefined=>row?JSON.parse(row.payload):undefined;
   const get=(id:string)=>decode<AgentTurn>(db.prepare('SELECT payload FROM agent_turns WHERE owner=? AND id=?').get(owner,id));
   const find=(channel:string,key:string)=>decode<AgentTurn>(db.prepare('SELECT payload FROM agent_turns WHERE owner=? AND channel=? AND key=?').get(owner,channel,key));
@@ -17,6 +19,8 @@ export function agentStore(db:DatabaseSync, owner:string) {
   const putAction=(action:AgentAction)=>db.prepare('UPDATE agent_actions SET payload=? WHERE owner=? AND id=?').run(JSON.stringify(action),owner,action.id);
   const config=():{enabled:boolean;version:number}=>decode(db.prepare('SELECT payload FROM agent_config WHERE owner=?').get(owner))??{enabled:false,version:0};
   return {find,get,actions,config,
+    focus(channel:string):AgentFocus {return (db.prepare('SELECT focus FROM agent_focus WHERE owner=? AND channel=?').get(owner,channel)?.focus as AgentFocus)??'todo';},
+    setFocus(channel:string,focus:AgentFocus){if(!['web','telegram'].includes(channel)||!agentFocuses.includes(focus))throw new InputError('Enfoque inválido.');db.prepare('INSERT INTO agent_focus VALUES(?,?,?) ON CONFLICT(owner,channel) DO UPDATE SET focus=excluded.focus').run(owner,channel,focus);},
     configure(enabled:boolean,version:number) {
       if(typeof enabled!=='boolean'||version!==config().version)throw new InputError('Configuración inválida o desactualizada. Recarga.');
       const value={enabled,version:version+1};db.prepare('INSERT INTO agent_config VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET payload=excluded.payload').run(owner,JSON.stringify(value));return value;
@@ -35,17 +39,22 @@ export function agentStore(db:DatabaseSync, owner:string) {
       if(status==='failed')for(const action of actions(id).filter(a=>a.status==='pending'))putAction({...action,status:'cancelled'});
       return get(id)!;
     },
-    propose(turnId:string,kind:string,input:Record<string,unknown>) {
+    propose(turnId:string,kind:string,input:Record<string,unknown>,authorization?:AgentAction['authorization'],title?:string) {
       const turn=get(turnId);if(!turn||turn.status!=='running')throw new InputError('Conversación no disponible.');
       const previous=actions(turnId),encoded=JSON.stringify(input);
       const same=previous.find(a=>a.kind===kind&&JSON.stringify(a.input)===encoded);if(same)return same;
       if(previous.length>=4)throw new InputError('Máximo cuatro propuestas por mensaje.');
-      const action:AgentAction={id:randomUUID(),turnId,kind,input,status:'pending',createdAt:new Date().toISOString()};
+      const action:AgentAction={id:randomUUID(),turnId,kind,input,status:'pending',createdAt:new Date().toISOString(),...(authorization?{authorization}:{}),...(title?{title}:{})};
       db.prepare('INSERT INTO agent_actions VALUES(?,?,?,?)').run(owner,action.id,turnId,JSON.stringify(action));return action;
     },
     validate<T>(work:()=>T):T {
       db.exec('SAVEPOINT agent_validate');
       try{return work();}finally{db.exec('ROLLBACK TO agent_validate; RELEASE agent_validate');}
+    },
+    atomic<T>(work:()=>T):T {
+      db.exec('SAVEPOINT agent_completion');
+      try{const result=work();db.exec('RELEASE agent_completion');return result;}
+      catch(error){db.exec('ROLLBACK TO agent_completion; RELEASE agent_completion');throw error;}
     },
     decide(id:string,confirm:boolean,apply:(action:AgentAction)=>any) {
       db.exec('SAVEPOINT agent_decision');

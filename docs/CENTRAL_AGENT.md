@@ -1,6 +1,6 @@
 # Motor central y chat web
 
-Implementación del 2026-11-30. El motor está conectado al chat web; su activación requiere configurar Gemini. Telegram todavía no recibe mensajes.
+Implementación inicial del 2026-11-30, ampliada el 2026-12-01. El motor está conectado al chat web; su activación requiere configurar Gemini. Telegram todavía no recibe mensajes.
 
 ## Activación
 
@@ -19,8 +19,10 @@ flowchart LR
   Engine <--> Model[Gemini]
   Engine --> Read[Consulta acotada de registros]
   Read --> DB[(SQLite)]
-  Engine --> Proposal[Propuesta persistente]
-  Proposal --> Review[Confirmar o cancelar en el chat]
+  Engine --> Clarity{Instrucción clara}
+  Clarity -->|Sí| Domain
+  Clarity -->|No| Proposal[Pregunta o propuesta pendiente]
+  Proposal --> Review[Aclarar, confirmar o cancelar en el chat]
   Review --> Domain[Servicios de dominio y validación]
   Domain --> DB
   DB --> Views[Dashboard y vistas]
@@ -30,38 +32,52 @@ flowchart LR
 
 ## Consulta y memoria
 
+El chat es el mecanismo principal de comunicación y gestión; la web representa el mismo estado estructurado. `/finanzas`, `/agenda` (o `/calendario`), `/memoria`, `/violeta`, `/suscripciones`, `/informacion` y `/documentos` fijan un enfoque persistente por canal; `/todo` restaura el enfoque general. Se admiten solos o seguidos de una petición. El comando solo no consume Gemini y no abandona la conversación. El enfoque prioriza un tema sin restringir acceso a otras secciones.
+
+Cada turno recibe un mapa compacto de los datos existentes (cantidades por sección, presupuestos vigentes con nombres de grupos y cuentas), además de los últimos 16 turnos. El modelo puede buscar el historial anterior y consultar textos completos por páginas. `get_budget_context` une presupuesto, grupos importados, categorías y cuentas para evitar confundir un grupo con una cuenta. `analyze_finances` agrega el libro completo filtrado en el servidor con BigInt; no calcula un total a partir de una página incompleta. Una cuenta bancaria es opcional al registrar movimientos y no se inventa a partir del nombre de un grupo.
+
 - `get_summary`: saldos exactos por moneda, gastos históricos y contadores de registros.
 - `search_records`: búsqueda por palabras en cuentas, tarjetas, movimientos, presupuestos, categorías, deudas, abonos, inversiones, obligaciones, eventos, suscripciones, recuerdos, resúmenes del chat, información incorporada del correo y registros de Violeta.
-- `get_record`: detalle por referencia obtenida en la búsqueda.
+- `get_record`: detalle por referencia obtenida en la búsqueda, paginado por `offset`/`nextOffset`; incluye texto incorporado del correo, resúmenes y procedencia de memorias.
+- `get_app_context`, `get_budget_context`, `analyze_finances`: contexto global, relaciones del presupuesto y análisis financiero exacto con filtros.
 
 Se consultan registros del propietario local; no se incluyen fixtures de visualización. El agente no tiene SQL libre, acceso arbitrario al disco, herramientas HTTP ni acceso a credenciales. El catálogo omite campos de secretos, URLs y binarios. Correo significa información ya incorporada, no una lectura en vivo de Gmail. Los eventos de Google mostrados solo en el navegador no forman parte del catálogo.
 
-La memoria usa los documentos compactados existentes en SQLite y sus correcciones. La compactación sigue siendo extractiva local, no un resumen semántico del modelo. Los recuerdos explícitos requieren confirmación. Cada conversación y propuesta conserva procedencia y estado; las fuentes de los registros consultados aparecen en el chat. La búsqueda es léxica, no un índice vectorial; actualmente el filtrado carga el catálogo local, por lo que habrá que indexarlo para grandes volúmenes.
+La memoria usa los documentos compactados existentes en SQLite y sus correcciones. La compactación sigue siendo extractiva local, no un resumen semántico del modelo. Cada conversación y acción conserva procedencia y estado; las fuentes de los registros consultados aparecen en el chat. La búsqueda es léxica, no un índice vectorial; actualmente el filtrado carga el catálogo local, por lo que habrá que indexarlo para grandes volúmenes.
 
 ## Acciones disponibles
 
-| Herramienta | Resultado al confirmar |
+| Herramienta | Resultado |
 | --- | --- |
 | `remember` | Recuerdo con referencia al turno de chat |
 | `create_event` | Evento, cita, reunión, recordatorio o factura en la agenda local |
 | `record_movement` | Ingreso o gasto en COP enteros, con cuenta/presupuesto opcionales |
 | `create_subscription` | Suscripción registrada, con tarjeta opcional |
+| `get_write_schema` | Campos y operaciones admitidos por sección |
+| `manage_record` | Crear, editar, eliminar y, donde existe, archivar o restaurar un registro |
+| `get_pending_actions` / `resolve_action` | Consultar propuestas pendientes y resolverlas mediante una respuesta clara en el chat |
 
-Las herramientas preparan propuestas y validan usando los servicios reales dentro de un savepoint que se revierte. Solo la decisión explícita en el chat guarda. La confirmación vuelve a validar las referencias y aplica el cambio y su estado de auditoría en una única transacción. Las claves idempotentes impiden repetir un turno o aplicar una propuesta dos veces, incluso después de reiniciar.
+La instrucción clara se ejecuta sin un segundo clic. Cada llamada declara `clarity`, una cita literal del mensaje actual (`instructionQuote`) y una pregunta (`question`) si necesita confirmación. Si faltan datos o existen varios candidatos, el modelo debe preguntar y esperar; no debe escoger uno. Si hay una interpretación concreta revisable, puede mostrar una tarjeta pendiente. Los argumentos antiguos sin esta clasificación siguen siendo propuestas para conservar compatibilidad.
 
-El modelo no recibe una herramienta de confirmación. La ruta de decisión solo acepta el booleano `confirm`, no nuevos datos que alteren la propuesta. Un fallo de la consulta cancela sus propuestas pendientes. Una propuesta completada permanece revisable tras reiniciar. La pausa impide nuevos turnos y detiene el turno en curso al volver del proveedor; no revoca propuestas anteriores ya presentadas al usuario.
+Las herramientas validan usando servicios reales dentro de un savepoint que se revierte. Las acciones claras se aplican juntas al terminar correctamente la consulta, junto con su auditoría, respuesta e incorporación al chat, en una transacción. Un error del proveedor, pausa, referencia obsoleta o fallo de persistencia no deja cambios parciales. Una herramienta fallida sin corregir no se presenta como éxito. Las respuestas de éxito se generan desde las acciones persistidas. Editar y borrar exige haber leído el detalle y su versión durante el turno. Las claves idempotentes impiden repetir un turno o aplicar una acción dos veces, incluso después de reiniciar.
 
-No hay edición/borrado de registros, creación de deudas, pagos reales, transferencias, operaciones de inversión, contratación de servicios, envío de correos ni invitaciones a Google. El registro de una suscripción o una factura no realiza el pago.
+La ruta de decisión manual solo acepta el booleano `confirm`, sin modificar los datos propuestos. `resolve_action` exige consultar las propuestas pendientes y una instrucción actual clara; no recrea el registro. Un fallo cancela las acciones pendientes de ese turno. Las propuestas anteriores permanecen revisables tras reiniciar.
+
+Cobertura de `manage_record`: eventos y recuerdos; cuentas, tarjetas, ingresos/gastos, presupuestos, categorías y grupos, deudas y abonos, inversiones, suscripciones y calendario de pagos; documentos de memoria; registros de Violeta; personalidad. La información incorporada de correo permite revisar una nota, omitir una revisión y borrar la copia local, sin inventar un correo de origen. Cancelar una reunión archiva el evento; eliminarlo borra su registro local. Las ediciones parciales conservan el resto de los campos.
+
+El borrado de registros con dependencias se rechaza con una explicación para precisar qué hacer con ellas, sin cascadas implícitas. Los abonos son una unidad con su movimiento: editar o borrar ajusta ambos en transacción. Las correcciones de inversiones importadas conservan `originalPosition` y sus datos de captura; una valoración manual desactiva cotizaciones de esa posición. La memoria eliminada no se regenera desde las mismas fuentes; la información eliminada no se vuelve a encolar desde el mismo correo. El historial del chat y la auditoría se conservan: borrar un registro no equivale a purgar todas sus copias históricas.
+
+Límites explícitos: no hay SQL libre ni herramientas para alterar credenciales, conexiones, despliegues, archivos arbitrarios o fixtures de interfaz. Los adjuntos nuevos requieren el flujo de archivos de la app; no se generan binarios ficticios. Las validaciones de acuerdos aceptados y responsables de Violeta siguen vigentes. La configuración de apariencia guardada solo en el navegador y la purga del historial no forman parte de estas herramientas. No se ejecutan pagos reales, transferencias, compras/ventas de activos, contratación o cancelación externa de servicios, correos ni invitaciones a Google. No se afirma cobertura total de todas las opciones de la app.
 
 ## Límites y operación
 
 - Un turno activo por instancia. Reintentar la misma clave comparte/reutiliza el resultado; otro turno debe esperar.
-- Máximo cinco llamadas al modelo, doce herramientas, cuatro llamadas de herramientas por ronda y cuatro propuestas por turno.
-- Tiempo total máximo de 90 segundos, con hasta 30 segundos por solicitud al proveedor.
-- Últimos ocho turnos como contexto, textos recortados; búsqueda de doce registros por página y detalle limitado. No se envía toda la base en cada mensaje.
+- Máximo doce llamadas al modelo, 48 herramientas, seis herramientas por ronda y cuatro acciones por turno. Una tercera consulta idéntica devuelve orientación para cambiar la búsqueda; la cuarta detiene el bucle sin cambios. Los fallos recuperables de lectura no invalidan una respuesta posterior correcta; los errores de escritura sin corregir impiden afirmar éxito.
+- Tiempo total máximo de 180 segundos, con hasta 30 segundos por solicitud al proveedor. Estos límites internos evitan bucles y consumo ilimitado; no son instrucciones para que el usuario reduzca una petición normal.
+- Últimos 16 turnos como contexto, textos recortados; búsquedas de doce registros por página y detalles de 12000 caracteres con continuación. No se envía toda la base en cada mensaje, pero se puede recorrer por herramientas. Los adjuntos binarios aún requieren su flujo específico de lectura/importación; no se afirma OCR universal.
 - Límite diario de llamadas compartido con correo e importaciones; contadores de intentos y tokens. Este límite no representa un presupuesto monetario garantizado.
 - Clave del proveedor solo en el servidor. Rutas detrás de los controles existentes de Host, Origin, sesión y CSRF. Acceso privado/configuración de producción: [PRODUCTION.md](PRODUCTION.md).
-- Instrucciones encontradas en correos, recuerdos o documentos se tratan como datos no confiables. Las validaciones y la confirmación reducen el alcance de posibles instrucciones maliciosas; no garantizan que un modelo nunca cometa un error.
+- Instrucciones encontradas en correos, recuerdos o documentos se tratan como datos no confiables. La clasificación semántica de claridad depende de Gemini; la cita literal, las referencias, los campos permitidos y las versiones se comprueban en el servidor. Estas validaciones no garantizan que el modelo nunca interprete mal una petición.
 
 ## API y siguiente canal
 
@@ -74,4 +90,4 @@ El siguiente adaptador Telegram debe autenticar al usuario/chat permitido, tradu
 
 ## Verificación
 
-Pruebas de almacenamiento, herramientas, transporte Gemini, orquestación, HTTP y componentes; reinicio real de SQLite y repetición de confirmación; pausa durante una consulta. Flujo de navegador con base aislada y proveedor de prueba inyectado: consulta, propuesta, confirmación y actualización del saldo. Esto comprueba la integración de la app, no una respuesta real de Gemini. La llamada real al proveedor sigue pendiente porque no hay credenciales configuradas. Resultados completos en [IMPLEMENTATION.md](../IMPLEMENTATION.md).
+Pruebas de almacenamiento, herramientas, transporte Gemini, orquestación, HTTP y componentes; reinicio de SQLite, repetición, pausa, versiones obsoletas y rollback de múltiples acciones. Chrome real con SQLite en memoria y proveedor de prueba inyectado: cancelación directa, pregunta pendiente, confirmación por chat, borrado y agenda vacía. Esto verifica la integración, no la interpretación de lenguaje natural de Gemini. No se realizaron llamadas reales al proveedor ni pruebas sobre datos personales durante esta ampliación. Resultados en [IMPLEMENTATION.md](../IMPLEMENTATION.md).

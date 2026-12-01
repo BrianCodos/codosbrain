@@ -12,6 +12,7 @@ import { verifyPassword } from './access.ts';
 import { passwordHashPattern, type AccessConfig } from './runtime.ts';
 import { CentralAgent } from './agent.ts';
 import type { AgentModel } from './agent-model.ts';
+import { parseFocusCommand } from '../shared/agent-focus.ts';
 
 export function validateBinding(host: string | undefined): '127.0.0.1' {
   if (host !== undefined && host !== '127.0.0.1') throw new Error('Solo se permite 127.0.0.1. Despliegue remoto bloqueado.');
@@ -191,7 +192,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.post('/api/memories', (req, res) => res.status(201).json(store.addMemory(req.body)));
   app.patch('/api/memories/:id', (req, res) => res.json(store.editMemory(req.params.id as string, req.body)));
   app.post('/api/chat', async (req, res) => {
-    const saved = typeof req.body?.text==='string'&&req.body.text.trim().startsWith('/') ? store.sendCommand(req.body) : await agent.send(req.body,'web');
+    const saved = typeof req.body?.text==='string'&&req.body.text.trim().startsWith('/')&&!parseFocusCommand(req.body.text) ? store.sendCommand(req.body) : await agent.send(req.body,'web');
     if (['/activarcorreo', '/pausarcorreo'].includes(saved.text.toLowerCase())) { processor.invalidate(); if (store.connectors.config().enabled) void processor.run(); }
     res.status(201).json(saved);
   });

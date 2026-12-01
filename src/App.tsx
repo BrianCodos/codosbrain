@@ -88,6 +88,7 @@ export function App() {
     event.preventDefault();
     void execute(async () => {
       const saved = await create<ChatEntry>('/chat', { text: draft });
+      if(saved.agent?.actions.some(action=>action.status==='applied'))setAgentRevision(n=>n+1);
       setDraft('');
       const destination = saved.navigate === 'Finanzas' ? 'Mis finanzas' : saved.navigate;
       if (destination && sections.includes(destination as Section)) setSection(destination as Section);
@@ -98,7 +99,7 @@ export function App() {
   function navigate(destination: Section) { setSection(destination); setNotice(''); }
   const configureAgent=()=>{navigate('Configuración');setSelection(previous=>selectPage(previous,'Configuración','Mi cerebro'));setChatOpen(false);};
   const openConversation=()=>{navigate('Mi espacio');setSelection(previous=>selectPage(previous,'Mi espacio','Conversación'));setChatOpen(false);};
-  const chat = <Chat entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} error={error}
+  const chat = <Chat entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} error={error} focus={agentStatus?.focus}
     agentReady={agentStatus?agentStatus.configured&&agentStatus.enabled:undefined} onConfigure={configureAgent}
     referenceLabels={Object.fromEntries([...(finance?.accounts??[]),...(finance?.cards??[]),...(finance?.budgets??[])].map(row=>[row.id,row.name]))}
     onDecide={(id,confirm)=>void execute(async()=>{await request('/agent/actions/'+id,{confirm});await refresh();setAgentRevision(n=>n+1);})}/>;

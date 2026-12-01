@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { InputError, textField, type Expense } from './store.ts';
-import { positionValueMinor } from '../src/investment-model.ts';
+import { positionValueMinor, positionUnitMinor } from '../src/investment-model.ts';
 import { validateDebtTerms, debtSchedule } from '../shared/debt-terms.ts';
 
 export interface FinanceRecord {
@@ -198,6 +198,44 @@ export function financeStore(db: DatabaseSync, owner: string) {
         if (accountId) requireRecord('accounts', accountId, 'Cuenta');
         result = updateExpense({ ...current, concept: textField(input.concept, 'Concepto'),
           amountCop: integer(input.amountCop), accountId, version: current.version + 1 });
+      } else if (kind === 'edit-ledger') {
+        const current=movements().find(r=>r.id===input.id);
+        if(!current||current.version!==input.version)throw new InputError('El movimiento cambió o no existe.');
+        if(current.kind!==input.kind)throw new InputError('No se puede cambiar el tipo de movimiento.');
+        if(list('payments').some(r=>r.movementId===current.id))throw new InputError('Edita el abono desde su deuda.');
+        // Reuse the same reference/date/money validation as creation, then replace atomically.
+        const temporary=movement({...input,idempotencyKey:key+':edit'},randomUUID(),current.source);
+        const revised={...current,...temporary,id:current.id,createdAt:current.createdAt,idempotencyKey:current.idempotencyKey,version:current.version+1};
+        if(current.kind==='expense'){
+          db.prepare('DELETE FROM expenses WHERE owner=? AND key=?').run(owner,key+':edit');result=updateExpense(revised);
+        }else {db.prepare('DELETE FROM finance_records WHERE owner=? AND kind=? AND id=?').run(owner,'incomes',temporary.id);result=save('incomes',revised);}
+      } else if (kind === 'edit-debt') {
+        const current=requireRecord('debts',input.id,'Deuda');
+        if(current.version!==input.version)throw new InputError('La deuda cambió.');
+        const principalCop=integer(input.principalCop),started=date(input.date),payments=list('payments').filter(r=>r.debtId===current.id);
+        if(payments.reduce((sum,r)=>sum+BigInt(r.amountCop),0n)>BigInt(principalCop)||payments.some(r=>r.date<started))throw new InputError('Los cambios excluyen abonos registrados.');
+        let terms=current.terms;
+        if(input.terms!==undefined){try{terms=validateDebtTerms(input.terms,started);debtSchedule(principalCop,terms);}catch{throw new InputError('Condiciones de deuda inválidas.');}}
+        result=save('debts',{...current,creditor:textField(input.creditor,'Acreedor'),concept:textField(input.concept,'Concepto'),principalCop,date:started,...(terms?{terms}:{}),version:current.version+1});
+      } else if (kind === 'edit-payment') {
+        const current=requireRecord('payments',input.id,'Abono'),debt=requireRecord('debts',input.debtId,'Deuda');
+        if(current.version!==input.version)throw new InputError('El abono cambió.');
+        const amountCop=integer(input.amountCop),paidDate=date(input.date);
+        const paid=list('payments').filter(r=>r.debtId===debt.id&&r.id!==current.id).reduce((sum,r)=>sum+BigInt(r.amountCop),0n);
+        if(paid+BigInt(amountCop)>BigInt(debt.principalCop)||paidDate<debt.date)throw new InputError('Importe o fecha del abono incompatible con la deuda.');
+        if(current.movementId)db.prepare("DELETE FROM expenses WHERE owner=? AND json_extract(payload,'$.id')=?").run(owner,current.movementId);
+        const movementId=input.accountId?movement({concept:`Abono: ${debt.concept}`,category:'Abono de deuda',kind:'expense',amountCop,date:paidDate,accountId:input.accountId,idempotencyKey:key+':payment'},randomUUID(),origin).id:'';
+        result=save('payments',{...current,debtId:debt.id,amountCop,date:paidDate,accountId:input.accountId||'',movementId,version:current.version+1});
+      } else if (kind === 'edit-investment') {
+        const current=requireRecord('investments',input.id,'Inversión');
+        if(current.version!==input.version)throw new InputError('La inversión cambió.');
+        if(typeof input.quantity!=='string'||!/^(0|[1-9]\d{0,9})(\.\d{1,8})?$/.test(input.quantity)||Number(input.quantity)<=0)throw new InputError('Cantidad fraccionaria inválida.');
+        const symbol=textField(input.symbol,'Símbolo',30),currency=choice(input.currency,['COP','USD']);
+        if(current.sourceKey&&currency!==current.currency&&input.valueMinor===undefined)throw new InputError('Indica una valoración en la nueva moneda.');
+        result=save('investments',{...current,...(current.sourceKey?{originalPosition:current.originalPosition??{...current},correctedAt:base.createdAt}:{}),symbol,currency,quantity:input.quantity,
+          ...(input.name!==undefined?{name:textField(input.name,'Nombre')}:{}),costMinor:input.costMinor===null?null:integer(input.costMinor),
+          ...(input.valueMinor!==undefined?{valueMinor:integer(input.valueMinor,true),totalValueMinor:undefined,marketEnabled:false}:{}),
+          ...(symbol!==current.symbol||currency!==current.currency?{marketEnabled:false}:{}),version:current.version+1});
       } else if (kind === 'category-order' || kind === 'group-order') {
         const budget = requireRecord('budgets', input.budgetId, 'Presupuesto');
         const collection = kind === 'category-order' ? 'categories' : 'groups';
@@ -389,7 +427,7 @@ export function financeStore(db: DatabaseSync, owner: string) {
           if (quote.symbol === row.symbol && quote.currency === row.currency) return BigInt(positionValueMinor(row.quantity, quote.price));
         }
       }
-      return row.totalValueMinor !== undefined ? BigInt(row.totalValueMinor) : BigInt(row.valueMinor) * BigInt(row.quantity);
+      return row.totalValueMinor !== undefined ? BigInt(row.totalValueMinor) : BigInt(positionUnitMinor(row.quantity,row.valueMinor));
     }
     const ledger = movements();
     const accounts = list('accounts').map((account): FinanceRecord => {
@@ -419,12 +457,34 @@ export function financeStore(db: DatabaseSync, owner: string) {
       investments: list('investments'), investmentSnapshots: list('investmentSnapshots'),
       investmentTotals: ['COP', 'USD'].map(currency => ({ id: currency, createdAt: '', version: 1, currency,
         costMinor: list('investments').filter(row => row.currency === currency)
-          .reduce((sum, row) => sum + (row.costMinor === null ? 0n : BigInt(row.costMinor) * BigInt(row.quantity)), 0n).toString(),
+          .reduce((sum, row) => sum + (row.costMinor === null ? 0n : BigInt(positionUnitMinor(row.quantity,row.costMinor))), 0n).toString(),
         costComplete: !list('investments').some(row => row.currency === currency && row.costMinor === null),
         valueMinor: list('investments').filter(row => row.currency === currency)
           .reduce((sum, row) => sum + investmentValue(row), 0n).toString(),
       })),
     };
   }
-  return { write, state };
+  function remove(kind:string,id:string,version:number) {
+    const allowed=['accounts','cards','movements','budgets','categories','groups','debts','payments','investments','subscriptions','calendar','calendarCategories'];
+    if(!allowed.includes(kind))throw new InputError('Sección no disponible.');
+    db.exec('SAVEPOINT finance_remove');
+    try {
+      const current=(kind==='movements'?movements():list(kind)).find(r=>r.id===id);
+      if(!current||current.version!==version)throw new InputError('El registro cambió o no existe.');
+      const linked=()=>{throw new InputError('Hay registros vinculados. Indica primero cómo gestionarlos; no se borrarán en cascada.');};
+      if(kind==='accounts'&&[...movements(),...list('cards'),...list('payments'),...list('calendar')].some(r=>r.accountId===id))linked();
+      if(kind==='cards'&&list('subscriptions').some(r=>r.cardId===id))linked();
+      if(kind==='budgets'&&[...movements(),...list('categories'),...list('groups')].some(r=>r.budgetId===id))linked();
+      if(kind==='categories'&&movements().some(r=>r.budgetId===current.budgetId&&r.category===current.name))linked();
+      if(kind==='groups'&&list('categories').some(r=>r.budgetId===current.budgetId&&r.group===current.name))linked();
+      if(kind==='debts'&&list('payments').some(r=>r.debtId===id))linked();
+      if(kind==='calendarCategories'&&list('calendar').some(r=>r.categoryId===id))linked();
+      if(kind==='movements'&&list('payments').some(r=>r.movementId===id))throw new InputError('Borra el abono desde su deuda para ajustar ambos registros.');
+      if(kind==='payments'&&current.movementId)db.prepare("DELETE FROM expenses WHERE owner=? AND json_extract(payload,'$.id')=?").run(owner,current.movementId);
+      if(kind==='movements'&&current.kind==='expense')db.prepare("DELETE FROM expenses WHERE owner=? AND json_extract(payload,'$.id')=?").run(owner,id);
+      else db.prepare('DELETE FROM finance_records WHERE owner=? AND kind=? AND id=?').run(owner,kind==='movements'?'incomes':kind,id);
+      db.exec('RELEASE finance_remove');return {id,deleted:true};
+    }catch(error){db.exec('ROLLBACK TO finance_remove; RELEASE finance_remove');throw error;}
+  }
+  return { write, state, remove };
 }
