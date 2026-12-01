@@ -8,6 +8,7 @@ export const defaultCategoryColor = categorySwatches[0];
 
 /** Recharts accepts CSS custom properties; no second chart palette. */
 export const chartTheme = {
+  height: { portfolio: 220, secondary: 150 },
   series: ['var(--color-primary)', 'var(--color-info)', 'var(--color-success)', 'var(--color-warning)', 'var(--color-danger)', 'var(--color-event)'],
   tick: { fill:'var(--color-muted)', fontSize:'var(--text-caption)' },
   tooltip: { background:'var(--color-surface)', border:'1px solid var(--color-divider)', borderRadius:'var(--radius-control)', color:'var(--color-text)', padding:'var(--space-3)', boxShadow:'var(--shadow-popover)' } satisfies CSSProperties,

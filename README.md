@@ -1,6 +1,6 @@
 ﻿# CodosBrain — base funcional local
 
-React + TypeScript + Vite, Express y SQLite. Finanzas, agenda, memoria editable, Pappy y chat persistente de comandos. Ejecución local, sin login productivo; las integraciones externas requieren configuración y autorización propias.
+React + TypeScript + Vite, Express y SQLite. Finanzas, agenda, memoria editable, Violeta y motor central conectado al chat web, con consultas y propuestas de acción mediante Gemini. Ejecución local por defecto. Primera fase de producción: login privado opcional en local y obligatorio en modo producción, sesiones revocables y configuración validada. No está desplegada ni lista para publicar datos personales hasta completar los pendientes de [producción](docs/PRODUCTION.md).
 
 ## Instalación desde GitHub
 
@@ -58,7 +58,7 @@ npm run smoke
 - **Segunda barra**: opciones propias para cada sección, subsección recordada durante la sesión y borradores conservados al navegar. Navegación bloqueada durante el guardado.
 - **Memoria**: crear texto y procedencia; seleccionar Editar memoria para corregir. Las versiones impiden sobrescribir una edición concurrente sin recargar.
 - **Recordatorios**: calendario mensual y agenda, eventos propios con hora o día completo, edición, archivo y restauración. Los propios se guardan en SQLite; los de Google se consultan con permisos de lectura y se distinguen por origen. Horario de visualización: America/Bogota.
-- **Mi cerebro / Mi espacio**: `/ayuda`, `/gastos`, `/memoria`, `/finanzas`, `/inicio`. Respuestas deterministas rotuladas sin IA. No se extraen gastos de prosa ni se infieren recuerdos.
+- **Mi espacio → Conversación**: motor central con búsqueda de registros y memoria, propuestas de recuerdos, eventos, ingresos/gastos y suscripciones. Confirmar cada propuesta aplica el cambio; los reintentos no lo duplican. Activar en **Configuración → Mi cerebro**, después de configurar Gemini en Apps conectadas. Los comandos `/ayuda`, `/gastos`, `/memoria`, `/finanzas` y `/inicio` siguen funcionando sin proveedor. [Arquitectura, activación y límites](docs/CENTRAL_AGENT.md).
 - **Actualizar datos** vuelve a leer SQLite. Las confirmaciones aparecen después del guardado y la lectura posterior.
 
 El formulario explícito es una solución de esta etapa; no resuelve la política definitiva de confirmación.
@@ -67,13 +67,13 @@ El formulario explícito es una solución de esta etapa; no resuelve la polític
 
 La base vacía se crea al iniciar en `data/codosbrain.sqlite`. Los tests conservan sus fixtures únicamente en `.test-data/`; nunca se importan a la base normal. `CODOS_DB` permite otra ruta dentro del workspace para pruebas. SQLite y sus archivos WAL deben permanecer juntos mientras el servidor está activo.
 
-No hay endpoints ni controles de borrado. No hay credenciales por defecto, bancos, correo, Telegram, Firebase, IA ni CDN. El servidor valida Host y Origin, exige token aleatorio y Origin exacto en escrituras, no habilita CORS y envía CSP. Estas medidas **no autentican al usuario ni protegen contra otros procesos locales**. No exponer con túneles/reverse proxies ni desplegar remotamente. Datos en disco sin cifrar, sin backups configurados. Propietario fijo `local` en consultas, no seguridad multiusuario certificada.
+No hay credenciales por defecto ni conexiones bancarias. El servidor valida Host y Origin, exige token CSRF en escrituras, no habilita CORS y envía CSP. El modo local sin `CODOS_PASSWORD_HASH` **no autentica al usuario** y solo escucha en loopback. La preparación de acceso privado y las condiciones para producción se describen en [PRODUCTION.md](docs/PRODUCTION.md); no publicar un túnel del modo local. Datos generales en disco sin cifrar y backups automáticos pendientes. Propietario fijo `local` en consultas, no seguridad multiusuario certificada. Gmail, Calendar, Gemini y la configuración Telegram tienen autorizaciones y límites propios descritos en sus documentos.
 
 La pestaña guarda temporalmente contenido y clave de una operación pendiente en sessionStorage para reintentar sin duplicar tras pérdida de respuesta. Se retira al confirmar la lectura posterior. No es recuperación completa de borradores ni sincronización en tiempo real. Si una corrección de memoria pierde su respuesta, actualizar y seleccionar de nuevo la memoria antes de editar.
 
 Inversiones incorpora las seis posiciones autorizadas desde capturas, cantidades fraccionarias exactas y cotizaciones/historial públicos. Actualiza cada cinco minutos mientras el servidor local esté encendido; conserva fuente, fecha de mercado y copia de referencia. [Funcionamiento y límites](docs/INVESTMENTS.md).
 
-Aplazados: transferencias, amortización/intereses/cuotas, recurrencias/notificaciones, sincronización con broker, FX, familia, salud, documentos, exportación, autenticación productiva, cifrado, backups automáticos e integración IA. No hay paridad total con Monymi. Arquitectura productiva y privacidad siguen pendientes.
+Aplazados para el despliegue: backups automáticos/restauración, gestión de secretos y OAuth web, receptor Telegram y validación real de HTTPS. El acceso privado está implementado, pero el sistema no tiene seguridad multiusuario. No hay paridad total con Monymi; los documentos específicos de cada módulo describen las funciones y límites vigentes.
 
 Resultados reales y limitaciones de verificación: [IMPLEMENTATION.md](IMPLEMENTATION.md), [docs/TDD.md](docs/TDD.md). La autorización posterior permite verificar CodosBrain local en navegador; Recordatorios se verificó en escritorio el 2026-11-26. La conexión real con Google sigue pendiente de configurar un cliente OAuth y autorizar la cuenta.
 

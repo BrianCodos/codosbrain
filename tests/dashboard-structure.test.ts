@@ -9,7 +9,7 @@ test('navegación separa resumen, chat, configuración y facturas; ejemplos tien
  assert.ok(!sections.includes('Mi cerebro' as any));
  assert.ok(!(contextual.Calendario as readonly string[]).includes('Pago de facturas'));
  assert.ok((contextual.Calendario as readonly string[]).includes('Calendario de pagos'));
- assert.deepEqual(contextual['Mi espacio'], ['Resumen', 'Información']);
+ assert.deepEqual(contextual['Mi espacio'], ['Resumen', 'Conversación', 'Información']);
  assert.ok((contextual.Configuración as readonly string[]).includes('Apps conectadas'));
  assert.ok((contextual.Configuración as readonly string[]).includes('Actividad'));
  assert.ok((contextual.Configuración as readonly string[]).includes('Comandos'));

@@ -1,4 +1,16 @@
 .pappy-app { color: var(--color-text); font-family: var(--font-body); min-width: 0; }
+.family-picker { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-4); min-width:0; }
+.family-profile-selector,.family-actors { display:flex; align-items:center; gap:var(--space-2); margin:0; min-width:0; }
+.pappy-app .family-profile-selector { flex-direction:row; }
+.pappy-app > .ui-page-toolbar > .ui-toolbar-actions { flex-wrap:nowrap; min-width:0; max-width:100%; gap:var(--space-3); }
+.family-profile-selector > span,.family-picker-label { color:var(--color-muted); font-size:var(--text-caption); white-space:nowrap; }
+.pappy-app .family-profile-selector select { width:auto; min-width:calc(var(--space-8) * 3); max-width:100%; min-height:var(--control-height); margin:0; }
+.family-actor-options { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-1); }
+.pappy-app .family-actor { gap:var(--space-2); border:1px solid transparent; padding:var(--space-1) var(--space-2) var(--space-1) var(--space-1); max-width:100%; }
+.pappy-app .family-actor[aria-pressed=true] { background:var(--color-accent-soft); color:var(--color-accent-text); border-color:var(--color-divider); }
+.family-actor > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:18ch; }
+.ui-profile-avatar { display:block; width:var(--space-8); height:var(--space-8); flex:0 0 var(--space-8); border-radius:50%; object-fit:cover; background:var(--color-raised); }
+.pappy-app .pappy-profile-card { box-shadow:none; }
 .pappy-app :where(h1,h2,h3,h4,p) { margin: 0; }
 .pappy-app :where(input,select,textarea) { background: var(--color-surface); color: var(--color-text); font: inherit; margin: 0; min-width: 0; }
 .pappy-app :where(label) { color: var(--color-secondary); }
@@ -43,6 +55,7 @@
 .pappy-app .ui-button[data-variant=ghost]:not([class*="bg-"]) { background: transparent; color: var(--color-secondary); }
 .pappy-app [hidden] { display: none !important; }
 @media (max-width: 700px) {
+  .pappy-app > .ui-page-toolbar > .ui-toolbar-context { display:none; }
   .pappy-app .pappy-onboarding { margin: var(--space-4) 0; }
   .pappy-app .pappy-selector { flex-wrap: wrap; }
   .pappy-app .ui-workspace-split { display: block; }

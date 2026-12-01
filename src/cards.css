@@ -1,0 +1,24 @@
+.bank-card { --card-background:var(--card-base); --card-glow:var(--card-highlight); width:100%; max-width:var(--card-width); aspect-ratio:var(--card-ratio); flex-shrink:0; border-radius:var(--radius); padding:var(--space-6); display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; position:relative; isolation:isolate; color:var(--card-ink); background:radial-gradient(ellipse at 110% 0,var(--card-glow),transparent 70%),var(--card-background); }
+.bank-card::after { content:''; position:absolute; z-index:-1; width:90%; height:145%; border:1px solid var(--card-accent); border-radius:50%; right:-55%; top:-30%; transform:rotate(-30deg); opacity:.35; }
+.bank-card[data-brand=nu] { --card-background:var(--card-nu-base); --card-glow:var(--card-nu-highlight); }
+.bank-card-top,.bank-card-bottom,.bank-card-chip-row { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
+.bank-card-top>span { font-size:var(--text-caption); }
+.bank-card-logo { width:145px; height:40px; object-fit:contain; object-position:left; filter:brightness(0) invert(1); }
+.bank-card-chip-row { justify-content:flex-start; margin-block:var(--space-3); }
+.bank-card-chip { width:42px; height:32px; fill:var(--card-chip); stroke:var(--card-chip-line); stroke-width:1; }
+.bank-card-chip-row>svg:last-child { width:20px; height:20px; }
+.bank-card-number { font-size:var(--text-title); font-variant-numeric:tabular-nums; letter-spacing:.13em; margin:0 0 var(--space-3); white-space:nowrap; }
+.bank-card-bottom>span { font-size:var(--text-small); }
+.bank-card-network { font-size:var(--text-metric); font-style:italic; letter-spacing:-.04em; }
+.bank-card-mastercard { display:flex; }
+.bank-card-mastercard i { width:32px; height:32px; border-radius:50%; background:var(--card-network-red); }
+.bank-card-mastercard i+i { background:var(--card-network-gold); margin-left:-12px; opacity:.9; }
+.card-showcase { padding:var(--space-6); display:flex; align-items:center; gap:var(--space-8); margin-bottom:var(--space-5); }
+.card-showcase-details { min-width:0; flex:1; }
+.card-showcase-details h2 { font-size:var(--text-title); margin:var(--space-3) 0 var(--space-1); }
+.card-showcase-details p,.card-showcase-details dt { color:var(--color-muted); font-size:var(--text-small); }
+.card-showcase-details dl { display:flex; flex-wrap:wrap; gap:var(--space-6); border-top:1px solid var(--color-divider); padding-top:var(--space-4); margin-top:var(--space-5); }
+.card-showcase-details dd { margin:var(--space-2) 0 0; font-size:var(--text-body); font-weight:var(--font-weight-label); }
+.card-select.ui-button { padding:0; text-align:left; }
+@media(max-width:900px) { .card-showcase { flex-direction:column; align-items:flex-start; gap:var(--space-5); } .card-showcase-details { width:100%; } }
+@media(max-width:450px) { .card-showcase { padding:var(--space-4); } .bank-card { padding:var(--space-4); } .bank-card-number { font-size:var(--text-body); letter-spacing:.1em; } }

@@ -1,0 +1,24 @@
+/* One application viewport. Content scrolls in its own pane, never the document. */
+html,body,#root { height:100%; min-height:0; overflow:hidden; }
+#root > .access-page { height:100%; min-height:0; overflow:auto; align-items:safe center; }
+.app-shell { height:100vh; height:100dvh; min-height:0; overflow:hidden; grid-template-rows:auto minmax(0,1fr); }
+.app-shell > main { min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+.app-shell > main > .page { flex:1; min-height:0; width:100%; margin:0 auto; padding-inline:var(--page-gutter); overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.section-context-bar { flex-shrink:0; min-width:0; padding:var(--space-1) var(--page-gutter); border-bottom:1px solid var(--color-divider); background:var(--color-background); }
+.section-context-bar .breadcrumbs li:first-child { display:none; }
+.section-context-bar .breadcrumbs li:nth-child(2)::before { content:none; }
+.section-context-bar .page-title { margin:0; font-size:var(--text-body); font-weight:var(--font-weight-heading); }
+.app-header { gap:var(--space-3); flex-wrap:nowrap; }
+.app-header .shell-search { margin-left:auto; flex:0 1 var(--layout-inspector); }
+.app-header .shell-location { flex:0 0 auto; }
+.app-shell > .sidebar,.app-shell > .context-sidebar { min-height:0; height:100%; position:relative; top:auto; }
+.app-shell > .app-header { position:relative; }
+@media(max-width:700px) {
+ .app-header .brand span { display:none; }
+ .app-header .shell-search { flex:1; }
+ .app-header .topbar-actions { gap:var(--space-1); }
+ .app-shell > .app-header,.app-shell > .sidebar,.app-shell > .context-sidebar { flex-shrink:0; height:auto; }
+ .app-shell > main { flex:1; min-height:0; }
+ .family-picker { gap:var(--space-2); }
+ .family-actors { flex-wrap:wrap; }
+}

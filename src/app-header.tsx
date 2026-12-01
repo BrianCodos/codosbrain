@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { Brain, Search } from 'lucide-react';
 import { contextual, sections, sectionLabel, type Section } from './navigation.tsx';
 import { Button } from './ui.tsx';
+import { LogoutButton } from './access.tsx';
 
 type Navigate = (section: Section, page: string) => void;
 const destinations = sections.flatMap(section => contextual[section].map(page => ({ section, page })));
@@ -27,5 +28,6 @@ export function AppHeader({ children, onNavigate }: { children: ReactNode; onNav
     <a href="#contenido" className="brand" onClick={() => onNavigate('Mi espacio', 'Resumen')}><Brain aria-hidden="true" /><span>CodosBrain</span></a>
     <NavigationSearch onNavigate={onNavigate} />
     <div className="shell-location">{children}</div>
+    <LogoutButton/>
   </header>;
 }

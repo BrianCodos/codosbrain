@@ -4,13 +4,15 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Credentials } from './google-calendar.ts';
 import { InputError, textField } from './store.ts';
 import type { PrivateBotSettings } from './telegram-settings.ts';
+import { defaultBotParameters } from '../shared/bot-settings.ts';
+import { environmentAuth, type DeploymentSecrets } from './deployment-env.ts';
 
 export const GEMINI_MODEL = 'gemini-3.1-flash-lite';
 export interface ProcessorConfig { apiKey: string; enabled: boolean; dailyLimit: number; paidProject: boolean }
 export interface SyncState { cursor: string; lastSync: string }
-export function connectorsStore(db: DatabaseSync, owner: string, filename: string) {
+export function connectorsStore(db: DatabaseSync, owner: string, filename: string, secrets:DeploymentSecrets={}) {
   db.exec('CREATE TABLE IF NOT EXISTS connectors (owner TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(owner,key))');
-  let encryptionKey: Buffer | undefined;
+  let encryptionKey: Buffer | undefined = secrets.encryptionKey;
   function key() {
     if (!encryptionKey) {
       if (filename === ':memory:') encryptionKey = randomBytes(32);
@@ -33,18 +35,33 @@ export function connectorsStore(db: DatabaseSync, owner: string, filename: strin
     const payload = Buffer.concat([cipher.update(JSON.stringify(value)), cipher.final()]);
     db.prepare('INSERT INTO connectors VALUES(?,?,?) ON CONFLICT(owner,key) DO UPDATE SET payload=excluded.payload').run(owner, name, [iv, cipher.getAuthTag(), payload].map(v => v.toString('base64')).join('.'));
   }
-  const config = (): ProcessorConfig => read<ProcessorConfig>('processor') ?? { apiKey: '', enabled: false, dailyLimit: 100, paidProject: false };
+  const config = (): ProcessorConfig => {
+    const saved=read<ProcessorConfig>('processor') ?? { apiKey: '', enabled: false, dailyLimit: 100, paidProject: false };
+    return {...saved,apiKey:secrets.geminiApiKey??saved.apiKey,paidProject:secrets.paidProject??saved.paidProject};
+  };
+  const saveProcessor=(value:ProcessorConfig)=>write('processor',{...value,apiKey:secrets.geminiApiKey?'':value.apiKey});
+  const telegramLoad=()=>{
+    const saved=read<PrivateBotSettings>('telegram-bot');
+    if(!secrets.telegramToken)return saved;
+    const previous=saved??{...defaultBotParameters,token:'',verifiedAt:'',username:'',botId:''};
+    return {...previous,token:secrets.telegramToken,...(previous.token!==secrets.telegramToken?{verifiedAt:'',username:'',botId:''}:{})};
+  };
   return {
-    telegram: { load: () => read<PrivateBotSettings>('telegram-bot'), save: (value: PrivateBotSettings) => write('telegram-bot', value) },
-    auth: { load: () => read<Credentials>('gmail-auth') ?? null, save: (value: Credentials) => write('gmail-auth', value) },
+    telegram: { load: telegramLoad, save: (value: PrivateBotSettings) => {
+      if(secrets.telegramToken&&value.token!==secrets.telegramToken)throw new InputError('El token de Telegram se administra en las variables de entorno.');
+      write('telegram-bot',value);
+    } },
+    auth: environmentAuth({ load: () => read<Credentials>('gmail-auth') ?? null, save: (value: Credentials) => write('gmail-auth', value) },secrets.google),
+    calendarAuth: environmentAuth({load:()=>read<Credentials>('calendar-auth')??null,save:(value:Credentials)=>write('calendar-auth',value)},secrets.google),
     config,
     configure(input: { apiKey?: string; dailyLimit: number; paidProject: boolean }) {
       const previous = config();
+      if(secrets.geminiApiKey&&input.apiKey&&input.apiKey!==secrets.geminiApiKey)throw new InputError('La clave de Gemini se administra en las variables de entorno.');
       const apiKey = input?.apiKey ? textField(input.apiKey, 'Clave Gemini', 300) : previous.apiKey;
       if (!apiKey || !Number.isInteger(input?.dailyLimit) || input.dailyLimit < 1 || input.dailyLimit > 1000 || input.paidProject !== true) throw new InputError('Configura una clave, un proyecto de pago y un límite diario entre 1 y 1000 análisis.');
-      write('processor', { apiKey, dailyLimit: input.dailyLimit, paidProject: true, enabled: false });
+      saveProcessor({ apiKey, dailyLimit: input.dailyLimit, paidProject: true, enabled: false });
     },
-    enable(enabled: boolean) { if (typeof enabled !== 'boolean') throw new InputError('Estado inválido.'); const current = config(); if (enabled && !current.apiKey) throw new InputError('Configura Gemini antes de activar.'); write('processor', { ...current, enabled }); },
+    enable(enabled: boolean) { if (typeof enabled !== 'boolean') throw new InputError('Estado inválido.'); const current = config(); if (enabled && (!current.apiKey||!current.paidProject)) throw new InputError('Configura Gemini con un proyecto de pago antes de activar.'); saveProcessor({ ...current, enabled }); },
     sync: (account: string) => read<SyncState>('sync:' + account),
     saveSync: (account: string, value: SyncState) => write('sync:' + account, value),
     usage(day: string): { attempts: number; inputTokens: number; outputTokens: number } { return read('usage:' + day) ?? { attempts: 0, inputTokens: 0, outputTokens: 0 }; },

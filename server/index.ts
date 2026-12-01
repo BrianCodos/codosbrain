@@ -1,24 +1,24 @@
 import express from 'express';
 import { createServer } from 'node:http';
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve, relative, isAbsolute } from 'node:path';
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './store.ts';
-import { createApp, validateBinding } from './app.ts';
+import { createApp } from './app.ts';
 import { MarketData } from './market.ts';
+import { runtimeConfig } from './runtime.ts';
+import { deploymentSecrets } from './deployment-env.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const host = validateBinding(process.env.HOST);
-const port = Number(process.env.PORT ?? 3030);
-if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Puerto inválido (1024–65535).');
-const dbPath = resolve(root, process.env.CODOS_DB ?? 'data/codosbrain.sqlite');
-const location = relative(root, dbPath);
-if (location.startsWith('..') || isAbsolute(location)) throw new Error('La base debe permanecer dentro del workspace.');
+const { host, port, dbPath, origin, access, production } = runtimeConfig(process.env, root);
+const secrets=deploymentSecrets(process.env);
+const development = process.argv.includes('--dev');
+if (production && development) throw new Error('Vite dev no está permitido en producción.');
+if (!development && !existsSync(resolve(root, 'dist/index.html'))) throw new Error('Ejecuta npm run build antes de iniciar.');
 mkdirSync(dirname(dbPath), { recursive: true });
-const store = openStore(dbPath);
-const origin = `http://${host}:${port}`;
+const store = openStore(dbPath,secrets);
 const market = new MarketData(store.marketCache);
-const app = createApp(store, { origin, market });
+const app = createApp(store, { origin, market, access });
 const processor = app.locals.mailProcessor;
 const mailTimer = setInterval(() => { void processor.run(); }, 300_000);
 mailTimer.unref();
@@ -35,7 +35,7 @@ const marketTimer = setInterval(() => { void refreshMarkets(); }, 300_000);
 marketTimer.unref();
 const server = createServer(app);
 let closeDev: (() => Promise<void>) | undefined;
-if (process.argv.includes('--dev')) {
+if (development) {
   const { createServer: createVite } = await import('vite');
   const vite = await createVite({ root, configFile: resolve(root, 'vite.config.ts'), server: { middlewareMode: true, hmr: { server }, allowedHosts: ['127.0.0.1'] } });
   app.use(vite.middlewares); closeDev = () => vite.close();
@@ -43,11 +43,12 @@ if (process.argv.includes('--dev')) {
   app.use(express.static(resolve(root, 'dist'), { index: 'index.html' }));
   app.use((_req, res) => res.status(404).send('Ruta no encontrada. Ejecuta npm run build antes de iniciar.'));
 }
-server.listen(port, host, () => { console.log(`CodosBrain · local · ${origin}`); void refreshMarkets(); void processor.run(); });
+server.listen(port, host, () => { console.log(`CodosBrain · ${production ? 'producción' : 'local'} · ${origin}`); void refreshMarkets(); void processor.run(); });
 server.on('error', error => { console.error(error.message); store.close(); process.exitCode = 1; });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => {
   clearInterval(marketTimer);
   clearInterval(mailTimer);
-  server.close(async () => { await processor.stop(); await closeDev?.(); store.close(); process.exit(0); });
+  void app.locals.centralAgent.stop();
+  server.close(async () => { await app.locals.centralAgent.stop(); await processor.stop(); await closeDev?.(); store.close(); process.exit(0); });
   server.closeIdleConnections();
 });

@@ -9,7 +9,7 @@ test('segunda barra contextual accesible en la sección inicial', () => {
   const html = renderToStaticMarkup(createElement(App));
   assert.match(html, /Navegación contextual/);
   assert.match(html, /Mis finanzas/);
-  assert.match(html, /Actividad/);
+  assert.match(html, /Cargando tu espacio/);
 });
 
 test('interacción de componente local: cada sección ofrece sus opciones y recuerda su selección', () => {

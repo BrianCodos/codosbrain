@@ -1,3 +1,5 @@
+import {LoadingState} from './loading.tsx';
+import {FamilyLoading} from './family-loading.tsx';
 import './pappy/date-locale.ts';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Plus, Users, Archive, RefreshCw } from 'lucide-react';
@@ -17,6 +19,7 @@ import { DocumentsView } from './pappy/components/DocumentsView.tsx';
 import { AgreementsView } from './pappy/components/AgreementsView.tsx';
 import { PappyForm } from './pappy/controls.tsx';
 import { PappyButton } from './pappy/controls.tsx';
+import { FamilyPicker } from './family-picker.tsx';
 
 const pages: Record<string,string> = {overview:'Resumen',profile:'Perfil',calendar:'Calendario',medical:'Salud',meals:'Comidas',reminders:'Recordatorios',documents:'Documentos',agreements:'Acuerdos',contacts:'Contactos',settings:'Configuración'};
 export function PappyWorkspace({page,onNavigate}:{page:string;onNavigate:(page:string)=>void}) {
@@ -47,18 +50,17 @@ export function PappyWorkspace({page,onNavigate}:{page:string;onNavigate:(page:s
     } catch(e){reportError(e);}
   }
   const selecting=<PageToolbar label="Violeta" context="Familia y cuidado compartido">
-    {children.length>0&&<label className="pappy-selector">Perfil<select aria-label="Perfil familiar" value={child?.id??''} onChange={e=>{setSelected(e.target.value);setActor('');localStorage.setItem('codosbrain:pappy:child',e.target.value);setError('');}}>{children.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-    {parents.length>0&&<label className="pappy-selector">Registrar como<select aria-label="Registrar como" value={currentUser?.uid??''} onChange={e=>{setActor(e.target.value);setError('');}}>{parents.map(u=><option key={u.uid} value={u.uid}>{u.displayName}</option>)}</select></label>}
+    <FamilyPicker children={children} selected={child?.id??''} parents={parents} actor={currentUser?.uid??''} onProfile={id=>{setSelected(id);setActor('');localStorage.setItem('codosbrain:pappy:child',id);setError('');}} onActor={id=>{setActor(id);setError('');}}/>
     <ToolbarAction label="Nuevo perfil" icon={<Plus/>} onClick={()=>{setCreating(true);setError('');}} />
   </PageToolbar>;
   return <div className="pappy-app">{selecting}{error&&<div role="alert" className="error">{error}<Button variant="ghost" onClick={()=>setError('')}>Cerrar aviso</Button></div>}
-    {loading?<p role="status">Cargando familia…</p>:creating||!child?<Surface className="pappy-onboarding"><Users size={30}/><h2>Un espacio para su cuidado</h2><p>Organiza los días, su salud y los acuerdos de la familia.</p>
+    {loading?<LoadingState variant="page" label="Cargando familia…"/>:creating||!child?<Surface className="pappy-onboarding"><Users size={30}/><h2>Un espacio para su cuidado</h2><p>Organiza los días, su salud y los acuerdos de la familia.</p>
       <PappyForm aria-label="Crear perfil familiar" onSubmit={create} className="pappy-create-form">
         <label>Nombre de tu hija o hijo<input name="name" required maxLength={200}/></label>
         <label>Primer responsable<input name="first" required maxLength={200}/></label>
         <label>Segundo responsable<input name="second" maxLength={200}/></label>
         <div className="quick-actions"><Button type="submit">Crear perfil</Button>{children.length>0&&<Button type="button" variant="secondary" onClick={()=>setCreating(false)}>Cancelar</Button>}</div>
-      </PappyForm></Surface>:currentUser?<div key={child.id+':'+currentUser.uid+':'+page}>
+      </PappyForm></Surface>:currentUser?<FamilyLoading key={child.id+':'+currentUser.uid+':'+page}>
       {page==='Resumen'&&<DashboardOverview childId={child.id!} parentIds={child.parentIds} currentUser={currentUser} setActiveTab={tab=>onNavigate(pages[tab]??'Resumen')}/>}
       {page==='Perfil'&&<ProfileView child={child}/>}
       {page==='Calendario'&&<CalendarView childId={child.id!} parentIds={child.parentIds} currentUser={currentUser}/>}
@@ -70,7 +72,7 @@ export function PappyWorkspace({page,onNavigate}:{page:string;onNavigate:(page:s
       {page==='Contactos'&&<Contacts childId={child.id!} actor={currentUser.uid}/>}
       {page==='Archivados'&&<Archived childId={child.id!}/>}
       {page==='Configuración'&&<FamilySettings child={child} parents={parents}/>}
-    </div>:<p role="status">Cargando responsables…</p>}
+    </FamilyLoading>:<LoadingState variant="form" label="Cargando responsables…"/>}
   </div>;
 }
 function FamilySettings({child,parents}:{child:Child;parents:User[]}) {
@@ -90,9 +92,10 @@ function FamilySettings({child,parents}:{child:Child;parents:User[]}) {
   </Surface>;
 }
 function Archived({childId}:{childId:string}) {
-  const [rows,setRows]=useState<PappyRecord[]>([]);
+  const [rows,setRows]=useState<PappyRecord[]>([]),[ready,setReady]=useState(false);
   async function refresh(){setRows(await request<PappyRecord[]>('/pappy/archived?childId='+encodeURIComponent(childId)));}
-  useEffect(()=>{void refresh().catch(reportError);},[childId]);
+  useEffect(()=>{void refresh().catch(reportError).finally(()=>setReady(true));},[childId]);
+  if(!ready)return <LoadingState label="Cargando archivados…"/>;
   return <section><PageToolbar label="Archivados"><ToolbarAction label="Actualizar" icon={<RefreshCw/>} onClick={()=>void refresh().catch(reportError)}/></PageToolbar>{rows.length===0?<EmptyState title="No hay registros archivados" icon={<Archive/>}/>:rows.map(row=><Surface key={row.path} className="pappy-archive-row"><div><strong>{row.data.title??row.data.name??row.data.description??row.id}</strong><p>{row.path.split('/')[2]}</p></div><Button variant="secondary" onClick={async()=>{try{await commit([{path:row.path,action:'restore',version:row.version}]);await refresh();}catch(e){reportError(e);}}}>Restaurar</Button></Surface>)}</section>;
 }
 function Contacts({childId,actor}:{childId:string;actor:string}) {

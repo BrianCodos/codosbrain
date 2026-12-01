@@ -11,7 +11,9 @@ test('memoria y personalidad: HTTP protegido, Markdown y persistencia al reinici
  try{
   const {token}=await(await fetch(origin+'/api/session')).json() as any;const headers={'Content-Type':'application/json',Origin:origin,'X-CodosBrain-Token':token};
   assert.equal((await fetch(origin+'/api/bot/personality',{method:'POST',headers:{...headers,Origin:'https://external.test'},body:JSON.stringify({instructions:'x'})})).status,403);
-  const sent=await fetch(origin+'/api/chat',{method:'POST',headers,body:JSON.stringify({text:'Organizo el proyecto Huerta.',idempotencyKey:'chat'})});assert.equal(sent.status,201);
+  const sent=await fetch(origin+'/api/chat',{method:'POST',headers,body:JSON.stringify({text:'Organizo el proyecto Huerta.',idempotencyKey:'chat'})});assert.equal(sent.status,400);
+  // Existing pre-agent conversations remain readable and compacted without a provider.
+  store.sendCommand({text:'Organizo el proyecto Huerta.',idempotencyKey:'legacy-chat'});
   const docs=await(await fetch(origin+'/api/chat-memory')).json() as any[];assert.equal(docs.length,1);
   const file=await fetch(origin+'/api/chat-memory/'+docs[0].id+'/file');assert.match(file.headers.get('content-disposition')??'',/attachment/);assert.match(await file.text(),/Huerta/);
   assert.equal((await fetch(origin+'/api/bot/personality',{method:'POST',headers,body:JSON.stringify({instructions:'Habla con claridad.'})})).status,200);

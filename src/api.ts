@@ -3,13 +3,16 @@ export interface State { expenses: Expense[]; memories: Memory[]; chat: ChatEntr
 let token = '';
 export class ApiError extends Error { status: number; constructor(message: string, status: number) { super(message); this.status=status; } }
 export async function request<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
-  if (body !== undefined && !token) token = (await request<{ token: string }>('/session')).token;
+  if (body !== undefined && !token) token = (await request<{ token?: string }>('/session')).token ?? '';
   const response = await fetch('/api' + path, body === undefined ? {} : { method, headers: { 'Content-Type': 'application/json', 'X-CodosBrain-Token': token }, body: JSON.stringify(body) });
   const result = await response.json();
   if (!response.ok) {
-    if (response.status === 403) token = '';
+    if (response.status === 403 || response.status === 401) token = '';
+    if (response.status === 401 && path !== '/access/login' && typeof window !== 'undefined') window.dispatchEvent(new Event('codos:unauthorized'));
     throw new ApiError(result.error || 'No se pudo completar la solicitud.', response.status);
   }
+  if (path === '/session' || path === '/access/login') token = result.token ?? '';
+  if (path === '/access/logout') token = '';
   return result as T;
 }
 // Conserva la clave ante una respuesta perdida, incluso al recargar la pestaña.

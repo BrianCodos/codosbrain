@@ -1,16 +1,17 @@
+import {LoadingState,useViewMotion} from './loading.tsx';
 import { ChatMemories, BotPersonality } from './chat-memory.tsx';
 import { AppHeader } from './app-header.tsx';
 import { ThemeToggle } from './theme.tsx';
 import { MessageSquare, Plus, RefreshCw } from 'lucide-react';
 import { BotSettings } from './bot-settings.tsx';
-import { AgentSettings } from './agent-settings.tsx';
+import { AgentSettings, type AgentStatus } from './agent-settings.tsx';
 import { Connections } from './connections.tsx';
 import { Information } from './information.tsx';
 import { Overview } from './overview.tsx';
 import { BreadcrumbNav } from './breadcrumb-nav.tsx';
 import { Button } from './ui.tsx';
 import { PageToolbar, ViewSwitcher, ToolbarAction } from './page-toolbar.tsx';
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useState, useRef, lazy, Suspense } from 'react';
 import type { FormEvent } from 'react';
 import type { ChatEntry, Memory } from '../server/store.ts';
 import { pendingKey, request, type State } from './api.ts';
@@ -38,16 +39,22 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
+  const [agentStatus,setAgentStatus] = useState<AgentStatus|null>(null);
+  const [agentRevision,setAgentRevision] = useState(0);
   const [editing, setEditing] = useState<MemoryEdit | null>(null);
   const page = selection[section];
+  const pageElement=useRef<HTMLDivElement>(null);
+  useViewMotion(pageElement,section+':'+page);
+  const fullChat = section==='Mi espacio'&&page==='Conversación';
 
   async function refresh() {
-    const [fresh, financial] = await Promise.all([
-      request<State>('/state'), request<FinanceState>('/finance'),
+    const [fresh, financial, agent] = await Promise.all([
+      request<State>('/state'), request<FinanceState>('/finance'),request<AgentStatus>('/agent'),
     ]);
     const current = fresh.memories.find(memory => memory.id === editing?.base.id);
     if (current) editing?.observe(current);
     setState(fresh);
+    setAgentStatus(agent);
     setFinance({ ...financial, budgets: [...(financial.budgets ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
   }
   useEffect(() => { refresh().catch(error => setError(error.message)); }, []);
@@ -88,16 +95,14 @@ export function App() {
     });
   }
   function navigate(destination: Section) { setSection(destination); setNotice(''); }
-  const chat = <Chat entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} />;
+  const configureAgent=()=>{navigate('Configuración');setSelection(previous=>selectPage(previous,'Configuración','Mi cerebro'));setChatOpen(false);};
+  const openConversation=()=>{navigate('Mi espacio');setSelection(previous=>selectPage(previous,'Mi espacio','Conversación'));setChatOpen(false);};
+  const chat = <Chat entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} error={error}
+    agentReady={agentStatus?agentStatus.configured&&agentStatus.enabled:undefined} onConfigure={configureAgent}
+    referenceLabels={Object.fromEntries([...(finance?.accounts??[]),...(finance?.cards??[]),...(finance?.budgets??[])].map(row=>[row.id,row.name]))}
+    onDecide={(id,confirm)=>void execute(async()=>{await request('/agent/actions/'+id,{confirm});await refresh();setAgentRevision(n=>n+1);})}/>;
   return <div className={`app-shell${section === 'Mis finanzas' ? ' finance-shell' : ''}`} data-primary-collapsed={false} data-context-collapsed={layout.panels.context} data-focus-mode={layout.focused}>
-    <AppHeader onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }}>      <div className="topbar"><BreadcrumbNav section={section} page={page} busy={busy}
-        detail={section === 'Mis finanzas' && page === 'Presupuestos' && selectedBudget ? finance?.budgets?.find(row => row.id === selectedBudget)?.name : undefined}
-        onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); if (target === 'Mis finanzas' && targetPage === 'Presupuestos') setSelectedBudget(''); }}
-        onBack={() => {
-          if (section === 'Mis finanzas' && page === 'Presupuestos' && selectedBudget) setSelectedBudget('');
-          else if (page !== contextual[section][0]) setSelection(previous => selectPage(previous, section, contextual[section][0]));
-          else { navigate('Mi espacio'); setSelection(previous => selectPage(previous, 'Mi espacio', 'Resumen')); }
-        }} /><div className="topbar-actions"><ThemeToggle /><FocusToggle layout={layout} /><Button className="secondary compact chat-toggle" aria-label="Conversación" title="Conversación" aria-controls="conversation-panel" aria-expanded={chatOpen} onClick={() => setChatOpen(value => !value)}><MessageSquare size={18} aria-hidden="true" /></Button></div></div></AppHeader>
+    <AppHeader onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }}>      <div className="topbar"><div className="topbar-actions"><ThemeToggle /><FocusToggle layout={layout} /><Button className="secondary compact chat-toggle" aria-label="Conversación lateral" title="Conversación lateral" aria-controls="conversation-panel" disabled={fullChat} aria-expanded={chatOpen&&!fullChat} onClick={() => setChatOpen(value => !value)}><MessageSquare size={18} aria-hidden="true" /></Button></div></div></AppHeader>
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
     <aside id="primary-sidebar" className="sidebar" inert={layout.focused} aria-label="Menú principal">
       <nav aria-label="Navegación principal">
@@ -111,19 +116,30 @@ export function App() {
       onSelect={value => { if (section === 'Mis finanzas' && value === 'Presupuestos') setSelectedBudget(''); setSelection(previous => selectPage(previous, section, value)); }}
       budgets={finance?.budgets?.filter(row => !row.archived)} selectedBudget={selectedBudget}
       onBudgetSelect={id => { setSelectedBudget(id); setSelection(previous => selectPage(previous, 'Mis finanzas', 'Presupuestos')); }} />
-    <main id="contenido" tabIndex={-1} className={chatOpen ? 'with-conversation' : undefined}>
+    <main id="contenido" aria-busy={busy} tabIndex={-1} className={chatOpen&&!fullChat ? 'with-conversation' : undefined}>
 
-      <div className="page">
-        {(section === 'Documentos' || section === 'Configuración') && <PageToolbar label={page} context={section === 'Documentos' ? 'Biblioteca pendiente' : 'Servidor local'}>
+      <div className="section-context-bar"><BreadcrumbNav section={section} page={page} busy={busy}
+        detail={section === 'Mis finanzas' && page === 'Presupuestos' && selectedBudget ? finance?.budgets?.find(row => row.id === selectedBudget)?.name : undefined}
+        onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); if (target === 'Mis finanzas' && targetPage === 'Presupuestos') setSelectedBudget(''); }}
+        onBack={() => {
+          if (section === 'Mis finanzas' && page === 'Presupuestos' && selectedBudget) setSelectedBudget('');
+          else if (page !== contextual[section][0]) setSelection(previous => selectPage(previous, section, contextual[section][0]));
+          else { navigate('Mi espacio'); setSelection(previous => selectPage(previous, 'Mi espacio', 'Resumen')); }
+        }} /></div>
+      <div className="page" ref={pageElement}>
+        {(section === 'Documentos' || section === 'Configuración' && page !== 'Mi cerebro') && <PageToolbar label={page} context={section === 'Documentos' ? 'Biblioteca pendiente' : undefined}>
           {page === 'Memoria' && <ViewSwitcher label="Vistas de memoria" value={selection.Memoria} options={contextual.Memoria.map(value=>({value,label:value==='Todas'?'Manuales':value}))} onChange={value=>setSelection(previous=>selectPage(previous,'Memoria',value))} disabled={busy}/>}
           {page === 'Memoria' ? <ToolbarAction label="Nueva memoria" icon={<Plus />} onClick={() => { setEditing(null); setSelection(previous => selectPage(previous, 'Memoria', 'Crear')); }} disabled={busy} /> : <ToolbarAction label="Actualizar" icon={<RefreshCw />} disabled={busy} onClick={() => void execute(refresh)} />}
         </PageToolbar>}
         {error && <div role="alert" className="error">{error} Si se interrumpió el guardado, actualiza antes de reintentar; no se confirma éxito.</div>}
         {notice && <p role="status" className="notice">{notice}</p>}
-        {!state && <p role="status">Cargando datos…</p>}
+        {!state && !error && <LoadingState variant="page" label="Cargando tu espacio…"/>}
+        {!state && error && <Button variant="secondary" busy={busy} onClick={()=>void execute(refresh)}>Reintentar carga</Button>}
+        {state&&<>
 
         <div hidden={section !== 'Mi espacio'}>
-          <div hidden={selection['Mi espacio'] !== 'Resumen'}><Overview onChat={() => setChatOpen(true)} state={state} finance={finance} visible={section === 'Mi espacio' && page === 'Resumen'} onOpen={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }} /></div>
+          <div hidden={selection['Mi espacio'] !== 'Resumen'}><Overview onChat={openConversation} state={state} finance={finance} visible={section === 'Mi espacio' && page === 'Resumen'} onOpen={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }} /></div>
+          {fullChat&&<div className="agent-conversation"><PageToolbar label="Conversación"><Button variant="secondary" onClick={configureAgent}>Configurar agente</Button></PageToolbar>{chat}</div>}
           {section === 'Mi espacio' && page === 'Información' && <Information onOpen={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); void refresh().catch(e => setError(e.message)); }} />}
 
         </div>
@@ -136,8 +152,8 @@ export function App() {
             selectedBudget={selectedBudget} onSelectBudget={setSelectedBudget}
             onNavigate={value => { if (value === 'Calendario de pagos') { navigate('Calendario'); setSelection(previous => selectPage(previous, 'Calendario', value)); return; } if (value === 'Presupuestos') setSelectedBudget(''); setSelection(previous => selectPage(previous, 'Mis finanzas', value)); }} />}
         </div>
-        {section === 'Calendario' && page !== 'Calendario de pagos' && <Reminders page={selection.Calendario} onBusy={setBusy} />}
-        {section === 'Pappy' && <Suspense fallback={<p role="status">Cargando Violeta…</p>}><PappyWorkspace page={page} onNavigate={value=>setSelection(previous=>selectPage(previous,'Pappy',value))}/></Suspense>}
+        {section === 'Calendario' && page !== 'Calendario de pagos' && <Reminders key={agentRevision} page={selection.Calendario} onBusy={setBusy} />}
+        {section === 'Pappy' && <Suspense fallback={<LoadingState variant="page" label="Cargando Violeta…"/>}><PappyWorkspace page={page} onNavigate={value=>setSelection(previous=>selectPage(previous,'Pappy',value))}/></Suspense>}
         {section === 'Suscripciones' && finance && <Subscriptions cards={finance.cards ?? []} rows={finance.subscriptions ?? []} page={page} refresh={refresh} onBusy={setBusy}
           save={(operation, body) => create('/finance/' + operation, body)} />}
         <div hidden={section !== 'Configuración' || page !== 'Memoria'}>
@@ -168,20 +184,19 @@ export function App() {
             <p>/correo · consultar procesamiento; /activarcorreo · activar después de configurar Gmail y Gemini; /pausarcorreo · pausar y conservar pendientes.</p>
             <p>Consulta tu información con estos comandos. Para guardar datos, abre el formulario correspondiente.</p>
           </section>
-          {section === 'Configuración' && selection.Configuración === 'Mi cerebro' && <AgentSettings />}
+          {section === 'Configuración' && selection.Configuración === 'Mi cerebro' && <AgentSettings onChanged={()=>void refresh().catch(e=>setError(e.message))} onConnections={()=>setSelection(previous=>selectPage(previous,'Configuración','Apps conectadas'))}/>}
           {section === 'Configuración' && selection.Configuración === 'Bot' && <><BotSettings /><BotPersonality /></>}
           {section === 'Configuración' && selection.Configuración === 'Apps conectadas' && <Connections />}
-          <section hidden={selection.Configuración !== 'General'}><h2>General</h2><p>Aplicación en español, moneda financiera COP. Cambia entre el tema marfil y el modo oscuro desde la barra superior. El análisis de correo se configura en Apps conectadas.</p><p>Sin login productivo. Almacenamiento local · disco sin cifrar · sin backups automáticos configurados.</p></section>
-          <section hidden={selection.Configuración !== 'Privacidad'}><h2>Privacidad</h2><p>Acceso exclusivamente por 127.0.0.1. Al activar el análisis de correo, se envía su contenido a Google Gemini. La verificación del bot utiliza su token con Telegram para consultar su identidad; no envía conversaciones ni datos financieros. No se transmiten datos a OpenAI, bancos ni Firebase. No hay autenticación productiva ni garantía multiusuario.</p></section>
+          <section hidden={selection.Configuración !== 'General'}><h2>General</h2><p>Aplicación en español, moneda financiera COP. Cambia entre el tema marfil y el modo oscuro desde la barra superior. El proveedor se configura en Apps conectadas y el agente se activa en Mi cerebro.</p><p>El acceso privado se configura en el servidor. Almacenamiento local · disco sin cifrar · sin backups automáticos configurados.</p></section>
+          <section hidden={selection.Configuración !== 'Privacidad'}><h2>Privacidad</h2><p>Al activar el agente, tus mensajes, el contexto reciente y los registros consultados se envían a Google Gemini. El análisis de correo y archivos utiliza el mismo proveedor cuando lo habilitas. La verificación del bot utiliza su token con Telegram para consultar su identidad; todavía no conecta conversaciones. No se transmiten datos a OpenAI, bancos ni Firebase. El acceso privado se configura en el servidor; la instalación local sin contraseña solo escucha en 127.0.0.1. La app está preparada para un propietario, sin garantía multiusuario.</p></section>
           <section hidden={selection.Configuración !== 'Almacenamiento'}><h2>Almacenamiento</h2><p>SQLite local. Correos y datos personales sin cifrado. Las credenciales nuevas de Gmail, Gemini y Telegram usan cifrado con una clave en este equipo; el acceso al disco permite acceder a ambos. Conserva la base y su archivo .connectors-key juntos en tus respaldos. Sin backups ni borrados automáticos.</p></section>
         </div>
+        </>}
       </div>
     </main>
-    <aside id="conversation-panel" className="conversation-panel" aria-label="Panel de conversación" data-open={chatOpen} aria-hidden={!chatOpen} inert={!chatOpen} onKeyDown={event => { if (event.key === 'Escape') { setChatOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="conversation-panel"]')?.focus(); } }}>
+    <aside id="conversation-panel" className="conversation-panel" aria-label="Panel de conversación" data-open={chatOpen&&!fullChat} aria-hidden={!chatOpen||fullChat} inert={!chatOpen||fullChat} onKeyDown={event => { if (event.key === 'Escape') { setChatOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="conversation-panel"]')?.focus(); } }}>
       <header><h2>Conversación</h2><Button className="secondary compact" aria-label="Cerrar conversación" onClick={() => { setChatOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="conversation-panel"]')?.focus(); }}>×</Button></header>
-      {chat}
+      {!fullChat&&chat}
     </aside>
   </div>;
 }
-
-

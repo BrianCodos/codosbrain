@@ -13,11 +13,11 @@ test('paneles independientes: iconos, etiquetas, pantalla completa y restauraci�
   try {
     window.localStorage.setItem('codosbrain:panels:marfil:v1', JSON.stringify({ primary: false, context: false }));
     const ui = render(<App />);
-    await waitFor(() => assert.ok(!ui.queryByText('Cargando datos…')));
+    await waitFor(() => assert.ok(!ui.queryByRole('status',{name:'Cargando tu espacio…'})));
     const actions = ui.container.querySelector('.topbar-actions')!;
     assert.equal(actions.textContent?.includes('Actualizar datos'), false);
     assert.equal(actions.textContent?.includes('Local · sin IA'), false);
-    const chatButton = ui.getByRole('button', { name: 'Conversación' });
+    const chatButton = ui.getByRole('button', { name: 'Conversación lateral' });
     assert.ok(chatButton.querySelector('svg'));
     assert.equal(actions.lastElementChild, chatButton);
     fireEvent.click(chatButton);

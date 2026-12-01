@@ -1,5 +1,8 @@
 /* CodosBrain: single source of truth. Palette channels also feed Tailwind alpha utilities. */
 :root {
+  --motion-enter: 140ms;
+  --motion-loading: 1400ms;
+  --motion-ease: cubic-bezier(.2,.7,.3,1);
   color-scheme: light;
   --palette-brand: 91 111 65;
   --palette-brand-hover: 73 91 51;
@@ -98,4 +101,21 @@
   --color-medical: #95c9b9;
   --color-bill: #e5a08a;
   --color-meeting: #9bbfdc;
+}
+
+/* Brand artwork and card material tokens; independent of application light/dark theme. */
+:root {
+ --card-width: 360px;
+ --card-ratio: 1.586;
+ --card-ink: #ffffff;
+ --card-base: #202522;
+ --card-highlight: #454e46;
+ --card-accent: #f4d745;
+ --card-nu-base: #6508aa;
+ --card-nu-highlight: #9a36db;
+ --card-chip: #d5bd7b;
+ --card-chip-line: #80652d;
+ --card-network-red: #eb001b;
+ --card-network-gold: #f79e1b;
+ --asset-icon-canvas: #ffffff;
 }

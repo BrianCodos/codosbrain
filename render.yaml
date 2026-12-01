@@ -1,0 +1,40 @@
+# Reference configuration. Secrets are completed in Render, never in Git.
+# Existing target project: CODOSBRAIN / Production.
+services:
+  - type: web
+    name: codosbrain
+    runtime: node
+    region: virginia
+    plan: 0.5c-512mb
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run typecheck && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: 'off'
+    disk:
+      name: codosbrain-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.23.2
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: CODOS_DB
+        value: /var/data/codosbrain.sqlite
+      - key: CODOS_PASSWORD_HASH
+        sync: false
+      - key: CODOS_CONNECTORS_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_PAID_PROJECT
+        value: 'false'
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false

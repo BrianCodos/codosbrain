@@ -2,7 +2,7 @@ import { PanelToggle, SidebarNavItem } from './panel-controls.tsx';
 import { CreditCard, Users, UserRound, Stethoscope, Utensils, FileSignature, ContactRound, Bell, LayoutDashboard, MessageSquare, Terminal, Activity, Wallet, ArrowLeftRight, Landmark, HandCoins, CalendarClock, ChartNoAxesCombined, Archive, CalendarDays, ListTodo, Receipt, CalendarPlus, Link, BookOpen, Plus, History, Library, Info, Settings2, Brain, ShieldCheck, Database, type LucideIcon } from 'lucide-react';
 import type { FinanceData } from './finance-ui.tsx';
 export const contextual = {
-  'Mi espacio': ['Resumen', 'Información'],
+  'Mi espacio': ['Resumen', 'Conversación', 'Información'],
   'Mis finanzas': ['Resumen', 'Presupuestos', 'Movimientos', 'Cuentas', 'Mis tarjetas', 'Deudas', 'Inversiones', 'Archivados'],
   Calendario: ['Calendario', 'Calendario de pagos', 'Agenda', 'Mis eventos', 'Archivados', 'Configuración'],
   Suscripciones: ['Activas', 'Archivadas'],
@@ -71,7 +71,7 @@ export function contextualNote(section: Section, page: string, finance?: Finance
       Inversiones: `${count('investments')} posiciones. ${finance?.investments?.some(row => row.marketEnabled) ? 'Precios públicos cada 5 min con el servidor encendido.' : 'Valora y revisa tus posiciones.'}`,
       Archivados: 'Presupuestos conservados con su historial. Puedes restaurarlos.' } as Record<string, string>)[page] ?? '';
   }
-  return ({ Bot: 'Identidad, credenciales y acceso personal de tu bot de Telegram.', Información: 'Información extraída del correo, con procedencia y revisión de casos ambiguos.', 'Apps conectadas': 'Gmail, análisis con Gemini y controles del procesamiento automático.', Resumen: 'Lo próximo en tu agenda y un vistazo a tus finanzas.', Conversación: 'Tu chat local y su historial. Telegram se configura en Bot.',
+  return ({ Bot: 'Identidad, credenciales y acceso personal de tu bot de Telegram.', Información: 'Información extraída del correo, con procedencia y revisión de casos ambiguos.', 'Apps conectadas': 'Gmail, análisis con Gemini y controles del procesamiento automático.', Resumen: 'Lo próximo en tu agenda y un vistazo a tus finanzas.', Conversación: 'Consulta tu información y organiza tus datos con el agente central.',
     Comandos: 'Consultas locales explícitas para navegar y revisar tus datos.', Actividad: 'Historial de comandos, movimientos y memorias.',
     Calendario: 'Eventos por fecha, con un color para cada tipo.', 'Calendario de pagos': 'Facturas, obligaciones y vencimientos.', Agenda: 'Tus próximos eventos en orden cronológico.', 'Pago de facturas': 'Calendario de facturas. No se realizan pagos.',
     'Mis eventos': 'Eventos propios guardados en este equipo.', Configuración: 'Integraciones del calendario y conexión con Google Calendar.', Archivados: 'Eventos archivados que puedes consultar y recuperar.',

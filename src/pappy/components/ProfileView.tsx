@@ -398,7 +398,7 @@ export function ProfileView({ child }: { child: Child }) {
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
 
           {/* ── Header: 3 columns ──────────────────────────────── */}
-          <div className="bg-white rounded-3xl border border-gray-100 shadow-xl overflow-hidden">
+          <div className="pappy-profile-card bg-white rounded-3xl border border-gray-100 overflow-hidden">
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-100">
 
               {/* Col 1 — Foto + Nombre */}

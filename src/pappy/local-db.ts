@@ -9,6 +9,10 @@ type Snapshot = { docs: SnapshotDoc[]; forEach: (fn: (doc: SnapshotDoc) => void)
 export const db = {};
 const records = new Map<string, PappyRecord>();
 const listeners = new Set<() => Promise<void>>();
+const initialLoads=new Set<symbol>(), loadListeners=new Set<()=>void>();
+export const getInitialLoadCount=()=>initialLoads.size;
+export const subscribeInitialLoads=(listener:()=>void)=>{loadListeners.add(listener);return()=>{loadListeners.delete(listener);};};
+const notifyLoads=()=>loadListeners.forEach(listener=>listener());
 export const uuidv4 = () => crypto.randomUUID();
 export const collection = (_db: unknown, ...parts: string[]): Ref => ({path:parts.join('/')});
 export const doc = collection;
@@ -31,10 +35,12 @@ export async function getDoc(ref: Ref): Promise<SnapshotDoc> {
   return record ? snapshotDoc(record) : {id:ref.path.split('/').at(-1)!,ref,data:()=>({}),exists:()=>false};
 }
 export function onSnapshot(ref: Ref, callback: (snap: Snapshot) => void, onError?: (e: unknown)=>void): ()=>void {
+  const initial=Symbol(ref.path);initialLoads.add(initial);notifyLoads();
+  const finishInitial=()=>{if(initialLoads.delete(initial))notifyLoads();};
   let active=true, running=false, previous='';
-  const refresh = async () => {if(!active||running)return; running=true;try {const snap=await getDocs(ref);const fingerprint=JSON.stringify(snap.docs.map(d=>[d.id,d.data()]));if(active&&fingerprint!==previous){previous=fingerprint;callback(snap);}}catch(e){if(active)(onError??reportError)(e);}finally{running=false;}};
+  const refresh = async () => {if(!active||running)return; running=true;try {const snap=await getDocs(ref);const fingerprint=JSON.stringify(snap.docs.map(d=>[d.id,d.data()]));if(active&&fingerprint!==previous){previous=fingerprint;callback(snap);}}catch(e){if(active)(onError??reportError)(e);}finally{running=false;finishInitial();}};
   listeners.add(refresh); void refresh(); const timer=setInterval(()=>void refresh(),5000);
-  return ()=>{active=false;clearInterval(timer);listeners.delete(refresh);};
+  return ()=>{active=false;clearInterval(timer);listeners.delete(refresh);finishInitial();};
 }
 export function reportError(error: unknown) { window.dispatchEvent(new CustomEvent('pappy-error',{detail:error instanceof Error ? error.message : 'No se pudo guardar.'})); }
 export async function commit(operations: PappyOperation[]) {

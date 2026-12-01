@@ -39,4 +39,10 @@ La interfaz reutiliza Button, Badge, Surface, SectionHeader y Disclosure, tokens
 
 ## Validación
 
+### Evolución conjunta del portafolio
+
+La tarjeta total incorpora los mismos seis periodos que los activos mediante `MarketHistoryChart` y `HistoryRangePicker` compartidos. Cada observación suma cantidad actual × precio histórico de cada posición cotizada en USD, redondeando por posición a centavos con BigInt. El porcentaje compara el primer y último total del intervalo. Es una valoración histórica de la composición actual, no rendimiento personal realizado ni una media aritmética de precios unitarios; no reconstruye compras, ventas, aportes, retiros o dividendos.
+
+Solo se usan observaciones comunes a todos los símbolos: instante exacto en intradía y fecha UTC en series diarias. No se rellenan huecos. Si falta un historial completo, no se presenta la suma parcial como portafolio completo. Posiciones manuales y otras monedas quedan excluidas con contador visible. Los fallos de refresco conservan el historial anterior del mismo periodo con estado pendiente. Las solicitudes simultáneas del activo y portafolio se comparten por símbolo/rango y reutilizan la caché del servidor; al exterior siguen saliendo únicamente símbolos e intervalos.
+
 Ver IMPLEMENTATION.md: pruebas de precisión, rollback, idempotencia, caché, fallos, solicitudes permitidas, carreras entre intervalos, refresco y conservación del gráfico sin conexión; verificación de navegador y 36 historiales reales. Las respuestas de prueba son fixtures sintéticos y no se presentan como evidencia de mercado real.

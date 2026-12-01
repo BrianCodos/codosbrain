@@ -68,6 +68,7 @@ export function pappyStore(db: DatabaseSync, owner: string) {
     }
   }
   return {
+    agentRecords(): PappyRecord[] { return db.prepare('SELECT * FROM pappy_records WHERE owner=? AND archived=0').all(owner).map(row); },
     list(collection: string): PappyRecord[] {
       validPath(collection,true);
       return db.prepare('SELECT * FROM pappy_records WHERE owner=? AND archived=0 AND path LIKE ?').all(owner,collection+'/%').map(row).filter(r => r.path.startsWith(collection+'/') && r.path.split('/').length === collection.split('/').length + 1);

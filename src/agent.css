@@ -1,0 +1,15 @@
+.agent-settings { display:grid; gap:var(--space-4); }
+.agent-settings h2 { display:flex; align-items:center; gap:var(--space-2); }
+.agent-action { margin-block:var(--space-3); background:var(--color-surface); }
+.agent-action-heading,.agent-action-buttons,.agent-setup { display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; }
+.agent-action-heading { justify-content:space-between; }
+.agent-action dl { display:grid; gap:var(--space-2); margin-block:var(--space-3); }
+.agent-action dl > div { display:grid; grid-template-columns:minmax(70px,1fr) minmax(0,2fr); gap:var(--space-2); }
+.agent-action dt { margin:0; color:var(--color-muted); font-size:var(--text-small); }
+.agent-action dd { margin:0; overflow-wrap:anywhere; }
+.agent-sources { margin-block:var(--space-2); font-size:var(--text-small); }
+.agent-sources small { display:block; color:var(--color-muted); overflow-wrap:anywhere; }
+.agent-setup { padding:var(--space-3); border:1px solid var(--color-divider); border-radius:var(--radius); margin-bottom:var(--space-3); }
+.agent-conversation { max-width:1000px; margin-inline:auto; }
+.agent-conversation .chat { min-height:calc(100dvh - var(--layout-header) * 3); }
+.agent-conversation .conversation { max-height:60dvh; }

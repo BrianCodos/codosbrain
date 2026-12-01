@@ -1,4 +1,7 @@
 import { chatMemoryStore } from './chat-memory.ts';
+import { accessStore } from './access.ts';
+import { agentStore } from './agent-store.ts';
+import type { AgentAction, AgentSource } from './agent-store.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { pappyStore } from './pappy.ts';
 import { connectorsStore } from './connectors-store.ts';
@@ -8,13 +11,14 @@ import { localCommand } from './commands.ts';
 import { financeStore } from './finance.ts';
 import { remindersStore } from './reminders.ts';
 import { calendarAuthStore } from './google-calendar.ts';
+import type { DeploymentSecrets } from './deployment-env.ts';
 import type { MarketSeries } from '../src/investment-model.ts';
 
 export interface ExpenseInput { concept: string; amountCop: string; category: string; date: string; idempotencyKey: string }
 export interface Expense extends ExpenseInput { id: string; createdAt: string }
 export interface MemoryInput { text: string; source: string; idempotencyKey: string }
 export interface Memory extends MemoryInput { id: string; createdAt: string; updatedAt: string; version: number }
-export interface ChatEntry { id: string; text: string; reply: string; navigate?: string; createdAt: string; idempotencyKey: string }
+export interface ChatEntry { id: string; text: string; reply: string; navigate?: string; createdAt: string; idempotencyKey: string; agent?:{turnId:string;status:'complete'|'failed';sources:AgentSource[];actions:AgentAction[];trace:{tool:string;ok:boolean}[]} }
 export class InputError extends Error {}
 export function textField(value: unknown, label: string, max = 200): string {
   if (typeof value !== 'string' || !value.trim() || value.length > max) throw new InputError(`${label}: texto obligatorio (máximo ${max}).`);
@@ -25,7 +29,7 @@ function expenseInput(input: ExpenseInput): ExpenseInput {
   if (typeof input.date !== 'string' || !/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/.test(input.date) || !Number.isFinite(Date.parse(input.date)) || new Date(input.date).toISOString().slice(0,10) !== input.date) throw new InputError('Fecha inválida.');
   return { concept: textField(input.concept, 'Concepto'), amountCop: input.amountCop, category: textField(input.category, 'Categoría', 80), date: input.date, idempotencyKey: textField(input.idempotencyKey, 'Clave', 128) };
 }
-export function openStore(filename: string) {
+export function openStore(filename: string, secrets:DeploymentSecrets={}) {
   const db = new DatabaseSync(filename);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS expenses (owner TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(owner,key));
@@ -34,16 +38,20 @@ export function openStore(filename: string) {
     CREATE TABLE IF NOT EXISTS market_cache (key TEXT PRIMARY KEY, payload TEXT NOT NULL);`);
   const owner = 'local';
   const chatMemory = chatMemoryStore(db, owner);
+  const agent = agentStore(db,owner);
+  const connectors=connectorsStore(db,owner,filename,secrets);
   const base = {
+    agent,
+    access: accessStore(db),
     chatMemory,
     pappy: pappyStore(db, owner),
-    connectors: connectorsStore(db, owner, filename),
+    connectors,
     marketCache: {
       read(key: string): MarketSeries | undefined { const row = db.prepare('SELECT payload FROM market_cache WHERE key=?').get(key); return row ? JSON.parse(row.payload as string) : undefined; },
       write(key: string, value: MarketSeries) { db.prepare('INSERT INTO market_cache VALUES(?,?) ON CONFLICT(key) DO UPDATE SET payload=excluded.payload').run(key, JSON.stringify(value)); },
     },
     reminders: remindersStore(db, owner),
-    calendarAuth: calendarAuthStore(db, owner),
+    calendarAuth: secrets.google ? connectors.calendarAuth : calendarAuthStore(db, owner),
     finance: financeStore(db, owner),
     listExpenses(): Expense[] { return db.prepare('SELECT payload FROM expenses WHERE owner=? ORDER BY rowid DESC').all(owner).map(r => JSON.parse(r.payload as string)); },
     addExpense(input: ExpenseInput): Expense {
@@ -92,7 +100,14 @@ export function openStore(filename: string) {
         db.exec('RELEASE local_write'); return saved;
       } catch (error) { db.exec('ROLLBACK TO local_write; RELEASE local_write'); throw error; }
     },
-    listChat(): ChatEntry[] { return db.prepare('SELECT payload FROM chat WHERE owner=? ORDER BY rowid').all(owner).map(r => JSON.parse(r.payload as string)); },
+    listChat(): ChatEntry[] { return db.prepare('SELECT payload FROM chat WHERE owner=? ORDER BY rowid').all(owner).map(r => {const row=JSON.parse(r.payload as string) as ChatEntry;return row.agent?{...row,agent:{...row.agent,actions:agent.actions(row.agent.turnId)}}:row;}); },
+    saveAgentReply(entry: ChatEntry): ChatEntry {
+      const existing=db.prepare('SELECT payload FROM chat WHERE owner=? AND key=?').get(owner,entry.idempotencyKey);
+      if(existing){const saved=JSON.parse(existing.payload as string);if(saved.text!==entry.text)throw new InputError('Clave utilizada con otro contenido.');return saved;}
+      db.exec('SAVEPOINT agent_chat');
+      try{db.prepare('INSERT INTO chat VALUES(?,?,?)').run(owner,entry.idempotencyKey,JSON.stringify(entry));chatMemory.compact([entry]);db.exec('RELEASE agent_chat');return entry;}
+      catch(error){db.exec('ROLLBACK TO agent_chat; RELEASE agent_chat');throw error;}
+    },
     sendCommand(input: { text: string; idempotencyKey: string }): ChatEntry {
       const text = textField(input?.text, 'Mensaje', 4000), key = textField(input?.idempotencyKey, 'Clave', 128);
       db.exec('SAVEPOINT local_write');

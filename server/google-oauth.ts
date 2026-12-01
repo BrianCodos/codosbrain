@@ -14,12 +14,12 @@ export class GoogleOAuth {
   status(): { configured: boolean; connected: boolean } { const auth = this.auth.load(); return { configured: !!auth?.clientId, connected: !!auth?.refreshToken }; }
   configure(input: { clientId: string; clientSecret: string }) {
     const clientId = textField(input?.clientId, 'ID de cliente', 250), clientSecret = textField(input?.clientSecret, 'Secreto de cliente', 250);
-    if (!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId)) throw new InputError('ID de cliente Google inválido. Usa un cliente de escritorio.');
+    if (!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId)) throw new InputError('ID de cliente Google inválido. Usa un cliente OAuth válido.');
     if (this.status().connected) throw new InputError('Desconecta Google antes de cambiar de cliente.');
     this.generation++; this.pending = undefined; this.auth.save({ clientId, clientSecret });
   }
   begin() {
-    const auth = this.auth.load(); if (!auth) throw new InputError('Primero configura tu cliente OAuth de escritorio.');
+    const auth = this.auth.load(); if (!auth) throw new InputError('Primero configura tu cliente OAuth de Google.');
     const state = randomBytes(32).toString('base64url'), verifier = randomBytes(32).toString('base64url'), browserKey = randomBytes(32).toString('base64url');
     this.pending = { state, verifier, browserKey, expires: Date.now() + 10 * 60_000 };
     const params = new URLSearchParams({ client_id: auth.clientId, redirect_uri: this.origin + this.options.callback, response_type: 'code', scope: this.options.scope, state, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', access_type: 'offline', prompt: 'consent select_account' });

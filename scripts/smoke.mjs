@@ -33,7 +33,7 @@ try {
   const asset = html.match(/src="([^"]+\.js)"/)[1];
   assert.equal((await fetch(origin + asset)).status, 200);
   const state = () => fetch(origin + '/api/state').then(r => r.json());
-  assert.deepEqual(await state(), { expenses: [], memories: [], chat: [], totalCop: '0' });
+  assert.deepEqual(await state(), { expenses: [], memories: [], chat: [], chatMemoryCount: 0, totalCop: '0' });
   const { token } = await (await fetch(origin + '/api/session')).json();
   const headers = { Origin: origin, 'Content-Type': 'application/json', 'X-CodosBrain-Token': token };
   const write = async (path, body, method = 'POST') => {

@@ -13,6 +13,6 @@ export function PappyForm({onSubmit,children,...props}: FormHTMLAttributes<HTMLF
   const [busy,setBusy]=useState(false); const lock=useRef(false);
   const ref=useRef<HTMLFormElement>(null),id=useId();
   useEffect(()=>{ref.current?.querySelectorAll('label').forEach((label,index)=>{if(label.control)return;const sibling=label.nextElementSibling;const control=sibling?.matches('input,select,textarea')?sibling:sibling?.querySelector('input,select,textarea');if(control){control.id||=(id+'-'+index);label.htmlFor=control.id;}});});
-  return <form {...props} ref={ref} onSubmit={async e=>{e.preventDefault();if(lock.current)return;lock.current=true;setBusy(true);try{await onSubmit?.(e);}catch(error){reportError(error);}finally{lock.current=false;setBusy(false);}}}><fieldset className="pappy-form-fields" disabled={busy}>{children}</fieldset></form>;
+  return <form {...props} aria-busy={busy} ref={ref} onSubmit={async e=>{e.preventDefault();if(lock.current)return;lock.current=true;setBusy(true);try{await onSubmit?.(e);}catch(error){reportError(error);}finally{lock.current=false;setBusy(false);}}}><fieldset className="pappy-form-fields" disabled={busy}>{children}</fieldset></form>;
 }
 

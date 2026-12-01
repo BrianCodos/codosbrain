@@ -32,10 +32,11 @@ test('cambio de intervalo ignora respuestas antiguas y el temporizador actualiza
   }) as typeof fetch;
   try {
     const ui = render(<Investments positions={[{ id: 'v', createdAt: '', version: 1, symbol: 'VOO', quantity: '2', totalValueMinor: '2000', currency: 'USD', marketEnabled: true }]} onManual={() => {}} onEdit={() => {}} />);
-    fireEvent.click(ui.getByRole('button', { name: '5 meses' }));
+    const assetRanges=ui.getByRole('group',{name:'Periodo del gráfico'});
+    fireEvent.click(assetRanges.querySelector('[aria-label="5 meses"]')!);
     await waitFor(() => assert.ok(ui.container.textContent?.includes('Cotización:')));
     await act(async () => { release(new Response(JSON.stringify(series('999', '1mo')))); await old; });
-    assert.equal(ui.getByRole('button', { name: '5 meses' }).getAttribute('aria-pressed'), 'true');
+    assert.equal(assetRanges.querySelector('[aria-label="5 meses"]')!.getAttribute('aria-pressed'), 'true');
     assert.ok(!ui.container.textContent?.includes('999'));
     assert.equal(interval, 300_000);
     await act(async () => { refresh?.(); });
@@ -48,3 +49,33 @@ test('cambio de intervalo ignora respuestas antiguas y el temporizador actualiza
     assert.equal(writes, 0);
   } finally { cleanup(); globalThis.fetch = originalFetch; await window.happyDOM.close(); }
 });
+
+ test('total del portafolio cambia de tono y porcentaje con su rango, sin reutilizar el porcentaje anterior', async()=>{
+ const window=new Window({url:'http://127.0.0.1:3030/'});
+ for(const name of ['window','document','HTMLElement','Event','MouseEvent','MutationObserver','navigator','requestAnimationFrame','ResizeObserver'])Object.defineProperty(globalThis,name,{value:(window as any)[name]??window,configurable:true,writable:true});
+ (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ const {render,fireEvent,cleanup,waitFor,act}=await import('@testing-library/react');
+ const originalFetch=globalThis.fetch;
+ let release:(r:Response)=>void=()=>{};
+ const pending=new Promise<Response>(resolve=>release=resolve);
+ const data=(range:string,prices:number[])=>({symbol:'VOO',range,currency:'USD',price:'12',points:prices.map((price,i)=>({time:1795600000000+i*86400000,price})),marketAt:'2026-11-30T21:00:00Z',fetchedAt:'2026-11-30T21:00:00Z',exchange:'PCX',session:'Cierre',source:'Fixture',stale:false});
+ globalThis.fetch=(async input=>String(input).endsWith('/quotes')?new Response(JSON.stringify({quotes:[]})):String(input).includes('range=1y')?pending:new Response(JSON.stringify(data('1mo',[10,12])))) as typeof fetch;
+ try{
+ const ui=render(<Investments positions={[{id:'v',createdAt:'',version:1,symbol:'VOO',quantity:'2',totalValueMinor:'2400',currency:'USD',marketEnabled:true}]} onManual={()=>{}} onEdit={()=>{}}/>);
+ const metric=()=>ui.getByLabelText('Valor del portafolio');
+ await waitFor(()=>assert.equal(metric().getAttribute('data-tone'),'positive'));
+ assert.match(metric().textContent!,/\+20%/);
+ assert.equal(ui.container.querySelector('.investment-summary-line'),null);
+ fireEvent.click(ui.getByRole('group',{name:'Periodo del portafolio'}).querySelector('[aria-label="1 año"]')!);
+ await waitFor(()=>assert.equal(metric().getAttribute('data-tone'),'neutral'));
+ assert.doesNotMatch(metric().textContent!,/20%/);
+ const region=ui.getByRole('region',{name:'Evolución del portafolio'});
+ assert.equal((region.querySelector('.ui-chart-frame') as HTMLElement).style.height,'220px');
+ assert.ok(region.querySelector('[data-variant="chart"]'));
+ assert.ok(region.querySelector('.investment-chart-caption'));
+ assert.doesNotMatch(region.textContent!,/Sin suficientes/);
+ await act(async()=>{release(new Response(JSON.stringify(data('1y',[20,12]))));await pending;});
+ await waitFor(()=>assert.equal(metric().getAttribute('data-tone'),'negative'));
+ assert.match(metric().textContent!,/-40%/);
+ }finally{cleanup();globalThis.fetch=originalFetch;await window.happyDOM.close();}
+ });

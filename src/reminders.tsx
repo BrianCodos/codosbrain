@@ -1,3 +1,4 @@
+import {LoadingState} from './loading.tsx';
 import { ReminderCard } from './reminder-card.tsx';
 import { Button } from './ui.tsx';
 import { Table } from './data-table.tsx';
@@ -100,13 +101,13 @@ export function Reminders({ page, api = request, initialMonth, onBusy, initialVi
     {error && <p role="alert" className="error">{error}</p>}
     {notice && <p role="status" className="notice">{notice}</p>}
     {googleError && <p role="alert" className="error">{googleError} Se muestran únicamente los eventos propios.</p>}
-    {loading && <p role="status">Cargando recordatorios…</p>}
+
     {!loading && !snapshot && <Button className="secondary" disabled={busy} onClick={() => void work(async () => { await refresh(); })}>Reintentar carga</Button>}
     {page === 'Configuración' ? <section className="panel google-setup"><PageToolbar label="Configuración de calendario" context="Google Calendar" />
       <h3>Tu Google Calendar, aquí</h3><p>Consulta un calendario de tu cuenta junto a tus eventos propios. CodosBrain solicita permisos para leer calendarios y eventos.</p>
       {snapshot?.google.connected ? <><p className="notice">Conexión activa. Selecciona el calendario que quieres consultar en la agenda.</p><Button className="secondary" disabled={busy} onClick={() => void work(async () => { await api('/google/disconnect', {}); epoch.current++; setGoogleEvents([]); setCalendar('primary'); await refresh(); setNotice('Google desconectado de este equipo. Tus eventos propios siguen guardados.'); })}>Desconectar este equipo</Button>
         <p className="muted">Esto detiene las consultas y descarta el acceso activo en CodosBrain. Para retirar también el permiso de tu cuenta, usa las conexiones de terceros en tu cuenta de Google.</p></> : <>
-        <ol className="google-steps"><li>En <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noreferrer">Google Cloud</a>, crea o selecciona un proyecto y habilita Google Calendar API.</li><li>Configura Google Auth Platform: nombre CodosBrain, tu correo y audiencia. Si está en modo de prueba, añade tu correo como usuario de prueba.</li><li>Crea un cliente OAuth de tipo <strong>Aplicación de escritorio</strong>. Copia su ID y su secreto en este formulario.</li><li>Guarda la configuración y pulsa Conectar con Google. Elige tu cuenta y acepta los dos permisos de lectura.</li></ol>
+        <ol className="google-steps"><li>En <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noreferrer">Google Cloud</a>, crea o selecciona un proyecto y habilita Google Calendar API.</li><li>Configura Google Auth Platform: nombre CodosBrain, tu correo y audiencia. Si está en modo de prueba, añade tu correo como usuario de prueba.</li><li>En producción, crea un cliente OAuth de tipo <strong>Aplicación web</strong> y registra el origen de esta app con /api/google/callback como URI de redirección. Configura el ID y secreto en Render o aquí. En local puedes usar un cliente de escritorio.</li><li>Guarda la configuración y pulsa Conectar con Google. Elige tu cuenta y acepta los dos permisos de lectura.</li></ol>
         <p className="muted">La conexión de Google en Codex es independiente. No necesitas una clave de OpenAI.</p>
         {!snapshot?.google.configured && <form onSubmit={event => { event.preventDefault(); void work(async () => { await api('/google/configure', { clientId, clientSecret }); setClientSecret(''); await refresh(); setNotice('Configuración guardada. Ya puedes conectar tu cuenta.'); }); }}>
           <label>ID de cliente OAuth<input required value={clientId} autoComplete="off" disabled={busy} onChange={e => setClientId(e.target.value)} placeholder="…apps.googleusercontent.com" /></label>
@@ -127,10 +128,11 @@ export function Reminders({ page, api = request, initialMonth, onBusy, initialVi
         </div>} context={<MonthNavigation month={month} onChange={changeMonth} onToday={setDay} disabled={busy}><Button onClick={() => newEvent()} disabled={busy || !snapshot || !!draft}>{page === 'Pago de facturas' ? 'Nuevo pago' : 'Crear evento'}</Button></MonthNavigation>}>{toolbarActions}<ViewSwitcher label="Vista de contenido" value={view} onChange={next => { setView(next); setDay(''); }} options={[{ value: 'table', label: 'Tabla' }, { value: 'calendar', label: 'Calendario' }]} /><ToolbarAction label="Actualizar agenda" icon={<RefreshCw />} disabled={busy || googleLoading} onClick={() => void work(async () => { await refresh(); setRevision(value => value + 1); })} /></PageToolbar>
 
       </div>}
-      {googleLoading && <p role="status">Consultando Google Calendar…</p>}
+      <div className="calendar-sync-status" role="status">{googleLoading?'Consultando Google Calendar…':''}</div>
       {view !== 'calendar' && editor}
       <CalendarLayout stacked={view !== 'calendar'} aside={
         <section className="reminder-agenda" aria-label="Lista de eventos"><CalendarAgendaHeader title={page === 'Archivados' ? 'Eventos archivados' : 'Agenda del mes'} day={view === 'calendar' ? day : undefined} onClear={() => setDay('')} />
+          {loading&&<LoadingState label="Cargando agenda…"/>}
           {!loading && view === 'calendar' && (!shown.length ? <p className="muted">{day ? 'No hay eventos en este día.' : 'No hay eventos en este mes.'}</p> : shown.map(event => <ReminderCard key={event.id} event={event}>{eventActions(event)}</ReminderCard>))}
           {!loading && view !== 'calendar' && <Table emptyMessage={page === 'Archivados' ? 'No hay eventos archivados.' : 'No hay eventos en este mes.'} label={page === 'Pago de facturas' ? 'Pagos de facturas' : 'Eventos'} data={shown} rowKey={event => event.id} columns={[
             { key: 'title', header: page === 'Pago de facturas' ? 'Pago' : 'Evento', filter: 'text', value: event => event.title, render: event => <strong>{event.title}</strong> },

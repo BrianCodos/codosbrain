@@ -8,28 +8,41 @@ import { MarketData } from './market.ts';
 import { Gmail } from './gmail.ts';
 import { MailProcessor } from './mail-processor.ts';
 import { TelegramSettings } from './telegram-settings.ts';
+import { verifyPassword } from './access.ts';
+import { passwordHashPattern, type AccessConfig } from './runtime.ts';
+import { CentralAgent } from './agent.ts';
+import type { AgentModel } from './agent-model.ts';
 
 export function validateBinding(host: string | undefined): '127.0.0.1' {
   if (host !== undefined && host !== '127.0.0.1') throw new Error('Solo se permite 127.0.0.1. Despliegue remoto bloqueado.');
   return '127.0.0.1';
 }
-export function createApp(store: ReturnType<typeof openStore>, { origin, market = new MarketData(store.marketCache) }: { origin: string; market?: MarketData }) {
+export function createApp(store: ReturnType<typeof openStore>, { origin, market = new MarketData(store.marketCache), access, agentModel }: { origin: string; market?: MarketData; access?: AccessConfig; agentModel?:AgentModel }) {
   const url = new URL(origin);
-  validateBinding(url.hostname);
-  if (url.protocol !== 'http:' || url.origin !== origin) throw new Error('Origen local inválido.');
+  if (access && !passwordHashPattern.test(access.passwordHash)) throw new Error('Hash de acceso inválido.');
+  if (!access?.secure) validateBinding(url.hostname);
+  if (url.protocol !== (access?.secure ? 'https:' : 'http:') || url.origin !== origin) throw new Error('Origen inválido.');
   const token = randomBytes(32).toString('hex');
+  const cookieName = access?.secure ? '__Host-codos_session' : 'codos_session';
+  const cookieOptions = { httpOnly: true, secure: !!access?.secure, sameSite: 'lax' as const, path: '/' };
+  const sessionId = (cookie = '') => cookie.split(';').map(part => part.trim()).find(part => part.startsWith(cookieName + '='))?.slice(cookieName.length + 1) ?? '';
+  let loginInProgress = false;
   const google = new GoogleCalendar(store.calendarAuth, origin);
   const gmail = new Gmail(store.connectors.auth, origin);
   const processor = new MailProcessor(store, gmail);
   const telegram = new TelegramSettings(store.connectors.telegram);
   const app = express();
+  const agent = new CentralAgent(store,agentModel);
+  app.locals.centralAgent = agent;
   app.locals.mailProcessor = processor;
   app.disable('x-powered-by');
   app.use((req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://" + url.host + "; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'" + (access?.secure ? '' : ' ws://' + url.host) + "; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    if (access?.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     // Only the OAuth redirect may arrive via a cross-site top-level GET. Its
     // one-use state, PKCE and HttpOnly browser binding are checked below.
     const oauthCallback = req.method === 'GET' && ['/api/google/callback', '/api/gmail/callback'].includes(req.path);
@@ -37,20 +50,53 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
     if (req.headers.host !== url.host || (!(oauthCallback || publicNavigation) && ((req.headers.origin !== undefined && req.headers.origin !== origin) || req.headers['sec-fetch-site'] === 'cross-site'))) {
       res.status(403).json({ error: 'Solicitud externa bloqueada.' }); return;
     }
-    if (!['GET', 'HEAD'].includes(req.method) && (req.headers.origin !== origin || req.headers['x-codosbrain-token'] !== token)) {
+    const session = access ? store.access.read(sessionId(req.headers.cookie), access.passwordHash) : undefined;
+    res.locals.session = session;
+    const login = !!access && req.path === '/api/access/login' && req.method === 'POST';
+    if (!['GET', 'HEAD'].includes(req.method) && (req.headers.origin !== origin || (!login && req.headers['x-codosbrain-token'] !== (access ? session?.csrf ?? '' : token)))) {
       res.status(403).json({ error: 'Origen o token local inválido. Recarga la página.' }); return;
     }
     next();
   });
+  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  app.use('/api', (req, res, next) => {
+    if (access && !res.locals.session && !['/session', '/access/login'].includes(req.path)) { res.status(401).json({ error: 'Inicia sesión para continuar.' }); return; }
+    next();
+  });
+  app.post('/api/access/login', express.json({ limit: '4kb' }), async (req, res) => {
+    if (!access) { res.status(404).json({ error: 'Acceso local.' }); return; }
+    if (loginInProgress || !store.access.reserveLogin()) { res.setHeader('Retry-After', '900'); res.status(429).json({ error: 'Demasiados intentos. Vuelve a intentarlo en 15 minutos.' }); return; }
+    loginInProgress = true;
+    try {
+      if (!await verifyPassword(req.body?.password, access.passwordHash)) { res.status(401).json({ error: 'No se pudo iniciar sesión. Revisa tu contraseña.' }); return; }
+      store.access.revoke(sessionId(req.headers.cookie));
+      const session = store.access.create(access.passwordHash);
+      res.cookie(cookieName, session.id, { ...cookieOptions, maxAge: session.expires - Date.now() });
+      res.json({ authenticated: true, authenticationRequired: true, token: session.csrf });
+    } finally { loginInProgress = false; }
+  });
+  app.post('/api/access/logout', (_req, res) => {
+    store.access.revoke(sessionId(_req.headers.cookie));
+    res.clearCookie(cookieName, cookieOptions);
+    res.json({ saved: true });
+  });
   app.use('/api/pappy/write', express.json({ limit: '12mb' }));
   app.use('/api/subscriptions/analyze', express.json({ limit:'256kb' }));
   app.use(express.json({ limit: '32kb' }));
+  app.get('/api/agent', (_req,res)=>res.json(agent.status()));
+  app.post('/api/agent/config', (req,res)=>res.json(agent.configure(req.body?.enabled,req.body?.version)));
+  app.post('/api/agent/actions/:id', (req,res)=>{
+    if(!req.body||Object.keys(req.body).some(key=>key!=='confirm'))throw new InputError('La confirmación no admite modificar los datos de la propuesta.');
+    res.json(agent.decide(req.params.id as string,req.body.confirm));
+  });
   app.get('/api/pappy/records', (req, res) => res.json(store.pappy.list(String(req.query.path ?? ''))));
   app.get('/api/pappy/record', (req, res) => res.json(store.pappy.get(String(req.query.path ?? '')) ?? null));
   app.get('/api/pappy/archived', (req, res) => res.json(store.pappy.archived(String(req.query.childId ?? ''))));
   app.post('/api/pappy/write', (req, res) => res.json(store.pappy.write(req.body)));
-  app.get('/api/session', (_req, res) => res.json({ token, mode: 'local-sin-ia' }));
+  app.get('/api/session', (_req, res) => res.json(access
+    ? { authenticationRequired: true, authenticated: !!res.locals.session, ...(res.locals.session ? { token: res.locals.session.csrf } : {}) }
+    : { token, mode: 'local-sin-ia', authenticationRequired: false, authenticated: true }));
   app.post('/api/subscriptions/analyze',async(req,res)=>{
     if(typeof req.body?.text!=='string'||!req.body.text.trim()||req.body.text.length>40000)throw new InputError('Selecciona un archivo con hasta 40.000 caracteres.');
     const config=store.connectors.config();
@@ -83,7 +129,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.post('/api/gmail/configure', (req, res) => { processor.invalidate(); gmail.configure(req.body); res.json(processor.status()); });
   app.post('/api/gmail/connect', (_req, res) => {
     const flow = gmail.begin();
-    res.cookie('codos_gmail_oauth', flow.browserKey, { httpOnly: true, sameSite: 'lax', path: '/api/gmail/callback', maxAge: 600_000 });
+    res.cookie('codos_gmail_oauth', flow.browserKey, { httpOnly: true, secure: !!access?.secure, sameSite: 'lax', path: '/api/gmail/callback', maxAge: 600_000 });
     res.json({ url: flow.url });
   });
   app.get('/api/gmail/callback', async (req, res) => {
@@ -103,7 +149,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.post('/api/google/configure', (req, res) => { google.configure(req.body); res.json(google.status()); });
   app.post('/api/google/connect', (_req, res) => {
     const flow = google.begin();
-    res.cookie('codos_calendar_oauth', flow.browserKey, { httpOnly: true, sameSite: 'lax', path: '/api/google/callback', maxAge: 600_000 });
+    res.cookie('codos_calendar_oauth', flow.browserKey, { httpOnly: true, secure: !!access?.secure, sameSite: 'lax', path: '/api/google/callback', maxAge: 600_000 });
     res.json({ url: flow.url });
   });
   app.get('/api/google/callback', async (req, res) => {
@@ -143,8 +189,8 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.post('/api/finance/:operation', (req, res) => res.status(201).json(store.finance.write(req.params.operation as string, req.body)));
   app.post('/api/memories', (req, res) => res.status(201).json(store.addMemory(req.body)));
   app.patch('/api/memories/:id', (req, res) => res.json(store.editMemory(req.params.id as string, req.body)));
-  app.post('/api/chat', (req, res) => {
-    const saved = store.sendCommand(req.body);
+  app.post('/api/chat', async (req, res) => {
+    const saved = typeof req.body?.text==='string'&&req.body.text.trim().startsWith('/') ? store.sendCommand(req.body) : await agent.send(req.body,'web');
     if (['/activarcorreo', '/pausarcorreo'].includes(saved.text.toLowerCase())) { processor.invalidate(); if (store.connectors.config().enabled) void processor.run(); }
     res.status(201).json(saved);
   });

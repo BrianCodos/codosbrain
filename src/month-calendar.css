@@ -59,3 +59,30 @@
   .ui-calendar-dots i { width:5px; height:5px; border-radius:50%; }
   .ui-month-navigation h3 { font-size:var(--text-title); }
 }
+
+.ui-calendar-panel-actions { display:flex; gap:var(--space-1); align-items:center; flex-shrink:0; }
+.ui-calendar-panel-actions .ui-button { width:var(--space-8); min-width:var(--space-8); min-height:var(--space-8); padding:var(--space-1); }
+.ui-calendar-panel-actions .ui-button svg { width:var(--space-4); height:var(--space-4); }
+.ui-calendar-agenda-heading { position:sticky; top:0; z-index:2; background:var(--color-background); padding-bottom:var(--space-2); margin-bottom:var(--space-2); }
+.ui-calendar-agenda-heading h3 { font-size:var(--text-body); }
+.ui-calendar-layout { position:relative; }
+.ui-calendar-layout[data-agenda-mode=hidden],.ui-calendar-layout[data-agenda-mode=floating] { grid-template-columns:minmax(0,1fr); }
+.ui-calendar-aside[hidden] { display:none; }
+.ui-calendar-restore { position:absolute; right:var(--space-3); top:var(--space-1); z-index:3; }
+.ui-calendar-layout[data-agenda-mode=hidden] .ui-month-calendar { padding-top:calc(var(--space-6) * 2); }
+.ui-calendar-layout[data-agenda-mode=floating] > .ui-calendar-aside { position:fixed; inset:auto var(--space-4) var(--space-4) auto; width:min(var(--layout-inspector),calc(100vw - var(--space-8))); height: min(70dvh,42rem); max-height:calc(100dvh - var(--layout-header) - var(--space-8)); z-index:40; overflow:auto; overscroll-behavior:contain; padding:var(--space-3); border:1px solid var(--color-border); border-radius:var(--radius); background:var(--color-surface); box-shadow:var(--shadow-popover); }
+.ui-calendar-layout[data-agenda-mode=floating] .ui-calendar-agenda-heading { background:var(--color-surface); }
+@media(min-width:1101px) {
+ .page:has(> .reminders .ui-calendar-layout:not([data-stacked])) { height:100%; min-height:0; display:flex; flex-direction:column; }
+ .page > .reminders:has(.ui-calendar-layout:not([data-stacked])) { display:flex; flex-direction:column; flex:1; min-height:0; }
+ .reminders:has(.ui-calendar-layout:not([data-stacked])) > * { flex-shrink:0; }
+ .reminders:has(.ui-calendar-layout:not([data-stacked])) .reminder-toolbar { margin-bottom:var(--space-2); }
+ .reminders:has(.ui-calendar-layout:not([data-stacked])) .ui-page-toolbar { margin-bottom:0; }
+ .reminders > .ui-calendar-layout:not([data-stacked]) { flex:1; min-height:0; align-items:stretch; }
+ .reminders > .ui-calendar-layout:not([data-stacked]) > .ui-calendar-main { position:static; min-height:0; overflow:auto; }
+ .reminders > .ui-calendar-layout[data-agenda-mode=docked]:not([data-stacked]) > .ui-calendar-aside { min-height:0; max-height:none; overflow:auto; }
+ .reminders > .ui-calendar-layout .ui-month-calendar { height:100%; display:flex; flex-direction:column; box-sizing:border-box; }
+ .reminders > .ui-calendar-layout .ui-calendar-days { flex:1; min-height:0; grid-auto-rows:minmax(0,1fr); }
+ .reminders > .ui-calendar-layout .ui-calendar-day { height:auto; min-height:0; overflow:hidden; }
+ .reminders:has(.ui-calendar-layout:not([data-stacked])) .reminder-footnote { margin:var(--space-2) 0 0; }
+}

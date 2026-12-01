@@ -1,3 +1,4 @@
+import {LoadingState} from './loading.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Bot, ShieldCheck, KeyRound } from 'lucide-react';
 import { Badge, Button, Disclosure, Surface } from './ui.tsx';
@@ -35,6 +36,7 @@ export function BotSettings({ api = request }: { api?:typeof request }) {
     setBusy(true);setError('');setNotice('');
     try{const value=await api<BotStatus>('/bot');setStatus(value);setFields(value);setToken('');}catch(e){setError(e instanceof Error?e.message:'No se pudo cargar.');}finally{setBusy(false);}
   }
+  if(!status&&!error)return <LoadingState variant="form" label="Cargando configuración del bot…"/>;
   return <div className="bot-settings">
     <div className="connection-summary"><div><h2><Bot aria-hidden="true" />Tu bot de Telegram</h2><p>Un canal personal para CodosBrain, con acceso limitado a tu chat privado.</p></div>
       <Badge tone={status?.verifiedAt?'success':'neutral'}>{!status?'Cargando…':status.verifiedAt?'Token verificado':status.hasToken?'Token guardado':'Sin configurar'}</Badge></div>

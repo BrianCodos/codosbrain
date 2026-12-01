@@ -1,5 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { AccessBoundary } from './access.tsx';
+import './access.css';
+import './agent.css';
 import { initializeTheme } from './theme.tsx';
 import './tokens.css';
 import './styles.css';
@@ -8,6 +11,7 @@ import './finance.css';
 import './monymi.css';
 import './ui.css';
 import './investments.css';
+import './cards.css';
 import './panels.css';
 import './data-table.css';
 import './page-toolbar.css';
@@ -19,8 +23,10 @@ import './finance-dashboard.css';
 import './bot-settings.css';
 import './pappy.css';
 initializeTheme();
-createRoot(document.getElementById('root')!).render(<App/>);
+createRoot(document.getElementById('root')!).render(<AccessBoundary><App/></AccessBoundary>);
 
 import './debt-workspace.css';
 import './workspace-refinements.css';
 import './home-dashboard.css';
+import './viewport-layout.css';
+import './loading.css';

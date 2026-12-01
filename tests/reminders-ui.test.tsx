@@ -91,7 +91,7 @@ test('UI: conserva formulario al fallar, confirma tras persistir y ofrece config
     assert.ok(ui.getByText('Mi evento'));
     ui.rerender(<Reminders page="Configuración" api={api as any} initialMonth="2026-11" />);
     assert.ok(ui.getByLabelText('ID de cliente OAuth'));
-    assert.ok(ui.getByText(/Aplicación de escritorio/));
+    assert.ok(ui.getByText(/Aplicación web/));
     assert.equal(ui.queryByRole('button', { name: 'Conectar con Google' }), null);
   } finally { cleanup(); await window.happyDOM.close(); }
 });

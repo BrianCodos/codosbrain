@@ -50,6 +50,7 @@ export function DebtWorkspace({debts,payments,onSave,onPay,onEdit,onBusy,readFil
    <form id="debt-form" aria-label="Registrar deuda" onSubmit={save}><fieldset disabled={busy}>
     {importing&&<section className="debt-import"><h3>Crear desde un archivo</h3><p>Selecciona un PDF con texto o TXT, hasta 10 MB. Revisa y completa los campos antes de guardar.</p>
      <label>Archivo de crédito<input type="file" accept=".pdf,.txt,application/pdf,text/plain" onChange={e=>{const file=e.target.files?.[0];if(file)void work(async()=>{const result=await readFile(file);setDraft(result.draft);setSource(result);});e.target.value='';}}/></label>
+     <div className="chat-operation-status" role="status">{busy?'Procesando archivo o guardando cambios…':''}</div>
      <a href="/templates/credito.txt" download>Descargar formato TXT</a>
      {source&&<details><summary>Texto de {source.sourceFile}</summary><pre>{source.text}</pre></details>}
     </section>}

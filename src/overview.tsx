@@ -1,3 +1,4 @@
+import {LoadingState} from './loading.tsx';
 import { useEffect, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Wallet, CalendarDays, Receipt, BookOpen, Inbox, MessageSquare, ChartNoAxesCombined, ArrowLeftRight } from 'lucide-react';
 import { PageToolbar } from './page-toolbar.tsx';
@@ -29,7 +30,7 @@ export function Overview({ state, finance, visible, onOpen, onChat }: {
    if(inbox.status==='fulfilled')setInformation(inbox.value.rows);else setInformation(null);
    setErrors(results.flatMap((r,i)=>r.status==='rejected'?[`No se pudo actualizar ${i===0?'la agenda':'la información de tus apps'}.`]:[]));
   });return()=>{current=false;};
- },[visible]);
+ },[visible,state]);
  const today=bogotaDay(),month=today.slice(0,7),next=new Date(month+'-01T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);
  const upcoming=[...(events??[]),...demoReminders(month),...demoReminders(next.toISOString().slice(0,7))].filter(e=>!e.archived&&(e.allDay?e.end>today:Date.parse(e.end)>=Date.now())).sort((a,b)=>a.start.localeCompare(b.start));
  const agenda=upcoming.filter(e=>e.kind!=='bill'), bills=upcoming.filter(e=>e.kind==='bill');
@@ -55,7 +56,7 @@ export function Overview({ state, finance, visible, onOpen, onChat }: {
   <div className="dashboard-columns">
    <div className="dashboard-column">
     <DashboardPanel title="Tu presupuesto" icon={Wallet} action="Ver presupuestos" onOpen={go('Mis finanzas','Presupuestos')}>
-     {!finance?<p className="dashboard-empty">Cargando presupuesto…</p>:!budget?<p className="dashboard-empty">Crea un presupuesto para organizar tus gastos del mes.</p>:<>
+     {!finance?<LoadingState variant="form" label="Cargando presupuesto…"/>:!budget?<p className="dashboard-empty">Crea un presupuesto para organizar tus gastos del mes.</p>:<>
       <div className="dashboard-budget-top"><label>Periodo<select aria-label="Presupuesto del resumen" value={budget.id} onChange={e=>setBudgetId(e.target.value)}>{budgets.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><Badge tone={spent>limit?'warning':'neutral'}>{ratio(spent,limit)}% ejecutado</Badge></div>
       <dl className="dashboard-budget-values"><div><dt>Disponible</dt><dd>{money(limit-spent)}</dd></div><div><dt>Ejecutado</dt><dd>{money(spent)}</dd></div><div><dt>Asignado</dt><dd>{money(limit)}</dd></div></dl>
       <Progress value={spent} total={limit} label="Ejecución del presupuesto"/>
@@ -63,7 +64,7 @@ export function Overview({ state, finance, visible, onOpen, onChat }: {
      </>}
     </DashboardPanel>
     <DashboardPanel title="Actividad reciente" icon={ArrowLeftRight} action="Ver movimientos" onOpen={go('Mis finanzas','Movimientos')}>
-     {!finance?<p className="dashboard-empty">Cargando movimientos…</p>:!movements.length?<p className="dashboard-empty">Los movimientos que registres aparecerán aquí.</p>:<ul className="dashboard-rows" aria-label="Últimos movimientos">{movements.map(m=><li key={m.id}><span className="dashboard-row-icon" data-tone={m.kind==='income'?'income':'expense'}>{m.kind==='income'?<ArrowDownLeft/>:<ArrowUpRight/>}</span><span className="dashboard-row-copy"><strong>{m.concept}</strong><small>{m.category||'Movimiento'}</small></span><time dateTime={m.date}>{shortDate(m.date)}</time><strong className="dashboard-amount">{m.kind==='income'?'+':'−'} {money(m.amountCop)}</strong></li>)}</ul>}
+     {!finance?<LoadingState label="Cargando movimientos…"/>:!movements.length?<p className="dashboard-empty">Los movimientos que registres aparecerán aquí.</p>:<ul className="dashboard-rows" aria-label="Últimos movimientos">{movements.map(m=><li key={m.id}><span className="dashboard-row-icon" data-tone={m.kind==='income'?'income':'expense'}>{m.kind==='income'?<ArrowDownLeft/>:<ArrowUpRight/>}</span><span className="dashboard-row-copy"><strong>{m.concept}</strong><small>{m.category||'Movimiento'}</small></span><time dateTime={m.date}>{shortDate(m.date)}</time><strong className="dashboard-amount">{m.kind==='income'?'+':'−'} {money(m.amountCop)}</strong></li>)}</ul>}
     </DashboardPanel>
     <DashboardPanel title="Tu memoria" icon={BookOpen} action="Ver memoria" onOpen={go('Configuración','Memoria')} className="dashboard-knowledge">
      <p className="dashboard-knowledge-summary"><strong>{state?memories:'—'}</strong><span>recuerdos a tu alcance<small>{state?state.chat.length:'—'} mensajes en tu historial</small></span></p>
@@ -72,10 +73,10 @@ export function Overview({ state, finance, visible, onOpen, onChat }: {
    </div>
    <div className="dashboard-column">
     <DashboardPanel title="Lo próximo" icon={CalendarDays} action="Ver agenda" onOpen={go('Calendario','Agenda')}>
-     {!events?<p className="dashboard-empty">{errors.length?'Agenda no disponible.':'Cargando agenda…'}</p>:!agenda.length?<p className="dashboard-empty">Tu agenda está libre. Añade tu próximo plan en Calendario.</p>:<ul className="dashboard-agenda" aria-label="Próximos eventos">{agenda.slice(0,3).map(e=><li key={e.id}><time className="ui-date-tile" dateTime={e.start}><strong>{Number(e.start.slice(8,10))}</strong><span>{new Date(e.start.slice(0,10)+'T12:00:00-05:00').toLocaleDateString('es-CO',{month:'short',timeZone:'America/Bogota'})}</span></time><div><strong>{e.title}</strong><small><i className="event-type-dot" style={{background:eventType(e.kind).color}}/>{eventType(e.kind).label} · {e.allDay?'Todo el día':new Date(e.start).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'})}</small></div></li>)}</ul>}
+     {!events?errors.length?<p className="dashboard-empty">Agenda no disponible.</p>:<LoadingState label="Cargando agenda…"/>:!agenda.length?<p className="dashboard-empty">Tu agenda está libre. Añade tu próximo plan en Calendario.</p>:<ul className="dashboard-agenda" aria-label="Próximos eventos">{agenda.slice(0,3).map(e=><li key={e.id}><time className="ui-date-tile" dateTime={e.start}><strong>{Number(e.start.slice(8,10))}</strong><span>{new Date(e.start.slice(0,10)+'T12:00:00-05:00').toLocaleDateString('es-CO',{month:'short',timeZone:'America/Bogota'})}</span></time><div><strong>{e.title}</strong><small><i className="event-type-dot" style={{background:eventType(e.kind).color}}/>{eventType(e.kind).label} · {e.allDay?'Todo el día':new Date(e.start).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'})}</small></div></li>)}</ul>}
     </DashboardPanel>
     <DashboardPanel title="Próximos pagos" icon={Receipt} action="Ver calendario de pagos" onOpen={go('Calendario','Calendario de pagos')}>
-     {events&&finance?<><PaymentList items={payments.slice(0,4)}/>{!payments.length&&<p className="dashboard-empty">No hay pagos pendientes.</p>}</>:<p className="dashboard-empty">Cargando pagos…</p>}
+     {events&&finance?<><PaymentList items={payments.slice(0,4)}/>{!payments.length&&<p className="dashboard-empty">No hay pagos pendientes.</p>}</>:errors.length?<p className="dashboard-empty">Pagos no disponibles.</p>:<LoadingState label="Cargando pagos…"/>}
     </DashboardPanel>
     <DashboardPanel title="Información de tus apps" icon={Inbox} action="Ver información" onOpen={go('Mi espacio','Información')} className="dashboard-knowledge">
      <Badge tone={review?'warning':'neutral'}>{information?`${review} por revisar`:'Sin actualizar'}</Badge><p className="dashboard-note">{information?`${information.filter(r=>r.status==='saved').length} correos con información incorporada.`:'Consulta el estado de tu información y conexiones.'}</p>

@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { createContext, useContext, useState, useId, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, Plus, PanelRightClose, PanelRightOpen, Pin, Maximize2 } from 'lucide-react';
 import { Button } from './ui.tsx';
 import { dateKey, getMonthGrid } from './calendar-grid.ts';
 import { bogotaDay, shiftMonth } from './reminder-dates.ts';
@@ -27,8 +27,14 @@ export function EventTypeLabel({ kind }: { kind: unknown }) {
 export function CalendarLegend() {
   return <div className="ui-calendar-legend" aria-label="Colores por tipo">{Object.keys(eventTypes).map(kind => <EventTypeLabel key={kind} kind={kind} />)}</div>;
 }
+type AgendaMode='docked'|'floating'|'hidden';
+const AgendaDock=createContext<{mode:AgendaMode;setMode:(mode:AgendaMode)=>void}|null>(null);
 export function CalendarAgendaHeader({ day, title = 'Agenda del mes', onClear }: { day?: string; title?: string; onClear: () => void }) {
-  return <div className="ui-calendar-agenda-heading"><h3>{day ? `Agenda · ${day}` : title}</h3>{day && <Button variant="ghost" size="sm" onClick={onClear}>Ver todos</Button>}</div>;
+  const dock=useContext(AgendaDock);
+  return <div className="ui-calendar-agenda-heading"><h3>{day ? `Agenda · ${day}` : title}</h3><div className="ui-calendar-panel-actions">{day && <Button variant="ghost" size="sm" onClick={onClear}>Ver todos</Button>}{dock&&<>
+    <Button variant="ghost" size="sm" iconOnly icon={dock.mode==='floating'?<Pin/>:<Maximize2/>} title={dock.mode==='floating'?'Acoplar agenda':'Desacoplar agenda'} aria-label={dock.mode==='floating'?'Acoplar agenda':'Desacoplar agenda'} onClick={()=>dock.setMode(dock.mode==='floating'?'docked':'floating')}/>
+    <Button variant="ghost" size="sm" iconOnly icon={<PanelRightClose/>} title="Ocultar agenda" aria-label="Ocultar agenda" onClick={()=>dock.setMode('hidden')}/>
+  </>}</div></div>;
 }
 
 export interface CalendarItem {
@@ -54,7 +60,14 @@ export function MonthNavigation({ month, onChange, disabled, children, onToday }
   </div>;
 }
 export function CalendarLayout({ children, aside, stacked = false }: { children: ReactNode; aside: ReactNode; stacked?: boolean }) {
-  return <div className="ui-calendar-layout" data-stacked={stacked || undefined}>{!stacked && <div className="ui-calendar-main">{children}</div>}<div className="ui-calendar-aside">{aside}</div></div>;
+  const [mode,setMode]=useState<AgendaMode>('docked');const id=useId();const restore=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{if(mode==='hidden'&&!stacked)restore.current?.focus();},[mode,stacked]);
+  const change=(next:AgendaMode)=>setMode(next);
+  return <AgendaDock.Provider value={stacked?null:{mode,setMode:change}}><div className="ui-calendar-layout" data-stacked={stacked || undefined} data-agenda-mode={stacked?'docked':mode}>
+    {!stacked&&<div className="ui-calendar-main">{children}</div>}
+    {!stacked&&mode==='hidden'&&<Button ref={restore} className="ui-calendar-restore" variant="secondary" icon={<PanelRightOpen/>} aria-controls={id} aria-expanded={false} onClick={()=>change('docked')}>Mostrar agenda</Button>}
+    <div id={id} className="ui-calendar-aside" hidden={!stacked&&mode==='hidden'} onKeyDown={e=>{if(e.key==='Escape'&&mode==='floating'){change('docked');}}}>{aside}</div>
+  </div></AgendaDock.Provider>;
 }
 export function MonthCalendar({ month, selectedDay, today = bogotaDay(), onSelectDay, onCreateDay, itemsForDay, disabled, footer }: {
   month: string; selectedDay?: string; today?: string; onSelectDay: (day: string) => void;

@@ -1,0 +1,39 @@
+.ui-visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.ui-skeleton { display:block; background:var(--color-raised); border-radius:var(--radius-sm); position:relative; overflow:hidden; min-width:0; }
+.ui-skeleton::after { content:''; position:absolute; inset:0; transform:translateX(-100%); background:linear-gradient(90deg,transparent,var(--color-surface),transparent); opacity:.65; animation:ui-skeleton-sweep var(--motion-loading) ease-in-out infinite; }
+.ui-skeleton[data-shape=line] { height:var(--space-3); width:100%; }
+.ui-skeleton[data-shape=title] { height:var(--space-5); width:38%; margin-bottom:var(--space-5); }
+.ui-skeleton[data-shape=avatar] { width:var(--space-8); height:var(--space-8); flex-shrink:0; border-radius:var(--radius-control); }
+.ui-skeleton[data-shape=chart] { height:100%; width:100%; border-radius:var(--radius-control); }
+.ui-loading-state { padding:var(--space-5); min-width:0; }
+.ui-loading-state[data-variant=page] { min-height:420px; }
+.ui-loading-state[data-variant=page] .ui-loading-shapes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-5); }
+.ui-loading-state[data-variant=page] .ui-skeleton[data-shape=title] { grid-column:1/-1; }
+.ui-skeleton-row { display:flex; align-items:center; gap:var(--space-3); padding-block:var(--space-3); }
+.ui-skeleton-row>div { flex:1; display:grid; gap:var(--space-2); }
+.ui-skeleton-row .ui-skeleton:last-child { width:64%; }
+.ui-chart-frame { width:100%; min-width:0; position:relative; }
+.ui-chart-frame>.ui-loading-state,.ui-chart-frame .ui-loading-shapes,.ui-chart-frame>.ui-load-reveal { height:100%; }
+.ui-chart-frame>.ui-loading-state { padding:var(--space-4) var(--space-3) var(--space-5) var(--space-8); }
+.ui-chart-frame .ui-empty { min-height:0; height:100%; margin:0; }
+.ui-load-reveal { animation:ui-load-reveal var(--motion-enter) var(--motion-ease); }
+.ui-chart-frame[data-refreshing]>.ui-load-reveal { opacity:.65; transition:opacity var(--motion-enter) var(--motion-ease); }
+.ui-refresh-status { position:absolute; top:var(--space-2); right:var(--space-3); padding:var(--space-1) var(--space-2); font-size:var(--text-caption); background:var(--color-surface); border-radius:var(--radius-sm); color:var(--color-muted); }
+.ui-inline-loading { display:inline-block; width:110px; vertical-align:middle; }
+.ui-button[aria-busy=true] { cursor:progress; }
+.ui-button[aria-busy=true]::after { content:''; position:absolute; left:var(--space-2); right:var(--space-2); bottom:2px; height:2px; background:currentColor; transform-origin:left; animation:ui-busy-pulse var(--motion-loading) ease-in-out infinite; }
+.ui-button { position:relative; transition:background-color var(--motion-enter),color var(--motion-enter),border-color var(--motion-enter),opacity var(--motion-enter); }
+.chat-operation-status { min-height:var(--space-5); font-size:var(--text-small); color:var(--color-muted); }
+@keyframes ui-skeleton-sweep { to { transform:translateX(100%); } }
+@keyframes ui-load-reveal { from { opacity:.65; } to { opacity:1; } }
+@keyframes ui-busy-pulse { 0%,100% { opacity:.3; transform:scaleX(.25); } 50% { opacity:.9; transform:scaleX(1); } }
+@media(max-width:700px) { .ui-loading-state[data-variant=page] .ui-loading-shapes { grid-template-columns:1fr; } }
+@media(prefers-reduced-motion:reduce) {
+ .app-shell *, .app-shell *::before, .app-shell *::after, .access-page * { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+ .ui-skeleton::after { display:none; }
+}
+.calendar-sync-status { min-height:1.4em; font-size:var(--text-caption); color:var(--color-muted); }
+.access-page>.ui-loading-state { width:min(680px,100%); }
+.app-shell>main[aria-busy=true]>.section-context-bar { position:relative; }
+.app-shell>main[aria-busy=true]>.section-context-bar::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; background:var(--color-primary); transform-origin:left; animation:ui-busy-pulse var(--motion-loading) ease-in-out infinite; }
+form[aria-busy=true] { cursor:progress; }

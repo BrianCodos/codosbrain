@@ -89,16 +89,16 @@ export function financeStore(db: DatabaseSync, owner: string) {
     } else save('incomes', record);
     return record;
   }
-  function write(kind: string, input: FinanceInput): FinanceRecord {
+  function write(kind: string, input: FinanceInput, origin?:string): FinanceRecord {
     if (!input || typeof input !== 'object') throw new InputError('Datos obligatorios.');
     const key = textField(input.idempotencyKey, 'Clave', 128);
-    const original = JSON.stringify({ kind, input });
-    db.exec('BEGIN IMMEDIATE');
+    const original = JSON.stringify({ kind, input, ...(origin?{origin}:{}) });
+    db.exec('SAVEPOINT finance_write');
     try {
       const prior = db.prepare('SELECT original,result FROM finance_operations WHERE owner=? AND key=?').get(owner, key);
       if (prior) {
         if (prior.original !== original) throw new InputError('Clave ya utilizada con otro contenido.');
-        db.exec('COMMIT');
+        db.exec('RELEASE finance_write');
         return JSON.parse(prior.result as string);
       }
       const base: FinanceRecord = { id: randomUUID(), createdAt: new Date().toISOString(), version: 1 };
@@ -129,7 +129,7 @@ export function financeStore(db: DatabaseSync, owner: string) {
         result = save('subscriptions', { ...current, name: textField(input.name, 'Servicio', 100), amountMinor,
           currency: choice(input.currency, ['COP', 'USD']), cycle: choice(input.cycle, ['weekly', 'monthly', 'quarterly', 'yearly']),
           renewal: date(input.renewal), notes: input.notes.trim(), archived: false, cardId:input.cardId ?? current.cardId ?? '',
-          source:sourceFile?'Archivo: '+sourceFile:'Registro manual', ...(sourceFile?{sourceFile,sourceHash}:{}), updatedAt: base.createdAt, version: input.id ? current.version + 1 : 1 });
+          source:origin??(sourceFile?'Archivo: '+sourceFile:'Registro manual'), ...(sourceFile?{sourceFile,sourceHash}:{}), updatedAt: base.createdAt, version: input.id ? current.version + 1 : 1 });
       } else if (kind === 'subscription-archive') {
         const current = list('subscriptions').find(row => row.id === input.id);
         if (!current) throw new InputError('Suscripción no disponible.');
@@ -187,7 +187,7 @@ export function financeStore(db: DatabaseSync, owner: string) {
           type: choice(input.type, ['cash', 'debit', 'credit', 'bank_account', 'cdt', 'other']), initialCop, initialMinor: initialMinor.toString(),
           budgetCop: integer(input.budgetCop || '0', true), interestRate, version: kind === 'edit-account' ? current.version + 1 : 1 });
       } else if (kind === 'movements') {
-        result = movement(input, base.id);
+        result = movement(input, base.id, origin);
       } else if (kind === 'edit-movement') {
         const current = movements().find(row => row.id === input.id && row.kind === 'expense');
         if (!current) throw new InputError('Gasto no disponible.');
@@ -376,9 +376,9 @@ export function financeStore(db: DatabaseSync, owner: string) {
           version: current.version + 1, valuedAt: new Date().toISOString() });
       } else throw new InputError('Operación financiera desconocida.');
       db.prepare('INSERT INTO finance_operations VALUES(?,?,?,?)').run(owner, key, original, JSON.stringify(result));
-      db.exec('COMMIT');
+      db.exec('RELEASE finance_write');
       return result;
-    } catch (error) { db.exec('ROLLBACK'); throw error; }
+    } catch (error) { db.exec('ROLLBACK TO finance_write; RELEASE finance_write'); throw error; }
   }
   function state() {
     function investmentValue(row: FinanceRecord) {

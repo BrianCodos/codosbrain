@@ -7,6 +7,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "auth:password": "node --experimental-strip-types scripts/access-password.mjs",
     "dev": "node --experimental-strip-types server/index.ts --dev",
     "test": "tsc --noEmit false --rewriteRelativeImportExtensions --outDir .test-data/compiled && node --test .test-data/compiled/tests/*.test.js",
     "typecheck": "tsc --noEmit",

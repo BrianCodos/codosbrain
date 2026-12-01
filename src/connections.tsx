@@ -1,3 +1,4 @@
+import {LoadingState} from './loading.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { request } from './api.ts';
 import { Badge, Button, Disclosure, Surface } from './ui.tsx';
@@ -18,6 +19,7 @@ export function Connections({ api = request }: { api?: typeof request }) {
   const mutation = (path: string, body: unknown) => work(async () => { setStatus(await api<Status>(path, body)); setNotice('Configuración guardada.'); });
   function oauth(event: FormEvent) { event.preventDefault(); void work(async () => { setStatus(await api<Status>('/gmail/configure', { clientId, clientSecret })); setClientSecret(''); setNotice('Cliente guardado. Ya puedes conectar tu cuenta.'); }); }
   function gemini(event: FormEvent) { event.preventDefault(); void work(async () => { setStatus(await api<Status>('/connections/processor', { apiKey, dailyLimit, paidProject })); setApiKey(''); setNotice('Gemini configurado. El procesamiento queda pausado hasta que lo actives.'); }); }
+  if(!status&&!error)return <LoadingState variant="form" label="Cargando conexiones…"/>;
   return <div className="connections-workspace">
     {error && <p role="alert" className="error">{error}</p>}{notice && <p role="status" className="notice">{notice}</p>}
     <Surface className="connection-summary"><div><h2>Tu correo alimenta CodosBrain</h2><p>Información con origen visible, organizada automáticamente en tu agenda y memoria.</p></div><Badge tone={status?.enabled ? 'success' : 'neutral'}>{status?.enabled ? 'Procesamiento activado' : 'Procesamiento pausado'}</Badge></Surface>
@@ -32,7 +34,7 @@ export function Connections({ api = request }: { api?: typeof request }) {
             <Button variant="secondary" busy={busy}>Guardar cliente de Gmail</Button>
           </form>
         </>}
-        <Disclosure label="Cómo obtener el cliente de Google"><ol><li>En Google Cloud, crea un proyecto o usa uno propio y habilita Gmail API.</li><li>Configura Google Auth Platform para uso personal y añade tu correo como usuario de prueba.</li><li>Crea un cliente OAuth de tipo Aplicación de escritorio. Copia su ID y secreto en este formulario.</li><li>Guarda el cliente, pulsa Conectar con Google y acepta el permiso de lectura de Gmail.</li></ol><p>La autorización de prueba puede caducar y necesitar reconexión. Esta conexión es independiente de la de Gmail en Codex y de Google Calendar.</p><a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noreferrer">Abrir Google Cloud</a></Disclosure>
+        <Disclosure label="Cómo obtener el cliente de Google"><ol><li>En Google Cloud, crea un proyecto o usa uno propio y habilita Gmail API.</li><li>Configura Google Auth Platform para uso personal y añade tu correo como usuario de prueba.</li><li>En producción, crea un cliente OAuth de tipo Aplicación web y registra el origen de esta app con /api/gmail/callback como URI de redirección. Guarda su ID y secreto en Render o en este formulario. En local puedes usar un cliente de escritorio.</li><li>Guarda el cliente, pulsa Conectar con Google y acepta el permiso de lectura de Gmail.</li></ol><p>La autorización de prueba puede caducar y necesitar reconexión. Esta conexión es independiente de la de Gmail en Codex y de Google Calendar.</p><a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noreferrer">Abrir Google Cloud</a></Disclosure>
       </Surface>
       <Surface><h2>2. Configura el análisis</h2><p><Badge tone={status?.configured ? 'success' : 'neutral'}>{status?.configured ? 'Gemini configurado' : 'Falta configurar Gemini'}</Badge></p>
         <p>Al activar, se enviarán a Google Gemini el asunto, remitente y contenido del correo para extraer información. Modelo: Gemini 3.1 Flash-Lite.</p>
