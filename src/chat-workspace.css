@@ -1,0 +1,22 @@
+.conversation-panel { width:var(--chat-panel-width,390px); }
+.chat-resize-handle { position:absolute; left:0; top:0; bottom:0; width:var(--space-2); cursor:col-resize; touch-action:none; z-index:2; }
+.chat-resize-handle:hover,.chat-resize-handle:focus-visible { background:var(--color-accent-soft); border-left:2px solid var(--color-primary); outline:none; }
+@media(min-width:1400px) { main.with-conversation { margin-right:var(--chat-panel-width,390px); transition:none; } }
+@media(max-width:700px) { .conversation-panel { width:100%; } .chat-resize-handle { display:none; } }
+.chat-controls { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding-top:var(--space-2); }
+.chat-commands { position:relative; font-size:var(--text-small); }
+.chat-commands summary { cursor:pointer; border-radius:var(--radius-control); padding:var(--space-2); background:var(--color-raised); }
+.chat-commands > div { position:absolute; bottom:calc(100% + var(--space-1)); left:0; min-width:180px; display:grid; padding:var(--space-1); background:var(--color-surface); border:1px solid var(--color-divider); border-radius:var(--radius-control); box-shadow:var(--shadow-popover); z-index:3; }
+.chat-commands > div .ui-button { text-align:left; justify-content:flex-start; }
+.chat-context { background:var(--color-raised); padding:var(--space-3); border-radius:var(--radius-control); font-size:var(--text-small); margin-bottom:var(--space-3); }
+.chat-context p,.document-summary { white-space:pre-wrap; overflow-wrap:anywhere; }
+.chat .composer > div { display:flex; flex-wrap:nowrap; gap:var(--space-1); }
+.chat .composer > div > input { width:0; min-width:0; flex:1; }
+.chat .composer input[type=file][hidden] { display:none; }
+.chat-attachments { list-style:none; margin:0 0 var(--space-2); padding:0; display:grid; gap:var(--space-1); }
+.chat-attachments li { display:flex; align-items:center; justify-content:space-between; gap:var(--space-1); background:var(--color-raised); padding:var(--space-1); border-radius:var(--radius-sm); }
+.chat-attachments li > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-caption); }
+.chat-file-link { display:block; overflow-wrap:anywhere; font-size:var(--text-small); }
+.document-filename { display:block; color:var(--color-muted); }
+.document-actions { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-2); }
+.document-actions > * { white-space:nowrap; flex-shrink:0; }

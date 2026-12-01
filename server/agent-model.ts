@@ -3,7 +3,7 @@ import { GEMINI_MODEL } from './connectors-store.ts';
 import { agentDeclarations } from './agent-tools.ts';
 
 export interface ModelContent {role:'user'|'model';parts:any[]}
-export interface ModelInput {system:string;contents:ModelContent[];apiKey:string;timeoutMs:number}
+export interface ModelInput {tools?:boolean;system:string;contents:ModelContent[];apiKey:string;timeoutMs:number}
 export interface ModelResult {content:ModelContent;inputTokens:number;outputTokens:number}
 export interface AgentModel {generate(input:ModelInput):Promise<ModelResult>}
 export class GeminiAgent implements AgentModel {
@@ -13,7 +13,7 @@ export class GeminiAgent implements AgentModel {
     let response:Response;
     try {response=await this.transport(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,{
       method:'POST',redirect:'error',signal:AbortSignal.timeout(input.timeoutMs),headers:{'Content-Type':'application/json','x-goog-api-key':input.apiKey},
-      body:JSON.stringify({systemInstruction:{parts:[{text:input.system}]},contents:input.contents,tools:[{functionDeclarations:agentDeclarations}],toolConfig:{functionCallingConfig:{mode:'AUTO'}},generationConfig:{maxOutputTokens:2500}}),
+      body:JSON.stringify({systemInstruction:{parts:[{text:input.system}]},contents:input.contents,...(input.tools===false?{}:{tools:[{functionDeclarations:agentDeclarations}],toolConfig:{functionCallingConfig:{mode:'AUTO'}}}),generationConfig:{maxOutputTokens:2500}}),
     });}catch{throw new InputError('No se pudo contactar con Gemini dentro del tiempo disponible.');}
     if(!response.ok)throw new InputError(response.status===429?'Gemini alcanzó su cuota. Inténtalo más tarde.':'Gemini rechazó la solicitud. Revisa la configuración del proveedor.');
     try {

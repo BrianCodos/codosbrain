@@ -84,7 +84,13 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   });
   app.use('/api/pappy/write', express.json({ limit: '12mb' }));
   app.use('/api/subscriptions/analyze', express.json({ limit:'256kb' }));
+  app.use('/api/chat/attachments', express.json({ limit:'9mb' }));
   app.use(express.json({ limit: '32kb' }));
+  app.post('/api/chat/attachments',(req,res)=>res.status(201).json(store.documents.upload(req.body)));
+  app.get('/api/documents',(_req,res)=>res.json(store.documents.list()));
+  app.get('/api/documents/:id/file',(req,res)=>{const doc=store.documents.file(req.params.id as string);res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");res.attachment(doc.name).type(doc.mimeType).send(doc.bytes);});
+  app.get('/api/chat/context',(_req,res)=>res.json(store.chatMemory.context()??null));
+  app.post('/api/chat/compact',async(_req,res)=>res.json(await agent.compact()??null));
   app.get('/api/agent', (_req,res)=>res.json(agent.status()));
   app.get('/api/usage', (_req,res)=>res.json(store.connectors.usageSummary()));
   app.post('/api/agent/config', (req,res)=>res.json(agent.configure(req.body?.enabled,req.body?.version)));
@@ -192,7 +198,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.post('/api/memories', (req, res) => res.status(201).json(store.addMemory(req.body)));
   app.patch('/api/memories/:id', (req, res) => res.json(store.editMemory(req.params.id as string, req.body)));
   app.post('/api/chat', async (req, res) => {
-    const saved = typeof req.body?.text==='string'&&req.body.text.trim().startsWith('/')&&!parseFocusCommand(req.body.text) ? store.sendCommand(req.body) : await agent.send(req.body,'web');
+    const saved = !req.body?.attachmentIds?.length&&typeof req.body?.text==='string'&&req.body.text.trim().startsWith('/')&&!parseFocusCommand(req.body.text) ? store.sendCommand(req.body) : await agent.send(req.body,'web');
     if (['/activarcorreo', '/pausarcorreo'].includes(saved.text.toLowerCase())) { processor.invalidate(); if (store.connectors.config().enabled) void processor.run(); }
     res.status(201).json(saved);
   });

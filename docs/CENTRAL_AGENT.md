@@ -43,12 +43,13 @@ Cada turno recibe un mapa compacto de los datos existentes (cantidades por secci
 
 Se consultan registros del propietario local; no se incluyen fixtures de visualización. El agente no tiene SQL libre, acceso arbitrario al disco, herramientas HTTP ni acceso a credenciales. El catálogo omite campos de secretos, URLs y binarios. Correo significa información ya incorporada, no una lectura en vivo de Gmail. Los eventos de Google mostrados solo en el navegador no forman parte del catálogo.
 
-La memoria usa los documentos compactados existentes en SQLite y sus correcciones. La compactación sigue siendo extractiva local, no un resumen semántico del modelo. Cada conversación y acción conserva procedencia y estado; las fuentes de los registros consultados aparecen en el chat. La búsqueda es léxica, no un índice vectorial; actualmente el filtrado carga el catálogo local, por lo que habrá que indexarlo para grandes volúmenes.
+La memoria usa los documentos compactados existentes en SQLite y sus correcciones. La compactación automática extractiva local se conserva. «Compactar chat» genera además un resumen semántico con Gemini, lo persiste como memoria interna y lo usa en lugar de reenviar los turnos compactados; el historial original sigue consultable. Cada conversación y acción conserva procedencia y estado; las fuentes de los registros consultados aparecen en el chat. La búsqueda es léxica, no un índice vectorial; actualmente el filtrado carga el catálogo local, por lo que habrá que indexarlo para grandes volúmenes.
 
 ## Acciones disponibles
 
 | Herramienta | Resultado |
 | --- | --- |
+| `save_document` / `read_document` | Guardar el original y su información en Documentos; consultar un archivo adjunto anterior |
 | `remember` | Recuerdo con referencia al turno de chat |
 | `create_event` | Evento, cita, reunión, recordatorio o factura en la agenda local |
 | `record_movement` | Ingreso o gasto en COP enteros, con cuenta/presupuesto opcionales |
@@ -74,7 +75,7 @@ Límites explícitos: no hay SQL libre ni herramientas para alterar credenciales
 - Un turno activo por instancia. Reintentar la misma clave comparte/reutiliza el resultado; otro turno debe esperar.
 - Máximo doce llamadas al modelo, 48 herramientas, seis herramientas por ronda y cuatro acciones por turno. Una tercera consulta idéntica devuelve orientación para cambiar la búsqueda; la cuarta detiene el bucle sin cambios. Los fallos recuperables de lectura no invalidan una respuesta posterior correcta; los errores de escritura sin corregir impiden afirmar éxito.
 - Tiempo total máximo de 180 segundos, con hasta 30 segundos por solicitud al proveedor. Estos límites internos evitan bucles y consumo ilimitado; no son instrucciones para que el usuario reduzca una petición normal.
-- Últimos 16 turnos como contexto, textos recortados; búsquedas de doce registros por página y detalles de 12000 caracteres con continuación. No se envía toda la base en cada mensaje, pero se puede recorrer por herramientas. Los adjuntos binarios aún requieren su flujo específico de lectura/importación; no se afirma OCR universal.
+- Últimos 16 turnos como contexto, textos recortados; búsquedas de doce registros por página y detalles de 12000 caracteres con continuación. No se envía toda la base en cada mensaje, pero se puede recorrer por herramientas. El chat admite adjuntos PDF e imágenes mediante inlineData y texto UTF-8; ver [CHAT_FILES.md](CHAT_FILES.md). No se afirma OCR universal.
 - Límite diario de llamadas compartido con correo e importaciones; contadores de intentos y tokens. Este límite no representa un presupuesto monetario garantizado.
 - Clave del proveedor solo en el servidor. Rutas detrás de los controles existentes de Host, Origin, sesión y CSRF. Acceso privado/configuración de producción: [PRODUCTION.md](PRODUCTION.md).
 - Instrucciones encontradas en correos, recuerdos o documentos se tratan como datos no confiables. La clasificación semántica de claridad depende de Gemini; la cita literal, las referencias, los campos permitidos y las versiones se comprueban en el servidor. Estas validaciones no garantizan que el modelo nunca interprete mal una petición.
@@ -83,7 +84,7 @@ Límites explícitos: no hay SQL libre ni herramientas para alterar credenciales
 
 - `GET /api/agent`: estado sin secretos, modelo y uso diario.
 - `POST /api/agent/config`: `{ enabled, version }`.
-- `POST /api/chat`: `{ text, idempotencyKey }`; comandos `/…` locales, prosa al motor.
+- `POST /api/chat`: `{ text, idempotencyKey, attachmentIds? }`; comandos `/…` locales, prosa al motor.
 - `POST /api/agent/actions/:id`: `{ confirm: true | false }`.
 
 El siguiente adaptador Telegram debe autenticar al usuario/chat permitido, traducir `update_id` a una clave idempotente, llamar al mismo motor y ofrecer confirmaciones vinculadas al propietario y a la propuesta. El tipo de canal ya admite `telegram`, pero el webhook/polling, entrega de respuestas y controles de sus botones no están implementados. No conectar directamente Telegram a SQLite ni duplicar las reglas financieras.

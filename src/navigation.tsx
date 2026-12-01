@@ -8,7 +8,7 @@ export const contextual = {
   Suscripciones: ['Activas', 'Archivadas'],
   Pappy: ['Resumen', 'Perfil', 'Calendario', 'Salud', 'Comidas', 'Recordatorios', 'Documentos', 'Acuerdos', 'Contactos', 'Archivados', 'Configuración'],
   Memoria: ['Conversaciones', 'Todas', 'Crear', 'Procedencia'],
-  Documentos: ['Biblioteca', 'Capacidades'],
+  Documentos: ['Biblioteca'],
   Configuración: ['General', 'Bot', 'Apps conectadas', 'Mi cerebro', 'Memoria', 'Comandos', 'Actividad', 'Privacidad', 'Almacenamiento'],
 } as const;
 export type Section = keyof typeof contextual;
@@ -19,7 +19,7 @@ export const sectionDescriptions: Record<Section, string> = {
   Calendario: 'Organiza tu agenda con Google Calendar y tus eventos propios.',
   Suscripciones: 'Tus servicios, precios y fechas de renovación.',
   Memoria: 'Tú eliges qué recordar, corregir y conservar.',
-  Documentos: 'Conoce las funciones previstas para tu biblioteca personal.',
+  Documentos: 'Tus archivos originales y la información que guardas desde el chat.',
   Configuración: 'Conoce cómo funciona tu espacio y dónde se guardan tus datos.',
 };
 const iconPaths: Record<Section, string> = {
@@ -76,7 +76,7 @@ export function contextualNote(section: Section, page: string, finance?: Finance
     Calendario: 'Eventos por fecha, con un color para cada tipo.', 'Calendario de pagos': 'Facturas, obligaciones y vencimientos.', Agenda: 'Tus próximos eventos en orden cronológico.', 'Pago de facturas': 'Calendario de facturas. No se realizan pagos.',
     'Mis eventos': 'Eventos propios guardados en este equipo.', Configuración: 'Integraciones del calendario y conexión con Google Calendar.', Archivados: 'Eventos archivados que puedes consultar y recuperar.',
     Todas: 'Recuerdos guardados por ti, visibles y corregibles.', Crear: 'Guarda un recuerdo e indica su procedencia.', Procedencia: 'Revisa de dónde viene cada recuerdo.',
-    Biblioteca: 'Tu biblioteca de documentos. Función prevista.', Capacidades: 'Consulta qué funciones están disponibles y cuáles están pendientes.',
+    Biblioteca: 'Archivos originales e información guardados desde la conversación.', Capacidades: 'Consulta qué funciones están disponibles y cuáles están pendientes.',
     General: 'Preferencias y estado del espacio local.', 'Mi cerebro': 'Configuración del agente y sus conexiones disponibles.', Privacidad: 'Alcance local y tratamiento de tus datos.', Almacenamiento: 'Persistencia, ubicación y límites del almacenamiento local.' } as Record<string, string>)[page] ?? '';
 }
 export function ContextSidebar({ section, selected, busy, onSelect, budgets, selectedBudget, onBudgetSelect, collapsed = false, focused = false, onToggle, finance }: {

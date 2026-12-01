@@ -5,7 +5,7 @@ import { agentFocuses, type AgentFocus } from '../shared/agent-focus.ts';
 
 export interface AgentSource { ref:string; title:string }
 export interface AgentAction { id:string; turnId:string; kind:string; input:Record<string,unknown>; status:'pending'|'applied'|'cancelled'; result?:any; createdAt:string; title?:string; authorization?:{clarity:'clear'|'needs_confirmation';instructionQuote:string;question:string} }
-export interface AgentTurn { id:string; channel:string; key:string; text:string; status:'running'|'complete'|'failed'; reply:string; sources:AgentSource[]; trace:{tool:string;ok:boolean}[]; createdAt:string }
+export interface AgentTurn { attachmentIds?:string[]; id:string; channel:string; key:string; text:string; status:'running'|'complete'|'failed'; reply:string; sources:AgentSource[]; trace:{tool:string;ok:boolean}[]; createdAt:string }
 export function agentStore(db:DatabaseSync, owner:string) {
   db.exec(`CREATE TABLE IF NOT EXISTS agent_turns(owner TEXT NOT NULL,id TEXT NOT NULL,channel TEXT NOT NULL,key TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,id),UNIQUE(owner,channel,key));
     CREATE TABLE IF NOT EXISTS agent_actions(owner TEXT NOT NULL,id TEXT NOT NULL,turn_id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,id));
@@ -25,11 +25,11 @@ export function agentStore(db:DatabaseSync, owner:string) {
       if(typeof enabled!=='boolean'||version!==config().version)throw new InputError('Configuración inválida o desactualizada. Recarga.');
       const value={enabled,version:version+1};db.prepare('INSERT INTO agent_config VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET payload=excluded.payload').run(owner,JSON.stringify(value));return value;
     },
-    begin(channel:string,key:string,text:string) {
+    begin(channel:string,key:string,text:string,attachmentIds:string[]=[]) {
       if(!['web','telegram'].includes(channel))throw new InputError('Canal no admitido.');
       text=textField(text,'Mensaje',4000);key=textField(key,'Clave',100);
-      const prior=find(channel,key);if(prior){if(prior.text!==text)throw new InputError('Clave utilizada con otro contenido.');return prior;}
-      const turn:AgentTurn={id:randomUUID(),channel,key,text,status:'running',reply:'',sources:[],trace:[],createdAt:new Date().toISOString()};
+      const prior=find(channel,key);if(prior){if(prior.text!==text||JSON.stringify(prior.attachmentIds??[])!==JSON.stringify(attachmentIds))throw new InputError('Clave utilizada con otro contenido.');return prior;}
+      const turn:AgentTurn={id:randomUUID(),channel,key,text,attachmentIds,status:'running',reply:'',sources:[],trace:[],createdAt:new Date().toISOString()};
       db.prepare('INSERT INTO agent_turns VALUES(?,?,?,?,?)').run(owner,turn.id,channel,key,JSON.stringify(turn));return turn;
     },
     trace(id:string,tool:string,ok:boolean) {const turn=get(id);if(!turn)throw new InputError('Conversación no encontrada.');turn.trace.push({tool,ok});put(turn);},

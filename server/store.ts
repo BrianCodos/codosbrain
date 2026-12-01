@@ -1,4 +1,5 @@
 import { chatMemoryStore } from './chat-memory.ts';
+import { documentsStore } from './documents.ts';
 import { accessStore } from './access.ts';
 import { agentStore } from './agent-store.ts';
 import type { AgentAction, AgentSource } from './agent-store.ts';
@@ -18,7 +19,7 @@ export interface ExpenseInput { concept: string; amountCop: string; category: st
 export interface Expense extends ExpenseInput { id: string; createdAt: string }
 export interface MemoryInput { text: string; source: string; idempotencyKey: string }
 export interface Memory extends MemoryInput { id: string; createdAt: string; updatedAt: string; version: number }
-export interface ChatEntry { id: string; text: string; reply: string; navigate?: string; createdAt: string; idempotencyKey: string; agent?:{turnId:string;status:'complete'|'failed';sources:AgentSource[];actions:AgentAction[];trace:{tool:string;ok:boolean}[]} }
+export interface ChatEntry { attachments?:{id:string;name:string;mimeType:string;size:number}[]; id: string; text: string; reply: string; navigate?: string; createdAt: string; idempotencyKey: string; agent?:{turnId:string;status:'complete'|'failed';sources:AgentSource[];actions:AgentAction[];trace:{tool:string;ok:boolean}[]} }
 export class InputError extends Error {}
 export function textField(value: unknown, label: string, max = 200): string {
   if (typeof value !== 'string' || !value.trim() || value.length > max) throw new InputError(`${label}: texto obligatorio (máximo ${max}).`);
@@ -41,6 +42,7 @@ export function openStore(filename: string, secrets:DeploymentSecrets={}) {
   const agent = agentStore(db,owner);
   const connectors=connectorsStore(db,owner,filename,secrets);
   const base = {
+    documents: documentsStore(db,owner),
     agent,
     access: accessStore(db),
     chatMemory,

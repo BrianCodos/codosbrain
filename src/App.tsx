@@ -2,6 +2,11 @@ import {LoadingState,useViewMotion} from './loading.tsx';
 import { ChatMemories, BotPersonality } from './chat-memory.tsx';
 import { AppHeader } from './app-header.tsx';
 import { ApiUsagePanel } from './api-usage-panel.tsx';
+import {Documents,readChatFile} from './documents.tsx';
+import type {DocumentRecord} from '../server/documents.ts';
+import type {ChatMemoryDocument} from '../server/chat-memory.ts';
+import {useChatWidth,ChatResizeHandle} from './chat-resize.tsx';
+import type {CSSProperties} from 'react';
 import { RecentLinks } from './recent-links.tsx';
 import { ThemeToggle } from './theme.tsx';
 import { MessageSquare, Plus, RefreshCw } from 'lucide-react';
@@ -29,6 +34,9 @@ import { FocusToggle, SidebarNavItem, usePanelLayout } from './panel-controls.ts
 const PappyWorkspace=lazy(()=>import('./pappy-workspace.tsx').then(module=>({default:module.PappyWorkspace})));
 export function App() {
   const layout = usePanelLayout();
+  const chatWidth=useChatWidth();
+  const [attachments,setAttachments]=useState<DocumentRecord[]>([]);
+  const [compactMemory,setCompactMemory]=useState<ChatMemoryDocument|null>(null);
   const calendarReturn = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('calendar');
   const connectionsReturn = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('connections');
   const [section, setSection] = useState<Section>(connectionsReturn ? 'Configuración' : calendarReturn ? 'Calendario' : 'Mi espacio');
@@ -50,13 +58,14 @@ export function App() {
   const fullChat = section==='Mi espacio'&&page==='Conversación';
 
   async function refresh() {
-    const [fresh, financial, agent] = await Promise.all([
-      request<State>('/state'), request<FinanceState>('/finance'),request<AgentStatus>('/agent'),
+    const [fresh, financial, agent, memory] = await Promise.all([
+      request<State>('/state'), request<FinanceState>('/finance'),request<AgentStatus>('/agent'),request<ChatMemoryDocument|null>('/chat/context'),
     ]);
     const current = fresh.memories.find(memory => memory.id === editing?.base.id);
     if (current) editing?.observe(current);
     setState(fresh);
     setAgentStatus(agent);
+    setCompactMemory(memory);
     setFinance({ ...financial, budgets: [...(financial.budgets ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
   }
   useEffect(() => { refresh().catch(error => setError(error.message)); }, []);
@@ -88,7 +97,8 @@ export function App() {
   function send(event: FormEvent) {
     event.preventDefault();
     void execute(async () => {
-      const saved = await create<ChatEntry>('/chat', { text: draft });
+      const saved = await create<ChatEntry>('/chat', { text: draft.trim()||'Analiza los archivos adjuntos.', attachmentIds:attachments.map(f=>f.id) });
+      setAttachments([]);
       if(saved.agent?.actions.some(action=>action.status==='applied'))setAgentRevision(n=>n+1);
       setDraft('');
       const destination = saved.navigate === 'Finanzas' ? 'Mis finanzas' : saved.navigate;
@@ -97,14 +107,20 @@ export function App() {
       if (['/activarcorreo', '/pausarcorreo'].includes(saved.text.toLowerCase())) setSelection(previous => selectPage(previous, 'Configuración', 'Apps conectadas'));
     },'');
   }
+  function uploadFiles(files:File[]){void execute(async()=>{
+    if(files.length+attachments.length>3)throw new Error('Puedes adjuntar hasta tres archivos por mensaje.');
+    if(files.reduce((n,f)=>n+f.size,attachments.reduce((n,f)=>n+f.size,0))>12*1024*1024)throw new Error('Los adjuntos pueden sumar hasta 12 MB.');
+    for(const file of files){const body=await readChatFile(file),saved=await request<DocumentRecord>('/chat/attachments',body);setAttachments(previous=>[...previous,saved]);}
+  },'');}
   function navigate(destination: Section) { setSection(destination); setNotice(''); }
   const configureAgent=()=>{navigate('Configuración');setSelection(previous=>selectPage(previous,'Configuración','Mi cerebro'));setChatOpen(false);};
   const openConversation=()=>{navigate('Mi espacio');setSelection(previous=>selectPage(previous,'Mi espacio','Conversación'));setChatOpen(false);};
   const chat = <Chat entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} error={error} focus={agentStatus?.focus}
+    attachments={attachments} onFiles={uploadFiles} onRemoveFile={id=>setAttachments(previous=>previous.filter(f=>f.id!==id))} compactMemory={compactMemory} onCompact={()=>void execute(async()=>{await request('/chat/compact',{});await refresh();},'Memoria interna actualizada.')}
     agentReady={agentStatus?agentStatus.configured&&agentStatus.enabled:undefined} onConfigure={configureAgent}
     referenceLabels={Object.fromEntries([...(finance?.accounts??[]),...(finance?.cards??[]),...(finance?.budgets??[])].map(row=>[row.id,row.name]))}
     onDecide={(id,confirm)=>void execute(async()=>{await request('/agent/actions/'+id,{confirm});await refresh();setAgentRevision(n=>n+1);})}/>;
-  return <div className={`app-shell${section === 'Mis finanzas' ? ' finance-shell' : ''}`} data-primary-collapsed={false} data-context-collapsed={layout.panels.context} data-focus-mode={layout.focused}>
+  return <div style={{'--chat-panel-width':chatWidth.width+'px'} as CSSProperties} className={`app-shell${section === 'Mis finanzas' ? ' finance-shell' : ''}`} data-primary-collapsed={false} data-context-collapsed={layout.panels.context} data-focus-mode={layout.focused}>
     <AppHeader onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }}>      <div className="topbar"><div className="topbar-actions"><ThemeToggle /><FocusToggle layout={layout} /><Button className="secondary compact chat-toggle" aria-label="Conversación lateral" title="Conversación lateral" aria-controls="conversation-panel" disabled={fullChat} aria-expanded={chatOpen&&!fullChat} onClick={() => setChatOpen(value => !value)}><MessageSquare size={18} aria-hidden="true" /></Button></div></div></AppHeader>
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
     <aside id="primary-sidebar" className="sidebar" inert={layout.focused} aria-label="Menú principal">
@@ -130,7 +146,7 @@ export function App() {
           else { navigate('Mi espacio'); setSelection(previous => selectPage(previous, 'Mi espacio', 'Resumen')); }
         }} /></div>
       <div className="page" ref={pageElement}>
-        {(section === 'Documentos' || section === 'Configuración' && page !== 'Mi cerebro') && <PageToolbar label={page} context={section === 'Documentos' ? 'Biblioteca pendiente' : undefined}>
+        {(section === 'Configuración' && page !== 'Mi cerebro') && <PageToolbar label={page} >
           {page === 'Memoria' && <ViewSwitcher label="Vistas de memoria" value={selection.Memoria} options={contextual.Memoria.map(value=>({value,label:value==='Todas'?'Manuales':value}))} onChange={value=>setSelection(previous=>selectPage(previous,'Memoria',value))} disabled={busy}/>}
           {page === 'Memoria' ? <ToolbarAction label="Nueva memoria" icon={<Plus />} onClick={() => { setEditing(null); setSelection(previous => selectPage(previous, 'Memoria', 'Crear')); }} disabled={busy} /> : <ToolbarAction label="Actualizar" icon={<RefreshCw />} disabled={busy} onClick={() => void execute(refresh)} />}
         </PageToolbar>}
@@ -167,10 +183,7 @@ export function App() {
               setSelection(previous => selectPage(previous, 'Memoria', 'Crear'));
             }} />}
         </div>
-        <div hidden={section !== 'Documentos'} className="panel">
-          <section hidden={selection.Documentos !== 'Biblioteca'}><h2>Biblioteca</h2><p>Sin documentos: el almacenamiento de archivos aún no está implementado.</p></section>
-          <section hidden={selection.Documentos !== 'Capacidades'}><h2>Capacidades y límites</h2><p>Carga, extracción, búsqueda y análisis de documentos pendientes. No se envían archivos a servicios externos.</p></section>
-        </div>
+        {section==='Documentos'&&<Documents revision={state?.chat.length??0} onChat={doc=>{setAttachments([doc]);setDraft('Consulta este documento: ');openConversation();}}/>}
         <div hidden={section !== 'Configuración' || page === 'Memoria'} className="panel">
           <section hidden={selection.Configuración !== 'Actividad'} className="panel">
             <h2>Actividad local</h2>
@@ -198,6 +211,7 @@ export function App() {
       </div>
     </main>
     <aside id="conversation-panel" className="conversation-panel" aria-label="Panel de conversación" data-open={chatOpen&&!fullChat} aria-hidden={!chatOpen||fullChat} inert={!chatOpen||fullChat} onKeyDown={event => { if (event.key === 'Escape') { setChatOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="conversation-panel"]')?.focus(); } }}>
+      <ChatResizeHandle resize={chatWidth}/>
       <header><h2>Conversación</h2><Button className="secondary compact" aria-label="Cerrar conversación" onClick={() => { setChatOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="conversation-panel"]')?.focus(); }}>×</Button></header>
       {!fullChat&&chat}
     </aside>

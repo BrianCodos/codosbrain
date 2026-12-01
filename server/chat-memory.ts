@@ -1,14 +1,16 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { InputError, textField, type ChatEntry } from './store.ts';
-export interface ChatMemoryDocument {id:string; filename:string; summary:string; sources:{id:string;text:string;createdAt:string}[]; edited:boolean; version:number; createdAt:string; updatedAt:string}
+export interface ChatMemoryDocument {compactedIds?:string[];id:string; filename:string; summary:string; sources:{id:string;text:string;createdAt:string}[]; edited:boolean; version:number; createdAt:string; updatedAt:string}
 export function chatMemoryStore(db:DatabaseSync,owner:string) {
  db.exec('CREATE TABLE IF NOT EXISTS chat_documents(owner TEXT NOT NULL,id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(owner,id)); CREATE TABLE IF NOT EXISTS bot_personality(owner TEXT PRIMARY KEY,payload TEXT NOT NULL)');
  db.exec('CREATE TABLE IF NOT EXISTS chat_memory_exclusions(owner TEXT NOT NULL,source_id TEXT NOT NULL,PRIMARY KEY(owner,source_id))');
  const list=():ChatMemoryDocument[]=>db.prepare('SELECT payload FROM chat_documents WHERE owner=? ORDER BY rowid').all(owner).map(r=>JSON.parse(r.payload as string));
  const put=(doc:ChatMemoryDocument)=>db.prepare('INSERT INTO chat_documents VALUES(?,?,?) ON CONFLICT(owner,id) DO UPDATE SET payload=excluded.payload').run(owner,doc.id,JSON.stringify(doc));
  const get=(id:string)=>{const doc=list().find(d=>d.id===id);if(!doc)throw new InputError('Documento de memoria no encontrado.');return doc;};
- return {list,
+ const context=()=>list().findLast(d=>d.compactedIds!==undefined);
+ return {list,context,
+  saveContext(summary:string,entries:ChatEntry[]) {const prior=context(),now=new Date().toISOString(),id=prior?.id??randomUUID();const doc:ChatMemoryDocument={id,filename:'contexto-interno.md',summary:textField(summary,'Resumen compacto',4000),sources:entries.map(e=>({id:e.id,text:e.text.slice(0,220),createdAt:e.createdAt})),compactedIds:entries.map(e=>e.id),edited:true,version:(prior?.version??0)+1,createdAt:prior?.createdAt??now,updatedAt:now};put(doc);return doc;},
   create(summary:string) {const now=new Date().toISOString(),id=randomUUID();const doc:ChatMemoryDocument={id,filename:`nota-${id}.md`,summary:textField(summary,'Resumen',4000),sources:[],edited:true,version:1,createdAt:now,updatedAt:now};put(doc);return doc;},
   remove(id:string,version:number) {
    const doc=get(id);if(doc.version!==version)throw new InputError('La memoria cambió.');

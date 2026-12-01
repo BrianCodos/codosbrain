@@ -1,5 +1,5 @@
 import type { AgentAction } from '../server/agent-store.ts';
-const titles:Record<string,string>={remember:'Guardar recuerdo',create_event:'Crear evento',record_movement:'Registrar movimiento',create_subscription:'Crear suscripción',resolve_action:'Resolver confirmación'};
+const titles:Record<string,string>={save_document:'Guardar documento',remember:'Guardar recuerdo',create_event:'Crear evento',record_movement:'Registrar movimiento',create_subscription:'Crear suscripción',resolve_action:'Resolver confirmación'};
 const operations:Record<string,string>={create:'Crear registro',edit:'Editar registro',delete:'Eliminar registro',archive:'Cancelar o archivar registro',restore:'Restaurar registro'};
 export function actionTitle(action:AgentAction){return action.kind==='manage_record'?operations[String(action.input.operation)]??'Cambiar registro':titles[action.kind]??'Cambio';}
 export function actionStatusLabel(action:AgentAction){

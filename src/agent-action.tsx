@@ -10,7 +10,7 @@ export function AgentActionCard({action,busy,onDecide,referenceLabels={}}:{actio
   <div className="agent-action-heading"><strong>{actionTitle(action)}</strong><Badge tone={action.status==='applied'?'success':'neutral'}>{actionStatusLabel(action)}</Badge></div>
   {action.title&&<p>{action.title}</p>}
   {action.status==='pending'&&action.authorization?.question&&<p>{action.authorization.question}</p>}
-  <dl>{Object.entries(details).filter(([key,value])=>value!==''&&!['version','path'].includes(key)).map(([key,value])=><div key={key}><dt>{fields[key]??key}</dt><dd>{display(key,value)}</dd></div>)}</dl>
+  <dl>{Object.entries(details).filter(([key,value])=>value!==''&&!['version','path','fileId'].includes(key)).map(([key,value])=><div key={key}><dt>{action.kind==='save_document'&&key==='text'?'Información':fields[key]??key}</dt><dd>{display(key,value)}</dd></div>)}</dl>
   {action.status==='pending'&&<div className="agent-action-buttons"><Button size="sm" disabled={busy||!onDecide} onClick={()=>onDecide?.(action.id,true)}>Confirmar cambio</Button><Button size="sm" variant="ghost" disabled={busy||!onDecide} onClick={()=>onDecide?.(action.id,false)}>Cancelar propuesta</Button></div>}
  </Surface>;
 }
