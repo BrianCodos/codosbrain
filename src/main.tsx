@@ -35,3 +35,4 @@ import './api-usage.css';
 import './recent-links.css';
 
 import './chat-workspace.css';
+import './mobile-shell.css';

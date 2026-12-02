@@ -1,6 +1,7 @@
 import {LoadingState,useViewMotion} from './loading.tsx';
+import {MobileHeader,MobileBottomNav,useMobileViewport} from './mobile-shell.tsx';
 import { ChatMemories, BotPersonality } from './chat-memory.tsx';
-import { AppHeader } from './app-header.tsx';
+import { AppHeader,NavigationSearch } from './app-header.tsx';
 import { ApiUsagePanel } from './api-usage-panel.tsx';
 import {Documents,readChatFile} from './documents.tsx';
 import {Notes} from './notes.tsx';
@@ -25,7 +26,7 @@ import type { FormEvent } from 'react';
 import type { ChatEntry, Memory } from '../server/store.ts';
 import { pendingKey, request, type State } from './api.ts';
 import { MemoryEdit } from './memory-edit.ts';
-import { Chat } from './chat.tsx';
+import { Chat,ChatComposer } from './chat.tsx';
 import { Subscriptions } from './subscriptions.tsx';
 import { Memories } from './memories.tsx';
 import { Reminders } from './reminders.tsx';
@@ -41,6 +42,9 @@ export function App() {
   const [compactMemory,setCompactMemory]=useState<ChatMemoryDocument|null>(null);
   const calendarReturn = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('calendar');
   const connectionsReturn = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('connections');
+  const mobile=useMobileViewport();
+  const [mobileScreen,setMobileScreen]=useState<'chat'|'app'>(()=>calendarReturn||connectionsReturn?'app':'chat');
+  const mobileChat=mobile&&mobileScreen==='chat';
   const [section, setSection] = useState<Section>(connectionsReturn ? 'Configuración' : calendarReturn ? 'Calendario' : 'Mi espacio');
   const [selection, setSelection] = useState(() => connectionsReturn ? selectPage(initialSelection, 'Configuración', 'Apps conectadas') : calendarReturn ? selectPage(initialSelection, 'Calendario', 'Configuración') : initialSelection);
   const [state, setState] = useState<State | null>(null);
@@ -57,7 +61,7 @@ export function App() {
   const page = selection[section];
   const pageElement=useRef<HTMLDivElement>(null);
   useViewMotion(pageElement,section+':'+page);
-  const fullChat = section==='Mi espacio'&&page==='Conversación';
+  const fullChat = mobileChat||section==='Mi espacio'&&page==='Conversación';
 
   async function refresh() {
     const [fresh, financial, agent, memory] = await Promise.all([
@@ -98,6 +102,7 @@ export function App() {
   }
   function send(event: FormEvent) {
     event.preventDefault();
+    if(mobile)setMobileScreen('chat');
     void execute(async () => {
       const saved = await create<ChatEntry>('/chat', { text: draft.trim()||attachmentOnlyMessage, attachmentIds:attachments.map(f=>f.id) });
       setAttachments([]);
@@ -114,30 +119,35 @@ export function App() {
     if(files.reduce((n,f)=>n+f.size,attachments.reduce((n,f)=>n+f.size,0))>12*1024*1024)throw new Error('Los adjuntos pueden sumar hasta 12 MB.');
     for(const file of files){const body=await readChatFile(file),saved=await request<DocumentRecord>('/chat/attachments',body);setAttachments(previous=>[...previous,saved]);}
   },'');}
-  function navigate(destination: Section) { setSection(destination); setNotice(''); }
+  function navigate(destination: Section) { setSection(destination); setNotice(''); setMobileScreen('app'); }
   const configureAgent=()=>{navigate('Configuración');setSelection(previous=>selectPage(previous,'Configuración','Mi cerebro'));setChatOpen(false);};
-  const openConversation=()=>{navigate('Mi espacio');setSelection(previous=>selectPage(previous,'Mi espacio','Conversación'));setChatOpen(false);};
-  const chat = <Chat entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} error={error} focus={agentStatus?.focus}
+  const openConversation=()=>{if(mobile)setMobileScreen('chat');else{navigate('Mi espacio');setSelection(previous=>selectPage(previous,'Mi espacio','Conversación'));}setChatOpen(false);};
+  const openMobileApp=()=>{setMobileScreen('app');if(section==='Mi espacio'&&page==='Conversación')setSelection(previous=>selectPage(previous,'Mi espacio','Resumen'));};
+  const chat = <Chat mobile={mobile} hideComposer={mobile} entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} error={error} focus={agentStatus?.focus}
     attachments={attachments} onFiles={uploadFiles} onRemoveFile={id=>setAttachments(previous=>previous.filter(f=>f.id!==id))} compactMemory={compactMemory} onCompact={()=>void execute(async()=>{await request('/chat/compact',{});await refresh();},'Memoria interna actualizada.')}
     agentReady={agentStatus?agentStatus.configured&&agentStatus.enabled:undefined} onConfigure={configureAgent}
     referenceLabels={Object.fromEntries([...(finance?.accounts??[]),...(finance?.cards??[]),...(finance?.budgets??[])].map(row=>[row.id,row.name]))}
     onDecide={(id,confirm)=>void execute(async()=>{await request('/agent/actions/'+id,{confirm});await refresh();setAgentRevision(n=>n+1);})}/>;
-  return <div style={{'--chat-panel-width':chatWidth.width+'px'} as CSSProperties} className={`app-shell${section === 'Mis finanzas' ? ' finance-shell' : ''}`} data-primary-collapsed={false} data-context-collapsed={layout.panels.context} data-focus-mode={layout.focused}>
-    <AppHeader onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }}>      <div className="topbar"><div className="topbar-actions"><ThemeToggle /><FocusToggle layout={layout} /><Button className="secondary compact chat-toggle" aria-label="Conversación lateral" title="Conversación lateral" aria-controls="conversation-panel" disabled={fullChat} aria-expanded={chatOpen&&!fullChat} onClick={() => setChatOpen(value => !value)}><MessageSquare size={18} aria-hidden="true" /></Button></div></div></AppHeader>
+  return <div style={{'--chat-panel-width':chatWidth.width+'px'} as CSSProperties} className={`app-shell${section === 'Mis finanzas' ? ' finance-shell' : ''}`} data-mobile-chat={mobileChat} data-primary-collapsed={false} data-context-collapsed={mobile?false:layout.panels.context} data-focus-mode={!mobile&&layout.focused}>
+    {mobile?<MobileHeader chat={mobileChat} section={section} page={page} onChat={openConversation} onApp={openMobileApp} onNavigate={(target,targetPage)=>{if(target==='Mi espacio'&&targetPage==='Conversación')openConversation();else{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));if(target==='Mis finanzas'&&targetPage==='Presupuestos')setSelectedBudget('');}}}/>:<AppHeader onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }}>      <div className="topbar"><div className="topbar-actions"><ThemeToggle /><FocusToggle layout={layout} /><Button className="secondary compact chat-toggle" aria-label="Conversación lateral" title="Conversación lateral" aria-controls="conversation-panel" disabled={fullChat} aria-expanded={chatOpen&&!fullChat} onClick={() => setChatOpen(value => !value)}><MessageSquare size={18} aria-hidden="true" /></Button></div></div></AppHeader>}
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
-    <aside id="primary-sidebar" className="sidebar" inert={layout.focused} aria-label="Menú principal">
+    {mobile&&<div className="mobile-search"><NavigationSearch onNavigate={(target,targetPage)=>{if(target==='Mi espacio'&&targetPage==='Conversación')openConversation();else{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));}}}/></div>}
+    {!mobile&&<aside id="primary-sidebar" className="sidebar" inert={layout.focused} aria-label="Menú principal">
       <nav aria-label="Navegación principal">
         {sections.map(name => <SidebarNavItem key={name} label={sectionLabel(name)} icon={<SectionIcon section={name} />} collapsed={false} disabled={busy} aria-current={name === section ? 'page' : undefined}
           onClick={() => navigate(name)} />)}
       </nav>
       <RecentLinks section={section} page={page} disabled={busy} onNavigate={(target,targetPage)=>{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));if(target==='Mis finanzas'&&targetPage==='Presupuestos')setSelectedBudget('');}}/>
       <ApiUsagePanel refreshKey={state?.chat.length ?? 0}/>
-    </aside>
-    <ContextSidebar section={section} selected={page} busy={busy} collapsed={layout.panels.context} focused={layout.focused} onToggle={() => layout.toggle('context')} finance={finance ?? undefined}
-      onSelect={value => { if (section === 'Mis finanzas' && value === 'Presupuestos') setSelectedBudget(''); setSelection(previous => selectPage(previous, section, value)); }}
+    </aside>}
+    {!mobileChat&&!(mobile&&section==='Mi espacio')&&<ContextSidebar section={section} selected={page} busy={busy} collapsed={mobile?false:layout.panels.context} focused={!mobile&&layout.focused} onToggle={() => layout.toggle('context')} finance={finance ?? undefined}
+      onSelect={value => { if(mobile&&section==='Mi espacio'&&value==='Conversación'){openConversation();return;} if (section === 'Mis finanzas' && value === 'Presupuestos') setSelectedBudget(''); setSelection(previous => selectPage(previous, section, value)); }}
       budgets={finance?.budgets?.filter(row => !row.archived)} selectedBudget={selectedBudget}
-      onBudgetSelect={id => { setSelectedBudget(id); setSelection(previous => selectPage(previous, 'Mis finanzas', 'Presupuestos')); }} />
-    <main id="contenido" aria-busy={busy} tabIndex={-1} className={chatOpen&&!fullChat ? 'with-conversation' : undefined}>
+      onBudgetSelect={id => { setSelectedBudget(id); setSelection(previous => selectPage(previous, 'Mis finanzas', 'Presupuestos')); }} />}
+    {mobileChat?<main id="contenido" className="mobile-chat-screen" aria-busy={busy} tabIndex={-1}>
+      {!state&&!error?<LoadingState variant="page" label="Cargando conversación…"/>:chat}
+      {!state&&error&&<Button variant="secondary" busy={busy} onClick={()=>void execute(refresh)}>Reintentar carga</Button>}
+    </main>:<main id="contenido" aria-busy={busy} tabIndex={-1} className={!mobile&&chatOpen&&!fullChat ? 'with-conversation' : undefined}>
 
       <div className="section-context-bar"><BreadcrumbNav section={section} page={page} busy={busy}
         detail={section === 'Mis finanzas' && page === 'Presupuestos' && selectedBudget ? finance?.budgets?.find(row => row.id === selectedBudget)?.name : undefined}
@@ -207,17 +217,21 @@ export function App() {
           {section === 'Configuración' && selection.Configuración === 'Mi cerebro' && <AgentSettings onChanged={()=>void refresh().catch(e=>setError(e.message))} onConnections={()=>setSelection(previous=>selectPage(previous,'Configuración','Apps conectadas'))}/>}
           {section === 'Configuración' && selection.Configuración === 'Bot' && <><BotSettings /><BotPersonality /></>}
           {section === 'Configuración' && selection.Configuración === 'Apps conectadas' && <Connections />}
-          <section hidden={selection.Configuración !== 'General'}><h2>General</h2><p>Aplicación en español, moneda financiera COP. Cambia entre el tema marfil y el modo oscuro desde la barra superior. El proveedor se configura en Apps conectadas y el agente se activa en Mi cerebro.</p><p>El acceso privado se configura en el servidor. Almacenamiento local · disco sin cifrar · sin backups automáticos configurados.</p></section>
+          <section hidden={selection.Configuración !== 'General'}><h2>General</h2><p>Aplicación en español, moneda financiera COP. Cambia entre el tema marfil y el modo oscuro desde {mobile?'el menú':'la barra superior'}. El proveedor se configura en Apps conectadas y el agente se activa en Mi cerebro.</p><p>El acceso privado se configura en el servidor. Almacenamiento local · disco sin cifrar · sin backups automáticos configurados.</p>{mobile&&section==='Configuración'&&page==='General'&&<ApiUsagePanel refreshKey={state?.chat.length??0}/>}</section>
           <section hidden={selection.Configuración !== 'Privacidad'}><h2>Privacidad</h2><p>Al activar el agente, tus mensajes, el contexto reciente y los registros consultados se envían a Google Gemini. El análisis de correo y archivos utiliza el mismo proveedor cuando lo habilitas. Telegram recibe mensajes del usuario y chat privado autorizados y devuelve allí las respuestas del agente; puedes pausar el canal en Bot. No se transmiten datos a OpenAI, bancos ni Firebase. El acceso privado se configura en el servidor; la instalación local sin contraseña solo escucha en 127.0.0.1. La app está preparada para un propietario, sin garantía multiusuario.</p></section>
           <section hidden={selection.Configuración !== 'Almacenamiento'}><h2>Almacenamiento</h2><p>SQLite local. Correos y datos personales sin cifrado. Las credenciales nuevas de Gmail, Gemini y Telegram usan cifrado con una clave en este equipo; el acceso al disco permite acceder a ambos. Conserva la base y su archivo .connectors-key juntos en tus respaldos. Sin backups ni borrados automáticos.</p></section>
         </div>
         </>}
       </div>
-    </main>
-    <aside id="conversation-panel" className="conversation-panel" aria-label="Panel de conversación" data-open={chatOpen&&!fullChat} aria-hidden={!chatOpen||fullChat} inert={!chatOpen||fullChat} onKeyDown={event => { if (event.key === 'Escape') { setChatOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="conversation-panel"]')?.focus(); } }}>
+    </main>}
+    {mobile&&<footer className="mobile-bottom-dock">
+      <div className="mobile-composer-dock"><ChatComposer mobile draft={draft} onDraft={setDraft} onSend={send} busy={busy||!state} attachments={attachments} onFiles={uploadFiles} onRemoveFile={id=>setAttachments(previous=>previous.filter(file=>file.id!==id))}/></div>
+      <MobileBottomNav active={mobileChat?'Conversación':section==='Mi espacio'?page:''} onNavigate={targetPage=>{if(targetPage==='Conversación')openConversation();else{navigate('Mi espacio');setSelection(previous=>selectPage(previous,'Mi espacio',targetPage));}}}/>
+    </footer>}
+    {!mobile&&<aside id="conversation-panel" className="conversation-panel" aria-label="Panel de conversación" data-open={chatOpen&&!fullChat} aria-hidden={!chatOpen||fullChat} inert={!chatOpen||fullChat} onKeyDown={event => { if (event.key === 'Escape') { setChatOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="conversation-panel"]')?.focus(); } }}>
       <ChatResizeHandle resize={chatWidth}/>
       <header><h2>Conversación</h2><Button className="secondary compact" aria-label="Cerrar conversación" onClick={() => { setChatOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="conversation-panel"]')?.focus(); }}>×</Button></header>
       {!fullChat&&chat}
-    </aside>
+    </aside>}
   </div>;
 }

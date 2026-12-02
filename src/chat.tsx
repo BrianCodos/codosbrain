@@ -2,7 +2,7 @@ import { Badge, Button } from './ui.tsx';
 import type { AgentFocus } from '../shared/agent-focus.ts';
 import type { FormEvent } from 'react';
 import { useId, useRef, useEffect, useState } from 'react';
-import { Paperclip } from 'lucide-react';
+import { Paperclip,ArrowUp,Brain } from 'lucide-react';
 import type { ChatMemoryDocument } from '../server/chat-memory.ts';
 import type { ChatEntry } from '../server/store.ts';
 import { AgentActionCard } from './agent-action.tsx';
@@ -14,14 +14,13 @@ function displayReply(reply: string) {
     .replace(/^Modo local sin IA: no interpreto lenguaje natural ni registro datos desde el chat\. /, '');
 }
 
-export function Chat({ entries, draft, onDraft, onSend, busy, onDecide, onConfigure, referenceLabels, error, agentReady, focus='todo',attachments=[],onFiles,onRemoveFile,onCompact,compactMemory }: {
+export function Chat({ entries, draft, onDraft, onSend, busy, onDecide, onConfigure, referenceLabels, error, agentReady, focus='todo',attachments=[],onFiles,onRemoveFile,onCompact,compactMemory,mobile=false,hideComposer=false }: {
   entries: ChatEntry[]; draft: string; onDraft: (value: string) => void;
-  onSend: (event: FormEvent) => void; busy: boolean;
+  onSend: (event: FormEvent) => void; busy: boolean; mobile?:boolean; hideComposer?:boolean;
   onDecide?:(id:string,confirm:boolean)=>void;onConfigure?:()=>void;referenceLabels?:Record<string,string>;error?:string;agentReady?:boolean;focus?:AgentFocus;
   attachments?:{id:string;name:string}[];onFiles?:(files:File[])=>void;onRemoveFile?:(id:string)=>void;onCompact?:()=>void;compactMemory?:ChatMemoryDocument|null;
 }) {
-  const commandId = useId();
-  const files=useRef<HTMLInputElement>(null),commands=useRef<HTMLDetailsElement>(null);
+  const commands=useRef<HTMLDetailsElement>(null);
   const [showHistory,setShowHistory]=useState(false);
   useEffect(()=>setShowHistory(false),[compactMemory?.version]);
   const compacted=new Set(compactMemory?.compactedIds??[]);
@@ -30,9 +29,10 @@ export function Chat({ entries, draft, onDraft, onSend, busy, onDecide, onConfig
   const conversation=useRef<HTMLDivElement>(null);
   useEffect(()=>{const element=conversation.current;if(element)element.scrollTop=element.scrollHeight;},[entries.length]);
   return <section className="panel chat" aria-label="Chat de CodosBrain">
-    <Badge>Enfoque: {focus==='todo'?'general':focus}</Badge>
+    {!mobile&&<Badge>Enfoque: {focus==='todo'?'general':focus}</Badge>}
     {agentReady===false&&<div className="agent-setup"><span>Configura y activa tu agente para conversar.</span><Button size="sm" variant="secondary" onClick={onConfigure}>Configurar agente</Button></div>}
     <div className="conversation" aria-label="Conversación guardada" ref={conversation}>
+      {mobile&&!entries.length&&<div className="mobile-chat-welcome"><Brain aria-hidden="true"/><h1>¿Qué hacemos hoy?</h1><p>Una idea, una pregunta o algo que quieras organizar.</p><div>{['¿Qué tengo pendiente?','Revisemos mi presupuesto'].map(text=><Button key={text} variant="secondary" disabled={busy} onClick={()=>onDraft(text)}>{text}</Button>)}</div></div>}
       {compactMemory&&<details className="chat-context"><summary>Memoria interna · {compacted.size} {compacted.size===1?'mensaje':'mensajes'}</summary><p>{compactMemory.summary}</p><Button type="button" variant="ghost" size="sm" onClick={()=>setShowHistory(v=>!v)}>{showHistory?'Ocultar historial':'Ver historial anterior'}</Button></details>}
       {visibleEntries.map(entry => <article className="exchange" key={entry.id}>
         <div className="message user"><strong>Tú</strong><p>{entry.text}</p>{entry.attachments?.map(file=><a className="chat-file-link" key={file.id} href={'/api/documents/'+file.id+'/file'} download>{file.name}</a>)}</div>
@@ -43,18 +43,28 @@ export function Chat({ entries, draft, onDraft, onSend, busy, onDecide, onConfig
         {entry.agent?.status==='failed'&&<Button size="sm" variant="ghost" disabled={busy} onClick={()=>onDraft(entry.text)}>Volver a preparar consulta</Button>}
       </article>)}
     </div>
-    <div className="chat-controls"><details className="chat-commands" ref={commands}><summary>Comandos</summary><div>{['¿Qué tengo pendiente?', '/finanzas', '/agenda', '/memoria', '/notas', '/nota', '/documentos', '/todo', '/ayuda'].map(command =>
-      <Button type="button" size="sm" variant="ghost" key={command} disabled={busy} onClick={() => {onDraft(command);if(commands.current)commands.current.open=false;}}>{command}</Button>)}</div></details>
+    <div className="chat-controls"><div className="chat-command-context"><details className="chat-commands" ref={commands}><summary>Comandos</summary><div>{['¿Qué tengo pendiente?', '/finanzas', '/agenda', '/memoria', '/notas', '/nota', '/documentos', '/todo', '/ayuda'].map(command =>
+      <Button type="button" size="sm" variant="ghost" key={command} disabled={busy} onClick={() => {onDraft(command);if(commands.current)commands.current.open=false;}}>{command}</Button>)}</div></details>{mobile&&<span className="chat-focus" aria-label="Enfoque actual">{focus==='todo'?'general':focus}</span>}</div>
       <Button type="button" variant="ghost" size="sm" disabled={busy||!onCompact||agentReady===false} onClick={onCompact}>Compactar chat</Button>
     </div>
     <div className="chat-operation-status" role="status">{busy?'Procesando tu solicitud…':''}</div>
     {error&&<p role="alert" className="error">{error}</p>}
-    <form onSubmit={onSend} className="composer">
+    {!hideComposer&&<ChatComposer draft={draft} onDraft={onDraft} onSend={onSend} busy={busy} mobile={mobile} attachments={attachments} onFiles={onFiles} onRemoveFile={onRemoveFile}/>}
+
+  </section>;
+}
+
+export function ChatComposer({draft,onDraft,onSend,busy,mobile=false,attachments=[],onFiles,onRemoveFile}:{
+ draft:string;onDraft:(value:string)=>void;onSend:(event:FormEvent)=>void;busy:boolean;mobile?:boolean;
+ attachments?:{id:string;name:string}[];onFiles?:(files:File[])=>void;onRemoveFile?:(id:string)=>void;
+}){
+ const commandId=useId(),files=useRef<HTMLInputElement>(null),messageInput=useRef<HTMLTextAreaElement>(null);
+ useEffect(()=>{const input=messageInput.current;if(input){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,144)+'px';}},[draft,mobile]);
+ return (    <form onSubmit={onSend} className="composer">
       {attachments.length>0&&<ul className="chat-attachments">{attachments.map(file=><li key={file.id}><span>{file.name}</span><Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={'Quitar '+file.name} onClick={()=>onRemoveFile?.(file.id)}>×</Button></li>)}</ul>}
       <input ref={files} type="file" multiple hidden aria-label="Adjuntar fotos o documentos" accept={attachmentAccept} disabled={busy} onChange={e=>{if(e.target.files?.length)onFiles?.(Array.from(e.target.files));e.target.value='';}}/>
-      <div><Button type="button" variant="ghost" icon={<Paperclip size={18}/>} iconOnly aria-label="Adjuntar archivo" title="Adjuntar imagen, audio o documento" disabled={busy||!onFiles} onClick={()=>files.current?.click()}/><input id={commandId} aria-label="Escribe a CodosBrain" value={draft} onChange={event => onDraft(event.target.value)}
-        maxLength={4000} required={!attachments.length} disabled={busy} autoComplete="off" />
-        <Button type="submit" busy={busy} disabled={!draft.trim()&&!attachments.length}>Enviar</Button></div>
-    </form>
-  </section>;
+      <div><Button type="button" variant="ghost" icon={<Paperclip size={18}/>} iconOnly aria-label="Adjuntar archivo" title="Adjuntar imagen, audio o documento" disabled={busy||!onFiles} onClick={()=>files.current?.click()}/>{mobile?<textarea ref={messageInput} id={commandId} aria-label="Escribe a CodosBrain" placeholder="Escribe o adjunta algo…" rows={1} value={draft} onChange={event=>onDraft(event.target.value)} maxLength={4000} required={!attachments.length} disabled={busy}/>:<input id={commandId} aria-label="Escribe a CodosBrain" value={draft} onChange={event => onDraft(event.target.value)}
+        maxLength={4000} required={!attachments.length} disabled={busy} autoComplete="off" />}
+        <Button type="submit" busy={busy} iconOnly={mobile} aria-label={mobile?'Enviar':undefined} disabled={!draft.trim()&&!attachments.length}>{mobile?<ArrowUp aria-hidden="true"/>:'Enviar'}</Button></div>
+    </form>);
 }
