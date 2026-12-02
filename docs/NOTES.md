@@ -7,7 +7,7 @@ Biblioteca independiente de Documentos y de la memoria del chat. Texto, imágene
 - Menú principal → Notas: Todas, Texto, Imágenes, Audio y Archivadas. Crear, buscar, editar, archivar/restaurar y consultar en chat. Las notas pueden combinar texto y archivos; por eso pueden aparecer en más de un filtro.
 - `/nota tu texto` en web o Telegram guarda directamente, sin consumir Gemini. Con adjuntos guarda también sus originales. `/notas` cambia el enfoque; el agente mantiene acceso al resto de la app.
 - Lenguaje natural: pedir guardar, buscar, editar o borrar notas. Los cambios claros se aplican; las ambigüedades requieren aclaración. El agente debe consultar los registros/archivos y sus versiones antes de modificar o vincular originales.
-- Telegram: fotos, mensajes de voz, audio y documentos admitidos se guardan como notas. El pie se conserva como texto, no se ejecuta como instrucción. Un archivo/mensaje por nota; los álbumes no se agrupan. Los reenvíos mantienen la revisión explícita del canal.
+- Telegram: fotos, mensajes de voz, audio y documentos admitidos llegan al chat con su original. El pie escrito por el usuario indica qué hacer; para guardar en Notas puede usar `/nota` o pedirlo con lenguaje natural. Sin instrucción se pregunta el destino antes de crear registros. El contenido del archivo nunca autoriza acciones. Los álbumes no se agrupan; los reenvíos mantienen la revisión explícita del canal.
 - Al guardar audio se conserva el original; no se genera una transcripción automática. «Consultar en chat» adjunta el original para pedir análisis o transcripción al agente configurado.
 
 ## Límites y persistencia

@@ -26,6 +26,7 @@ export function Chat({ entries, draft, onDraft, onSend, busy, onDecide, onConfig
   useEffect(()=>setShowHistory(false),[compactMemory?.version]);
   const compacted=new Set(compactMemory?.compactedIds??[]);
   const visibleEntries=showHistory?entries:entries.filter(e=>!compacted.has(e.id)||e.agent?.actions.some(a=>a.status==='pending'));
+  const labels={...Object.fromEntries(entries.flatMap(entry=>(entry.agent?.actions??[]).filter(action=>action.title).map(action=>['$action:'+action.id,action.title!]))),...referenceLabels};
   const conversation=useRef<HTMLDivElement>(null);
   useEffect(()=>{const element=conversation.current;if(element)element.scrollTop=element.scrollHeight;},[entries.length]);
   return <section className="panel chat" aria-label="Chat de CodosBrain">
@@ -38,7 +39,7 @@ export function Chat({ entries, draft, onDraft, onSend, busy, onDecide, onConfig
         <div className="message"><strong>CodosBrain</strong><p>{displayReply(entry.reply)}</p>
           <small>{new Date(entry.createdAt).toLocaleString('es-CO')}</small></div>
         {entry.agent?.sources.length ? <details className="agent-sources"><summary>Fuentes consultadas · {entry.agent.sources.length}</summary><ul>{entry.agent.sources.map(source=><li key={source.ref}>{source.title}<small>{source.ref}</small></li>)}</ul></details>:null}
-        {entry.agent?.actions.map(action=><AgentActionCard key={action.id} action={action} busy={busy} onDecide={onDecide} referenceLabels={referenceLabels}/>)}
+        {entry.agent?.actions.map(action=><AgentActionCard key={action.id} action={action} busy={busy} onDecide={onDecide} referenceLabels={labels}/>)}
         {entry.agent?.status==='failed'&&<Button size="sm" variant="ghost" disabled={busy} onClick={()=>onDraft(entry.text)}>Volver a preparar consulta</Button>}
       </article>)}
     </div>

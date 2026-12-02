@@ -66,7 +66,7 @@ const pageIcons: Record<string, LucideIcon> = {
 export function PageIcon({ page }: { page: string }) { const Icon = pageIcons[page] ?? Info; return <Icon className="nav-icon" strokeWidth={1.6} aria-hidden="true" focusable="false" />; }
 
 export function contextualNote(section: Section, page: string, finance?: FinanceData): string {
-  if (section === 'Notas') return 'Guarda texto con /nota, imágenes y audio desde el chat o Telegram. Conserva y consulta tus originales aquí.';
+  if (section === 'Notas') return 'Guarda texto con /nota o pide guardar imágenes y audio desde el chat o Telegram. Conserva y consulta tus originales aquí.';
   if (section === 'Pappy') return ({ Resumen: 'Un vistazo a su cuidado y lo próximo en familia.', Perfil: 'Datos personales, escolares y medidas.', Calendario: 'Días con cada responsable, citas y recordatorios.', Salud: 'Citas, medicamentos, exámenes y resultados.', Comidas: 'Menú familiar y recetario.', Recordatorios: 'Tareas, responsables y seguimiento.', Documentos: 'Archivos familiares guardados en este equipo.', Acuerdos: 'Propuestas, aceptaciones y anexos.', Contactos: 'Personas de referencia para su cuidado.', Archivados: 'Consulta y recupera registros conservados.', Configuración: 'Responsables y almacenamiento del espacio familiar.' } as Record<string,string>)[page] ?? '';
   if (section === 'Suscripciones') return page === 'Archivadas' ? 'Registros conservados. Archivarlos no cancela el servicio.' : 'Servicios y renovaciones registrados por ti.';
   if (section === 'Mis finanzas') {

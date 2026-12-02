@@ -4,6 +4,7 @@ import {InputError,type openStore} from './store.ts';
 import type {CentralAgent} from './agent.ts';
 import type {PrivateBotSettings} from './telegram-settings.ts';
 import {messageMedia,downloadTelegramMedia,type TelegramMedia} from './telegram-media.ts';
+import {attachmentOnlyMessage} from '../shared/chat-input.ts';
 
 interface ChannelState {enabled:boolean;epoch:number;since:number;offset:number;lastPollAt:string;lastReceivedAt:string;lastSentAt:string;error:string;version:number}
 interface Delivery {id:number;epoch:number;text:string;notice?:string;reply?:string[];sent:number;done:boolean;media?:TelegramMedia;attachmentId?:string}
@@ -80,8 +81,8 @@ export class TelegramChannel {
       delivery.attachmentId=this.store.documents.upload({name:delivery.media.name,mimeType:delivery.media.mimeType,data,idempotencyKey:`tg-file:${c.botId}:${c.userId}:${delivery.id}`}).id;this.store.telegramDelivery.put(route,delivery);
      }catch(error){if(error instanceof InputError)reply=error.message;else throw error;}
     }
-    if(!reply&&/^\/(?:start|help|ayuda)(?:@\w+)?(?:\s.*)?$/i.test(delivery.text))reply='Estoy conectado a CodosBrain. Puedes consultar tu información y pedirme crear, editar o borrar registros. Si falta claridad, te preguntaré. Usa /nota seguido de tu texto para guardarlo en Notas. Las fotos y audios se guardan allí con su original. Usa /finanzas, /agenda, /memoria, /notas o /todo para cambiar el enfoque.';
-    if(!reply){try{const result=await this.agent.send({text:delivery.media?'/nota '+(delivery.text||(delivery.media.mimeType.startsWith('audio/')?'Nota de voz':'Imagen o archivo recibido')):delivery.text,attachmentIds:delivery.attachmentId?[delivery.attachmentId]:[],idempotencyKey:`tg:${c.botId}:${c.userId}:${delivery.id}`},'telegram',valid);reply=result.reply;}catch(error){reply=error instanceof InputError?error.message:'No pude completar la consulta. Inténtalo de nuevo.';}}
+    if(!reply&&!delivery.media&&/^\/(?:start|help|ayuda)(?:@\w+)?(?:\s.*)?$/i.test(delivery.text))reply='Estoy conectado a CodosBrain. Dime con tus palabras qué quieres consultar, crear, editar o borrar. Puedes adjuntar fotos, audio y documentos con tu instrucción; si falta claridad te preguntaré. Usa /nota seguido de tu texto para guardar en Notas, o /finanzas, /agenda, /memoria, /notas y /todo para cambiar el enfoque.';
+    if(!reply){try{const result=await this.agent.send({text:delivery.text||attachmentOnlyMessage,attachmentIds:delivery.attachmentId?[delivery.attachmentId]:[],idempotencyKey:`tg:${c.botId}:${c.userId}:${delivery.id}`},'telegram',valid);reply=result.reply;}catch(error){reply=error instanceof InputError?error.message:'No pude completar la consulta. Inténtalo de nuevo.';}}
     delivery.reply=splitReply(reply||'No se obtuvo una respuesta. Inténtalo de nuevo.');this.store.telegramDelivery.put(route,delivery);
    }
    while(delivery.sent<delivery.reply.length){if(!valid())return false;await this.api(c,'sendMessage',{chat_id:c.chatId,text:delivery.reply[delivery.sent],link_preview_options:{is_disabled:true}});delivery.sent++;this.store.telegramDelivery.put(route,delivery);const state=this.store.telegramDelivery.state(route);this.store.telegramDelivery.putState(route,{...state,lastSentAt:new Date().toISOString(),error:''});this.notify('Telegram · respuesta entregada');}

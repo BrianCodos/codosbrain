@@ -39,7 +39,7 @@ export function Notes({page,revision,onChat}:{page:string;revision:number;onChat
    <small className="muted">Texto, imágenes, audio o documentos. Hasta 3 archivos, 6 MB cada uno y 12 MB en total.</small>
    <div className="note-actions"><Button type="button" variant="secondary" icon={<Paperclip size={16}/>} disabled={busy||files.length>=3} onClick={()=>input.current?.click()}>Adjuntar</Button><Button type="submit" busy={busy} disabled={!title.trim()||!text.trim()&&!files.length}>Guardar nota</Button><Button type="button" variant="ghost" disabled={busy} onClick={()=>setEditing(undefined)}>Cancelar</Button></div>
   </form></Surface>}
-  {!filtered.length&&<EmptyState icon={<StickyNote/>} title={query?'No hay notas que coincidan':'Todavía no hay notas aquí'}>Crea una nota o envía texto con /nota, fotos o audios a tu bot de Telegram.</EmptyState>}
+  {!filtered.length&&<EmptyState icon={<StickyNote/>} title={query?'No hay notas que coincidan':'Todavía no hay notas aquí'}>Crea una nota, usa /nota o adjunta un archivo al chat o Telegram y pide guardarlo aquí.</EmptyState>}
   <div className="notes-grid">{filtered.map(note=><Surface as="article" className="note-card" key={note.id}>
    <div className="note-heading"><h2>{note.title}</h2><Badge>{note.source.startsWith('Telegram')?'Telegram':note.source.startsWith('Chat')?'Chat':'Web'}</Badge></div>
    {note.text&&<p className="note-text">{note.text}</p>}

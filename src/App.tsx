@@ -4,6 +4,7 @@ import { AppHeader } from './app-header.tsx';
 import { ApiUsagePanel } from './api-usage-panel.tsx';
 import {Documents,readChatFile} from './documents.tsx';
 import {Notes} from './notes.tsx';
+import {attachmentOnlyMessage} from '../shared/chat-input.ts';
 import type {DocumentRecord} from '../server/documents.ts';
 import type {ChatMemoryDocument} from '../server/chat-memory.ts';
 import {useChatWidth,ChatResizeHandle} from './chat-resize.tsx';
@@ -98,7 +99,7 @@ export function App() {
   function send(event: FormEvent) {
     event.preventDefault();
     void execute(async () => {
-      const saved = await create<ChatEntry>('/chat', { text: draft.trim()||'Analiza los archivos adjuntos.', attachmentIds:attachments.map(f=>f.id) });
+      const saved = await create<ChatEntry>('/chat', { text: draft.trim()||attachmentOnlyMessage, attachmentIds:attachments.map(f=>f.id) });
       setAttachments([]);
       if(saved.agent?.actions.some(action=>action.status==='applied'))setAgentRevision(n=>n+1);
       setDraft('');
