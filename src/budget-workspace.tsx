@@ -111,7 +111,7 @@ export function BudgetWorkspace({ data, selectedId, onSelect, onArchive, ...acti
           <p>{money(row.spentCop)} registrados <span className="muted">/ {money(row.allocatedCop)}</span></p>
           <div className="category-actions"><Button className="secondary" aria-pressed={!!row.completed} disabled={actions.busy} onClick={() => void toggleCategory(row)}>{row.completed ? '✓ Completada' : 'Completar'}</Button>
             <Button className="secondary" disabled={actions.busy} onClick={() => open('expense', row)}>+ Gasto</Button></div>
-          <details className="category-history"><summary>Ver movimientos</summary><History rows={movements.filter(item => item.category === row.name)} accounts={data.accounts} /></details>
+          <details className="category-history"><summary>Ver movimientos</summary><History onSupportsChanged={actions.refresh} rows={movements.filter(item => item.category === row.name)} accounts={data.accounts} /></details>
         </article>)}{!rows.length && <p className="muted">Este grupo aún no tiene categorías. Usa «+ Categoría» y escribe el nombre del grupo.</p>}</div>
       </details>;
     })}{!groups.length && <Empty title="Organiza tu primer grupo"><p>Añade categorías para distribuir tu presupuesto.</p></Empty>}</div>}
@@ -127,7 +127,7 @@ export function BudgetWorkspace({ data, selectedId, onSelect, onArchive, ...acti
       const total = sum(filtered.filter(row => (row.group || 'Sin grupo') === group), 'allocatedCop');
       return <div className="chart-row" key={group}><span>{group}</span><div className="chart-track"><div className={`tone-${index % 4}`} style={{ width: `${Math.min(100, ratio(total, allocated))}%` }} /></div><strong>{money(total)}</strong></div>;
     })}</div><p className="muted">Asignaciones de categorías; no representan gastos adicionales.</p></section>}
-    {view === 'Historial' && <History rows={history} accounts={data.accounts} />}
+    {view === 'Historial' && <History onSupportsChanged={actions.refresh} rows={history} accounts={data.accounts} />}
     <details className="finance-explanation"><summary>Cómo se calcula este presupuesto</summary><p>Ejecutado incluye al menos la asignación de las categorías completadas. Completarlas no registra gastos ni debita cuentas. Los gastos registrados corresponden al historial.</p>
       {budget.source && <p>{budget.source}. {budget.periodNote}</p>}</details>
   </div>;

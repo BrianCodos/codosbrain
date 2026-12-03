@@ -1,4 +1,4 @@
-import { Component, useState, type ReactNode } from 'react';
+import { Component, useState, useRef, type ReactNode } from 'react';
 import { accountMinor, inputMinor } from './account-money.ts';
 import { BudgetView } from './monymi/components/BudgetView.tsx';
 import { ExpenseView } from './monymi/components/ExpenseView.tsx';
@@ -11,6 +11,7 @@ import { ConfirmProvider } from './monymi/contexts/ConfirmContext.tsx';
 import { NotificationProvider } from './monymi/contexts/NotificationContext.tsx';
 import { toMonymiBudgets, toMonymiAccounts, exactDisplayNumber } from './monymi-adapter.ts';
 import { request, pendingKey } from './api.ts';
+import {uploadExpenseSupport} from './expense-supports.tsx';
 import { FinanceForm } from './finance-form.tsx';
 import type { FinanceActions, FinanceData } from './finance-ui.tsx';
 
@@ -26,6 +27,7 @@ export function MonymiWorkspace({ data, selectedBudget, onSelectBudget, actions,
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const currentData=useRef(data);currentData.current=data;
   const budgets = toMonymiBudgets(data);
   const accounts = toMonymiAccounts(data);
   const investmentCop = exactDisplayNumber((data.investmentTotals ?? []).find(r => r.currency === 'COP')?.valueMinor ?? '0');
@@ -42,7 +44,7 @@ export function MonymiWorkspace({ data, selectedBudget, onSelectBudget, actions,
       isPaid: r.attended, amount: exactDisplayNumber(r.amountCop), nextNotificationAt: r.date + 'T12:00:00', createdAt: r.createdAt })) };
   const active = budgets.find(b => b.id === selectedBudget && !b.isArchived) ?? budgets.find(b => !b.isArchived);
   const record = (kind: string, id: string) => {
-    const row = (data[kind] ?? []).find(r => r.id === id);
+    const row = (currentData.current[kind] ?? []).find(r => r.id === id);
     if (!row) throw new Error('Registro no disponible; actualiza la página.');
     return row;
   };
@@ -74,9 +76,14 @@ export function MonymiWorkspace({ data, selectedBudget, onSelectBudget, actions,
   }
   async function addExpense(budgetId: string, categoryId: string, value: number, description: string, _manual: boolean,
     accountId?: string, file?: File | null, date?: string) {
-    if (file) throw new Error('Los adjuntos todavía no están habilitados en modo local.');
+    const fileIds=file?[(await uploadExpenseSupport(file)).id]:[];
     await save('movements', { budgetId, category: record('categories', categoryId).name, amountCop: amount(value),
-      concept: description, kind: 'expense', accountId: accountId ?? '', date: date ?? new Date().toLocaleDateString('en-CA') });
+      concept: description, kind: 'expense',fileIds, accountId: accountId ?? '', date: date ?? new Date().toLocaleDateString('en-CA') });
+  }
+  async function uploadReceipt(_budgetId:string,id:string,file:File){
+    const doc=await uploadExpenseSupport(file),current=record('movements',id);
+    if(current.fileIds?.includes(doc.id))return;
+    await save('expense-supports',{id,version:current.version,fileIds:[...(current.fileIds??[]),doc.id]});
   }
   return <div className="monymi-app dark">
     <NotificationProvider><ConfirmProvider>
@@ -128,7 +135,7 @@ export function MonymiWorkspace({ data, selectedBudget, onSelectBudget, actions,
           id, version: m.version, concept: updates.description ?? m.concept,
           amountCop: updates.amount === undefined ? m.amountCop : amount(updates.amount), accountId: updates.moneySourceId ?? '' }); }}
         onDeleteGlobalBudget={unavailable} onDeleteCategory={unavailable} onDeleteCategoryGroup={unavailable}
-        onDeleteExpense={unavailable} onUploadReceipt={unavailable} onRemoveReceipt={unavailable}
+        onDeleteExpense={unavailable} onUploadReceipt={uploadReceipt} onRemoveReceipt={async(_budgetId,id)=>{const current=record('movements',id);await save('expense-supports',{id,version:current.version,fileIds:[]});}}
         onShareBudget={unavailable} onUnshareBudget={unavailable}
       />}
       </fieldset>}

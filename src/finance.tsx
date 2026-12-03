@@ -111,7 +111,7 @@ export function Finance({ data, page, selectedBudget, onSelectBudget, onNavigate
         </section><section className="panel"><FinanceHeader title="Próximos pagos"><Button className="text-button" onClick={() => onNavigate('Calendario de pagos')}>Ver calendario →</Button></FinanceHeader>
           <PaymentList items={[...calendar.filter(row=>!row.attended).map(row=>({id:row.id,title:row.concept,date:row.date,amountCop:row.amountCop})), ...upcomingPreviewPayments().map(row=>({id:row.id,title:row.title,date:row.start,amountCop:row.amountCop}))].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5)} />
         </section></div>
-        <section className="panel"><FinanceHeader title="Últimos movimientos"><Button className="text-button" onClick={() => onNavigate('Movimientos')}>Ver todos →</Button></FinanceHeader><History rows={[...movements].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6)} accounts={accounts} /></section>
+        <section className="panel"><FinanceHeader title="Últimos movimientos"><Button className="text-button" onClick={() => onNavigate('Movimientos')}>Ver todos →</Button></FinanceHeader><History onSupportsChanged={actions.refresh} rows={[...movements].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6)} accounts={accounts} /></section>
       </>)}
       {renderView('Presupuestos', <BudgetWorkspace data={data} selectedId={selectedBudget} onSelect={onSelectBudget} {...actions} onArchive={setConfirmation} />)}
       {renderView('Movimientos', <>
@@ -123,7 +123,7 @@ export function Finance({ data, page, selectedBudget, onSelectBudget, onNavigate
         <details className="panel expense-disclosure"><summary>Ingresar gasto</summary><MonymiBoundary fallback={<p>Usa el formulario de movimiento para importes de precisión extendida.</p>}>
           <MonymiWorkspace data={data} page="Registrar gasto" selectedBudget={selectedBudget} onSelectBudget={onSelectBudget} actions={actions} />
         </MonymiBoundary></details>
-        <section className="panel"><History rows={visibleMovements} accounts={accounts} showSummary /></section>
+        <section className="panel"><History onSupportsChanged={actions.refresh} rows={visibleMovements} accounts={accounts} showSummary /></section>
       </>)}
       {renderView('Cuentas', <>
         <FinanceHeader toolbar title="Mis cuentas"><Button disabled={actions.busy} onClick={() => edit('Crear cuenta', 'accounts', [

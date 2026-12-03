@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import {expenseFiles,expenseReceipts} from './expense-supports.ts';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { InputError, textField, type Expense } from './store.ts';
 import { positionValueMinor, positionUnitMinor } from '../src/investment-model.ts';
@@ -59,9 +60,10 @@ export function financeStore(db: DatabaseSync, owner: string) {
   function movements(): FinanceRecord[] {
     const legacy = db.prepare('SELECT payload FROM expenses WHERE owner=? ORDER BY rowid').all(owner)
       .map(row => JSON.parse(row.payload as string) as Expense);
-    return [...legacy.map(row => ({ version: 1, kind: 'expense', accountId: '', budgetId: '', source: 'Formulario local / registro anterior', ...row })), ...list('incomes')];
+    return [...legacy.map(row => ({ version: 1, kind: 'expense', accountId: '', budgetId: '', source: 'Formulario local / registro anterior', ...row,receipts:expenseReceipts(db,owner,row.fileIds) })), ...list('incomes')];
   }
   function updateExpense(record: FinanceRecord) {
+    record={...record,receipts:expenseReceipts(db,owner,record.fileIds)};
     const row = db.prepare('SELECT key FROM expenses WHERE owner=? AND json_extract(payload,\'$.id\')=?').get(owner, record.id);
     if (!row) throw new InputError('Gasto no disponible.');
     db.prepare('UPDATE expenses SET payload=? WHERE owner=? AND key=?').run(JSON.stringify(record), owner, row.key as string);
@@ -73,6 +75,7 @@ export function financeStore(db: DatabaseSync, owner: string) {
       category: textField(input.category, 'Categoría', 80), date: date(input.date),
       kind: choice(input.kind, ['income', 'expense']), accountId: input.accountId || '',
       budgetId: input.budgetId || '', source,
+      fileIds: expenseFiles(db,owner,input.fileIds),
       idempotencyKey: textField(input.idempotencyKey, 'Clave', 128),
     };
     if (valid.accountId) requireRecord('accounts', valid.accountId, 'Cuenta');
@@ -193,6 +196,10 @@ export function financeStore(db: DatabaseSync, owner: string) {
           budgetCop: integer(input.budgetCop || '0', true), interestRate, version: kind === 'edit-account' ? current.version + 1 : 1 });
       } else if (kind === 'movements') {
         result = movement(input, base.id, origin);
+      } else if (kind === 'expense-supports') {
+        const current=movements().find(row=>row.id===input.id&&row.kind==='expense');
+        if(!current||input.version!==current.version)throw new InputError('El gasto cambió o no está disponible.');
+        result=updateExpense({...current,fileIds:expenseFiles(db,owner,input.fileIds),version:current.version+1});
       } else if (kind === 'edit-movement') {
         const current = movements().find(row => row.id === input.id && row.kind === 'expense');
         if (!current) throw new InputError('Gasto no disponible.');
@@ -202,14 +209,14 @@ export function financeStore(db: DatabaseSync, owner: string) {
         const accountId = input.accountId || '';
         if (accountId) requireRecord('accounts', accountId, 'Cuenta');
         result = updateExpense({ ...current, concept: textField(input.concept, 'Concepto'),
-          amountCop: integer(input.amountCop), accountId, version: current.version + 1 });
+          amountCop: integer(input.amountCop), accountId, ...(input.fileIds!==undefined?{fileIds:expenseFiles(db,owner,input.fileIds)}:{}), version: current.version + 1 });
       } else if (kind === 'edit-ledger') {
         const current=movements().find(r=>r.id===input.id);
         if(!current||current.version!==input.version)throw new InputError('El movimiento cambió o no existe.');
         if(current.kind!==input.kind)throw new InputError('No se puede cambiar el tipo de movimiento.');
         if(list('payments').some(r=>r.movementId===current.id))throw new InputError('Edita el abono desde su deuda.');
         // Reuse the same reference/date/money validation as creation, then replace atomically.
-        const temporary=movement({...input,idempotencyKey:key+':edit'},randomUUID(),current.source);
+        const temporary=movement({...input,fileIds:input.fileIds??current.fileIds,idempotencyKey:key+':edit'},randomUUID(),current.source);
         const revised={...current,...temporary,id:current.id,createdAt:current.createdAt,idempotencyKey:current.idempotencyKey,version:current.version+1};
         if(current.kind==='expense'){
           db.prepare('DELETE FROM expenses WHERE owner=? AND key=?').run(owner,key+':edit');result=updateExpense(revised);

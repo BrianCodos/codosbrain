@@ -1,3 +1,4 @@
+import {ExpenseSupports} from '../../expense-supports.tsx';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Expense, BudgetCategory, MoneySource } from '../types.ts';
 import { Calendar, Wallet, Trash2, Edit2, Search, Filter, X, Paperclip, Loader2, CheckCircle2, AlertCircle, Eye } from 'lucide-react';
@@ -470,29 +471,7 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
             cellClassName: 'w-20 md:w-28',
             render: (expense) => (
                 <div className="flex items-center justify-end gap-1">
-                    {expense.receipt ? (
-                        // A diferencia de editar/borrar/adjuntar (opacity-0
-                        // group-hover), este queda siempre visible: en un
-                        // link compartido no hay hover en celular, así que un
-                        // ícono que solo aparece al pasar el mouse queda
-                        // invisible para esos visitantes.
-                        <a
-                            href={expense.receipt.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20 transition-colors"
-                            title="Ver soporte"
-                        >
-                            <Eye size={14} />
-                        </a>
-                    ) : false && (
-                        <ReceiptUploadButton
-                            expenseId={expense.id}
-                            uploading={receiptUploadState[expense.id] === 'uploading'}
-                            onUpload={handleUploadReceipt}
-                        />
-                    )}
+                    <ExpenseSupports receipts={expense.receipts ?? (expense.receipt?[expense.receipt]:[])} expenseName={expense.description} onUpload={onUploadReceipt ? file=>onUploadReceipt(expense.id,file) : undefined}/>
                     {onEditExpense && (
                         <button
                             onClick={(e) => {
@@ -546,8 +525,7 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
                     <p>No se encontraron gastos con esos filtros</p>
                 </div>
             ) : (
-                <Table
-                    columns={columns}
+                <Table className="expense-table" columns={columns}
                     data={sortedExpenses}
                     rowKey={(expense) => expense.id}
                     sortField={sortField}

@@ -1,3 +1,4 @@
+import {ExpenseSupports} from '../../expense-supports.tsx';
 import { categorySwatches, defaultCategoryColor, chartTheme } from '../../design-system.ts';
 import { TableFrame } from '../../data-table.tsx';
 import { PageToolbar } from '../../page-toolbar.tsx';
@@ -139,16 +140,10 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
     }, []);
 
     return (
-        <div ref={setNodeRef} style={{
-            ...style,
-            backgroundColor: groupColor && !category.isCompleted ? `${groupColor}15` : undefined
-        }} className={`rounded-xl border transition-all relative ${category.isCompleted
-            ? `bg-slate-50 dark:bg-slate-800 ${!groupColor ? 'border-slate-100 dark:border-slate-700' : 'border-transparent'} shadow-sm opacity-80`
-            : `hover:shadow-md ${!groupColor ? 'bg-slate-50 dark:bg-slate-800' : ''} border-slate-100 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-700`
-            }`}>
+        <div ref={setNodeRef} style={style} className="budget-category-card" data-completed={category.isCompleted || undefined}>
 
             {/* Mobile View - Compact (2 Rows) */}
-            <div className="flex flex-col pt-2 pb-1.5 px-2 gap-1.5 lg:hidden" onClick={onToggleExpand}>
+            <div className="budget-category-mobile" onClick={onToggleExpand}>
                 {/* Row 1: Header & Values */}
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 min-w-0 overflow-hidden flex-1">
@@ -283,19 +278,17 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
 
             {/* Desktop View - Hidden on Mobile */}
             <div
-                className="w-full text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer group rounded-t-xl hidden lg:block"
+                className="budget-category-desktop group"
                 onClick={onToggleExpand}
             >
                 {/* sección de lista de las categorias */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center p-1">
+                <div className="budget-category-line">
                     {/* Columna 1: Título y Valor (Disponible) */}
-                    <div className={`lg:col-span-5 flex items-center justify-between gap-4 pr-4 border-r border-transparent lg:border-slate-100 dark:lg:border-slate-700 ${groupColor ? 'pl-11' : ''}`}>
+                    <div className="budget-category-identity">
                         {/* Sección de Título */}
                         <div className="budget-group-label flex items-center gap-2 min-w-0 flex-1">
-                            <ChevronDown
-                                size={18}
-                                className={`text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all ${isExpanded ? '-rotate-180' : ''}`}
-                            />
+                            <button type="button" aria-expanded={isExpanded} aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} categoría ${category.name}`}
+                                onClick={e => { e.stopPropagation(); onToggleExpand(); }}><ChevronDown size={16} className={isExpanded ? '' : '-rotate-90'}/></button>
                             <div
                                 className="h-3 w-3 rounded-full shrink-0 shadow-sm"
                                 style={{ backgroundColor: groupColor || stats.color }}
@@ -324,7 +317,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                     </div>
 
                     {/* Columna 2: Barra e Iconos */}
-                    <div className="lg:col-span-7 flex items-center gap-4">
+                    <div className="budget-category-metrics">
                         {/* Barra de Progreso y Estadísticas */}
                         <CategoryProgressBar
                             className="flex-1"
@@ -334,7 +327,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                         />
 
                         {/* Acciones de escritorio */}
-                        <div className="hidden lg:flex items-center gap-1 pl-2">
+                        <div className="budget-category-actions">
                             <button
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -529,181 +522,35 @@ const SortableGroupItem: React.FC<SortableGroupItemProps> = ({
     const IconComponent = group.icon && GROUP_ICONS[group.icon as keyof typeof GROUP_ICONS] ? GROUP_ICONS[group.icon as keyof typeof GROUP_ICONS] : Folder;
 
     return (
-        // card grouo que contiene las categorias
-        <div ref={setNodeRef} style={style} className="space-y-1">
-            <div className="group w-full px-1 lg:px-2 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700 bg-white dark:bg-slate-900 shadow-sm relative">
-
-                {/* Mobile View - Compact */}
-                <div className="flex flex-col pt-2 pb-1.5 px-2 gap-1.5 lg:hidden" onClick={() => toggleGroupExpand(group.id)}>
-                    {/* Top Row: Name and Values */}
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 min-w-0 overflow-hidden flex-1">
-                            {/* Drag & Chevron */}
-                            <div className="flex items-center -ml-1 shrink-0">
-                                <button
-                                    aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} grupo ${group.name}`} aria-expanded={isExpanded} onClick={(e) => { e.stopPropagation(); toggleGroupExpand(group.id); }}
-                                    className="p-1 text-slate-400"
-                                >
-                                    <ChevronDown size={16} className={`transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`} />
-                                </button>
-                                <div {...attributes} {...listeners} aria-label="Reordenar elemento" className="text-slate-300 p-1" onClick={(e) => e.stopPropagation()}>
-                                    <GripVertical size={14} />
-                                </div>
-                            </div>
-
-                            {/* Icon & Name */}
-                            <div className="p-1 rounded-md shrink-0" style={{ backgroundColor: `${color}15`, color: color }}>
-                                <IconComponent size={14} />
-                            </div>
-                            <span className="text-sm font-bold text-slate-900 dark:text-white truncate" title={group.name}>{group.name}</span>
-                        </div>
-
-                        {/* Right Side: Totals & Edit */}
-                        <div className="flex items-center gap-2 shrink-0 ml-1">
-                            <div className="flex flex-col items-end leading-none">
-                                <div className="flex items-center gap-2 text-xs">
-                                    <span className="text-slate-500 font-medium">{formatCurrency(groupTotalSpent)}</span>
-                                    <span className="font-bold" style={{ color: color }}>{formatCurrency(groupTotalAllocated)}</span>
-                                </div>
-                            </div>
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEditingGroup({ id: group.id, name: group.name, color: group.color, icon: group.icon });
-                                    setIsEditingGroup(true);
-                                }}
-                                aria-label={`Editar grupo ${group.name}`} className="text-slate-300 p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
-                            >
-                                <Edit2 size={13} />
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Bottom Row: Bar & Percentage */}
-                    <div className="flex items-center gap-2 pl-1 pr-1">
-                        <span className="text-xs text-slate-400 font-medium w-6 text-right">{percentage.toFixed(0)}%</span>
-                        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div className="h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${Math.min(percentage, 100)}%`, backgroundColor: color }} />
-                        </div>
-                    </div>
+        <div ref={setNodeRef} style={{ ...style, '--group-color': color } as React.CSSProperties} className="budget-folder">
+            <div className="budget-folder-row" onClick={() => toggleGroupExpand(group.id)}>
+                <div className="budget-folder-name">
+                    <button type="button" aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} grupo ${group.name}`}
+                        aria-expanded={isExpanded} onClick={e => { e.stopPropagation(); toggleGroupExpand(group.id); }}>
+                        <ChevronDown size={16} className={isExpanded ? '' : '-rotate-90'} />
+                    </button>
+                    <div {...attributes} {...listeners} aria-label={`Reordenar grupo ${group.name}`} title="Arrastrar grupo"
+                        className="budget-grip" onClick={e => e.stopPropagation()}><GripVertical size={15}/></div>
+                    <span className="budget-folder-icon"><IconComponent size={16}/></span>
+                    <strong title={group.name}>{group.name}</strong>
                 </div>
-
-                {/* Desktop View (Original Grid) */}
-                <div className="hidden lg:grid lg:grid-cols-12 gap-4 items-center pr-0" onClick={() => toggleGroupExpand(group.id)}>
-
-                    {/* Columna 1: Título y Valor (Disponible) */}
-                    <div className="lg:col-span-5 flex items-center justify-between gap-4 pr-4 border-r border-transparent lg:border-slate-100 dark:lg:border-slate-700 cursor-pointer">
-                        {/* Sección de Título */}
-                        <div className="flex items-center gap-2 truncate flex-1">
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation(); // Detener propagación al padre
-                                    toggleGroupExpand(group.id);
-                                }}
-                                aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} grupo ${group.name}`} aria-expanded={isExpanded} className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors"
-                            >
-                                <ChevronDown
-                                    size={18}
-                                    className={`text-slate-400 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`}
-                                />
-                            </button>
-
-                            {/* Manejador de arrastre para grupo */}
-                            <div
-                                {...attributes}
-                                {...listeners}
-                                className="p-1 text-slate-300 hover:text-slate-500 dark:text-slate-600 dark:hover:text-slate-400 cursor-grab active:cursor-grabbing transition-all"
-                                title="Arrastrar grupo"
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                <GripVertical size={16} />
-                            </div>
-
-                            <div
-                                className="p-1 rounded-md shrink-0"
-                                style={{ backgroundColor: `${color}20`, color: color }}
-                            >
-                                <IconComponent size={16} />
-                            </div>
-                            <span className="font-semibold text-slate-900 dark:text-white truncate" title={group.name}>{group.name}</span>
-                        </div>
-
-                        {/* Sección de Valor (Disponible) */}
-                        <div className="shrink-0">
-                            <span
-                                className="text-base font-semibold whitespace-nowrap"
-                                style={{ color: color }}
-                            >
-                                {formatCurrency(groupTotalAllocated)}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Columna 2: Barra e Iconos */}
-                    <div className="lg:col-span-7 flex items-center gap-4 cursor-pointer">
-                        <div className="flex-1 flex items-center gap-2">
-                            <span className="text-slate-400 text-xs font-medium min-w-[35px]">
-                                {percentage.toFixed(0)}%
-                            </span>
-
-                            <div className="flex-1 h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden relative">
-                                <div
-                                    className="h-full rounded-full transition-all duration-500 ease-out"
-                                    style={{ width: `${Math.min(percentage, 100)}%`, backgroundColor: color }}
-                                />
-                            </div>
-
-                            <div className="flex flex-col items-end min-w-[80px]">
-                                <div className="flex items-center gap-1">
-                                    <span
-                                        className="font-medium text-xs whitespace-nowrap"
-                                        style={{ color: groupTotalAllocated === 0 ? undefined : color }}
-                                    >
-                                        {formatCurrency(groupTotalSpent)}
-                                    </span>
-                                    <span className="text-slate-400 text-xs whitespace-nowrap">/ {formatCurrency(groupTotalAllocated)}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Derecha: Acciones - SIEMPRE VISIBLES */}
-                        <div className="hidden lg:flex items-center gap-1 pl-2">
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEditingGroup({ id: group.id, name: group.name, color: group.color, icon: group.icon });
-                                    setIsEditingGroup(true);
-                                }}
-                                className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all"
-                                style={{ '--hover-color': color } as React.CSSProperties}
-                                title="Editar grupo"
-                            >
-                                <Edit2 size={18} className="hover:text-[var(--hover-color)]" />
-                            </button>
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setNewCatGroupId(group.id);
-                                    setIsAddingCategory(true);
-                                }}
-                                className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all"
-                                style={{ '--hover-color': color } as React.CSSProperties}
-                                title="Agregar categoría a este grupo"
-                            >
-                                <Plus size={18} className="hover:text-[var(--hover-color)]" />
-                            </button>
-                            <button disabled aria-label="No disponible en modo local"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteGroup(group.id, group.name);
-                                }}
-                                className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-900/20 transition-all"
-                                title="Eliminar grupo"
-                            >
-                                <Trash2 size={18} />
-                            </button>
-                        </div>
-                    </div>
+                <span className="budget-allocation">{formatCurrency(groupTotalAllocated)}</span>
+                <div className="budget-execution">
+                    <span>{percentage.toFixed(0)}%</span>
+                    <progress aria-label={`Ejecución de ${group.name}`} max={100} value={Math.min(100, percentage)}
+                        aria-valuenow={Math.min(100, percentage)} aria-valuetext={`${percentage.toFixed(0)}% ejecutado`}/>
+                    <span><b>{formatCurrency(groupTotalSpent)}</b> / {formatCurrency(groupTotalAllocated)}</span>
+                </div>
+                <div className="budget-folder-actions" onClick={e => e.stopPropagation()}>
+                    <button type="button" title="Editar grupo" aria-label={`Editar grupo ${group.name}`} onClick={() => {
+                        setEditingGroup({ id: group.id, name: group.name, color: group.color, icon: group.icon });
+                        setIsEditingGroup(true);
+                    }}><Edit2 size={16}/></button>
+                    <button type="button" title="Agregar categoría a este grupo" onClick={() => {
+                        setNewCatGroupId(group.id);
+                        setIsAddingCategory(true);
+                    }}><Plus size={16}/></button>
+                    <button type="button" disabled title="Eliminar grupo" aria-label="No disponible en modo local"><Trash2 size={16}/></button>
                 </div>
             </div>
 
@@ -712,7 +559,7 @@ const SortableGroupItem: React.FC<SortableGroupItemProps> = ({
                     items={groupCategories.map(c => c.id)}
                     strategy={verticalListSortingStrategy}
                 >
-                    <div className="space-y-1 pl-4 border-l-2 ml-2" style={{ borderColor: color }}>
+                    <div className="budget-folder-children">
                         {groupCategories.map(cat => {
                             const stats = getCategoryStats(cat.id, cat.allocatedAmount);
                             const categoryExpenses = activeBudget.expenses.filter(e => e.categoryId === cat.id);
@@ -1259,18 +1106,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
             header: '',
             align: 'center',
             cellClassName: 'w-10',
-            render: (expense) => expense.receipt ? (
-                <a
-                    href={expense.receipt.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    title="Ver soporte"
-                    className="inline-flex text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
-                >
-                    <Paperclip size={14} />
-                </a>
-            ) : null,
+            render: (expense) => <ExpenseSupports receipts={expense.receipts ?? (expense.receipt?[expense.receipt]:[])} expenseName={expense.description} onUpload={file=>onUploadReceipt(activeBudgetId,expense.id,file)}/>,
         },
     ];
 
@@ -1772,13 +1608,13 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                             <div className="space-y-6 animate-fade-in ">
 
                                 {filteredCategories.length > 0 || (activeBudget.categoryGroups && activeBudget.categoryGroups.length > 0) ? (
-                                    <div className="space-y-6  p-2">
+                                    <section className="budget-outline" aria-label="Grupos y categorías del presupuesto">
                                         {/* Sección de Grupos */}
                                         <SortableContext
                                             items={activeBudget.categoryGroups?.map(g => g.id) || []}
                                             strategy={verticalListSortingStrategy}
                                         >
-                                            <div className="space-y-2 ">
+                                            <div className="budget-folder-list">
                                                 {activeBudget.categoryGroups?.map(group => (
                                                     <SortableGroupItem
                                                         key={group.id}
@@ -1854,7 +1690,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                 );
                                             })()}
                                         </SortableContext>
-                                    </div>
+                                    </section>
                                 ) : (
                                     <div className="py-12 text-center text-slate-400 border-2 border-dashed border-slate-200 dark:border-slate-700  rounded-2xl">
                                         <p>No hay categorías creadas aún para este presupuesto.</p>
@@ -2049,8 +1885,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                         <div className="pl-8">
                                                                             <Typography variant="muted" as="h4" className="font-semibold uppercase tracking-wider mb-3">Gastos Registrados</Typography>
                                                                             {activeBudget.expenses.filter(e => e.categoryId === cat.id).length > 0 ? (
-                                                                                <Table
-                                                                                    columns={categoryExpenseColumns}
+                                                                                <Table className="expense-table" columns={categoryExpenseColumns}
                                                                                     data={activeBudget.expenses.filter(e => e.categoryId === cat.id)}
                                                                                     rowKey={(expense) => expense.id}
                                                                                 />
@@ -2160,8 +1995,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                         <div className="pl-8">
                                                                             <Typography variant="muted" as="h4" className="font-semibold uppercase tracking-wider mb-3">Gastos Registrados</Typography>
                                                                             {activeBudget.expenses.filter(e => e.categoryId === cat.id).length > 0 ? (
-                                                                                <Table
-                                                                                    columns={categoryExpenseColumns}
+                                                                                <Table className="expense-table" columns={categoryExpenseColumns}
                                                                                     data={activeBudget.expenses.filter(e => e.categoryId === cat.id)}
                                                                                     rowKey={(expense) => expense.id}
                                                                                 />

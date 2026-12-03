@@ -1,5 +1,6 @@
 import { chatMemoryStore } from './chat-memory.ts';
 import { documentsStore } from './documents.ts';
+import {expenseFiles} from './expense-supports.ts';
 import { telegramDeliveryStore } from './telegram-channel.ts';
 import { notesStore } from './notes.ts';
 import { accessStore } from './access.ts';
@@ -17,7 +18,7 @@ import { calendarAuthStore } from './google-calendar.ts';
 import type { DeploymentSecrets } from './deployment-env.ts';
 import type { MarketSeries } from '../src/investment-model.ts';
 
-export interface ExpenseInput { concept: string; amountCop: string; category: string; date: string; idempotencyKey: string }
+export interface ExpenseInput { fileIds?:string[]; concept: string; amountCop: string; category: string; date: string; idempotencyKey: string }
 export interface Expense extends ExpenseInput { id: string; createdAt: string }
 export interface MemoryInput { text: string; source: string; idempotencyKey: string }
 export interface Memory extends MemoryInput { id: string; createdAt: string; updatedAt: string; version: number }
@@ -62,13 +63,13 @@ export function openStore(filename: string, secrets:DeploymentSecrets={}) {
     finance: financeStore(db, owner),
     listExpenses(): Expense[] { return db.prepare('SELECT payload FROM expenses WHERE owner=? ORDER BY rowid DESC').all(owner).map(r => JSON.parse(r.payload as string)); },
     addExpense(input: ExpenseInput): Expense {
-      const valid = expenseInput(input);
+      const valid = {...expenseInput(input),fileIds:expenseFiles(db,owner,input.fileIds)};
       db.exec('SAVEPOINT local_write');
       try {
         const existing = db.prepare('SELECT payload FROM expenses WHERE owner=? AND key=?').get(owner, valid.idempotencyKey);
         if (existing) {
           const saved = JSON.parse(existing.payload as string) as Expense;
-          if (JSON.stringify(expenseInput(saved)) !== JSON.stringify(valid)) throw new InputError('Clave ya utilizada con otro contenido.');
+          if (JSON.stringify({...expenseInput(saved),fileIds:saved.fileIds??[]}) !== JSON.stringify(valid)) throw new InputError('Clave ya utilizada con otro contenido.');
           db.exec('RELEASE local_write');
           return saved;
         }

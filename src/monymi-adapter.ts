@@ -27,6 +27,7 @@ export function toMonymiBudgets(data: FinanceData): GlobalBudget[] {
       id: m.id, amount: exactDisplayNumber(m.amountCop), description: m.concept,
       date: m.date, categoryId: categories.find(c => c.name === m.category)?.id ?? '',
       moneySourceId: m.accountId || undefined, isProjected: true,
+      receipts: m.receipts ?? [], receipt: m.receipts?.[0],
     }));
     exactDisplayNumber(expenses.reduce((total, m) => total + BigInt(m.amount), 0n).toString());
     exactDisplayNumber(categories.reduce((total, c) => {
