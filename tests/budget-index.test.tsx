@@ -20,6 +20,14 @@ test('presupuestos abre tabla, filtra, selecciona y ofrece creación sin inventa
     assert.ok(ui.getByText('600 COP'));
     assert.equal(ui.queryByText('Importado de Monymi'), null);
     assert.ok(ui.getByRole('columnheader', { name: 'Acciones' }));
+    assert.ok(ui.getByRole('button',{name:'Compartir Mes real guardado'}));
+    fireEvent.click(ui.getByRole('button',{name:'Borrar Mes real guardado'}));
+    assert.ok(ui.getByText(/Podrás recuperarlo desde Archivados/));
+    fireEvent.click(ui.getByRole('button',{name:'Cancelar'}));
+    fireEvent.click(ui.getByRole('button',{name:'Duplicar Mes real guardado'}));
+    assert.equal((ui.getByLabelText('Nombre') as HTMLInputElement).value,'Mes real guardado · copia');
+    assert.ok(ui.getByText(/Sin copiar gastos/));
+    fireEvent.click(ui.getByRole('button',{name:'Volver a la lista'}));
     fireEvent.click(ui.getByRole('button', { name: 'Editar Mes real guardado' }));
     assert.equal((ui.getByLabelText('Nombre') as HTMLInputElement).value, 'Mes real guardado');
     fireEvent.click(ui.getByRole('button', { name: 'Volver a la lista' }));

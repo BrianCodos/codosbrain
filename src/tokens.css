@@ -64,6 +64,7 @@
   --text-title: 16px; --text-section: 18px; --text-page: 22px; --text-metric: 24px;
   --text-input-mobile: 16px;
   --control-height: 34px; --control-small: 30px; --control-touch: 44px;
+  --section-toolbar-height: calc(var(--control-height) + var(--space-4));
   --layout-rail: 60px; --layout-primary: 196px; --layout-context: 184px;
   --layout-header: 56px; --layout-gap: var(--space-4); --page-gutter: var(--space-5);
   --layout-inspector: 300px; --layout-content-max: 1680px;

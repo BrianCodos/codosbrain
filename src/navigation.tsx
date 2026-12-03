@@ -3,7 +3,7 @@ import { CreditCard, Users, UserRound, Stethoscope, Utensils, FileSignature, Con
 import type { FinanceData } from './finance-ui.tsx';
 import {Image,AudioLines,FileText} from 'lucide-react';
 export const contextual = {
-  'Mi espacio': ['Resumen', 'Conversación', 'Información'],
+  'Mi espacio': ['Resumen', 'Conversación'],
   'Mis finanzas': ['Resumen', 'Presupuestos', 'Movimientos', 'Cuentas', 'Mis tarjetas', 'Deudas', 'Inversiones', 'Archivados'],
   Calendario: ['Calendario', 'Calendario de pagos', 'Agenda', 'Mis eventos', 'Archivados', 'Configuración'],
   Suscripciones: ['Activas', 'Archivadas'],
@@ -104,4 +104,3 @@ export function ContextSidebar({ section, selected, busy, onSelect, budgets, sel
     </div> : <section className="contextual-detail" aria-label={`Contexto de ${selected}`}><h3>{selected}</h3><p>{contextualNote(section, selected, finance)}</p></section>}
   </aside>;
 }
-

@@ -10,6 +10,7 @@ import { MailProcessor } from './mail-processor.ts';
 import { TelegramSettings } from './telegram-settings.ts';
 import { TelegramChannel } from './telegram-channel.ts';
 import { notesRoutes } from './notes-http.ts';
+import { budgetShareRoutes } from './budget-share.ts';
 import { verifyPassword } from './access.ts';
 import { passwordHashPattern, type AccessConfig } from './runtime.ts';
 import { CentralAgent } from './agent.ts';
@@ -49,10 +50,10 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'" + (access?.secure ? '' : ' ws://' + url.host) + "; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     if (access?.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
-    // Only the OAuth redirect may arrive via a cross-site top-level GET. Its
-    // one-use state, PKCE and HttpOnly browser binding are checked below.
+    // External links may open the entry page or an individual shared reader.
+    // OAuth callbacks also validate one-use state, PKCE and browser binding.
     const oauthCallback = req.method === 'GET' && ['/api/google/callback', '/api/gmail/callback'].includes(req.path);
-    const publicNavigation = req.method === 'GET' && req.path === '/' && req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
+    const publicNavigation = req.method === 'GET' && (req.path === '/' || /^\/s\/presupuestos\/[a-f0-9]{64}$/.test(req.path)) && req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
     if (req.headers.host !== url.host || (!(oauthCallback || publicNavigation) && ((req.headers.origin !== undefined && req.headers.origin !== origin) || req.headers['sec-fetch-site'] === 'cross-site'))) {
       res.status(403).json({ error: 'Solicitud externa bloqueada.' }); return;
     }
@@ -201,6 +202,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
     if (typeof req.query.range !== 'string') throw new InputError('Intervalo obligatorio.');
     res.json(await market.get(symbol, req.query.range));
   });
+  budgetShareRoutes(app,store);
   app.post('/api/finance/:operation', (req, res) => res.status(201).json(store.finance.write(req.params.operation as string, req.body)));
   app.post('/api/memories', (req, res) => res.status(201).json(store.addMemory(req.body)));
   app.patch('/api/memories/:id', (req, res) => res.json(store.editMemory(req.params.id as string, req.body)));

@@ -6,6 +6,7 @@ import { PageToolbar } from './page-toolbar.tsx';
 import { AssetIcon } from './asset-icon.tsx';
 import { MarketHistoryChart, HistoryRangePicker, loadMarketHistory } from './market-history-chart.tsx';
 import { PortfolioChart } from './portfolio-chart.tsx';
+import { InvestmentImport } from './investment-import.tsx';
 import type { FinanceRecord } from '../server/finance.ts';
 import { request } from './api.ts';
 import { Badge, Button, Disclosure, EmptyState, SectionHeader, Surface } from './ui.tsx';
@@ -29,6 +30,7 @@ export function Investments({ positions, snapshots = [], onManual, onEdit, onQuo
   const [quoteError, setQuoteError] = useState('');
   const [settled, setSettled] = useState('');
   const [tick, setTick] = useState(0);
+  const [importing,setImporting]=useState(false);
   const refresh = useCallback(() => setTick(value => value + 1), []);
   const active = positions.find(row => row.id === selected) ?? positions[0];
   const symbol = active?.symbol as string | undefined;
@@ -76,8 +78,10 @@ export function Investments({ positions, snapshots = [], onManual, onEdit, onQuo
   return <div className="investments-workspace">
     <PageToolbar label="Inversiones" context={`${positions.length} posiciones`}>
       <Button variant="secondary" onClick={onManual}>Añadir posición manual</Button>
+      <Button variant="secondary" onClick={()=>setImporting(value=>!value)}>Importar posiciones</Button>
       <Button variant="secondary" onClick={refresh} busy={loading}>Actualizar</Button>
     </PageToolbar>
+    {importing&&<InvestmentImport onCancel={()=>setImporting(false)} onDone={()=>{setImporting(false);notify.current?.();refresh();}}/>}
     <div className="investment-status" role="status"><Badge tone={failed ? 'warning' : symbolKey ? 'success' : 'neutral'}>{failed ? 'Actualización parcial' : symbolKey ? 'Actualización automática · 5 min' : 'Valoración manual'}</Badge><span>{lastFetched ? `Consultado ${stamp(lastFetched)}` : symbolKey ? 'Consultando cotizaciones…' : 'Actualiza cada posición desde su ficha.'}</span></div>
     {quoteError && <p role="alert" className="investment-notice">{quoteError}</p>}
     <div className="investment-overview">

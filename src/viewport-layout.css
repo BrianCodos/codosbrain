@@ -22,3 +22,23 @@ html,body,#root { height:100%; min-height:0; overflow:hidden; }
  .family-picker { gap:var(--space-2); }
  .family-actors { flex-wrap:wrap; }
 }
+.section-context-bar { display:flex; flex-wrap:nowrap; align-items:center; gap:var(--space-4); position:relative; z-index:2; height:var(--section-toolbar-height); min-height:var(--section-toolbar-height); max-height:var(--section-toolbar-height); box-sizing:border-box; }
+.section-context-bar > .shell-location { flex:0 0 auto; }
+.section-context-bar > .breadcrumb-nav { flex:0 0 auto; white-space:nowrap; }
+.section-context-bar .breadcrumbs { flex-wrap:nowrap; }
+.section-tools-slot { display:flex; flex:1 1 auto; justify-content:flex-start; flex-wrap:nowrap; min-width:0; gap:var(--space-2); overflow-x:auto; scrollbar-width:thin; }
+.section-tools-group { border:0; padding:0; margin:0; min-width:max-content; flex:0 0 auto; }
+.section-tools-group:first-child { margin-inline-start:auto; }
+.section-tools-slot .ui-page-toolbar { min-height:0; margin:0; padding:0; justify-content:flex-end; flex-wrap:nowrap; width:max-content; }
+.section-tools-slot .ui-page-toolbar::after { display:none; }
+.section-tools-slot .ui-toolbar-filters { flex:0 1 auto; padding:0; min-width:0; }
+.section-tools-slot input[type=search] { width:min(16rem,100%); margin:0; }
+.section-tools-slot .monymi-app { padding:0; }
+@media(max-width:700px) { .section-context-bar { overflow-x:auto; overflow-y:hidden; } .section-tools-slot { justify-content:flex-start; } .section-tools-slot .ui-page-toolbar { justify-content:flex-start; } }
+.section-tools-slot :is(.filters,.information-filters,.memory-tools) { display:flex; align-items:end; flex-wrap:wrap; gap:var(--space-2); margin:0; padding:0; max-width:100%; }
+.section-tools-slot label { display:flex; align-items:center; gap:var(--space-2); margin:0; font-size:var(--text-caption); white-space:nowrap; }
+.section-tools-slot label :is(select,input) { margin:0; }
+.section-tools-slot :is(.ui-toolbar-actions,.ui-toolbar-context,.ui-toolbar-filters,.ui-view-switcher,.filters,.information-filters,.memory-tools,.reminder-filters,.ui-event-filters,.ui-month-navigation) { flex-wrap:nowrap; white-space:nowrap; flex-shrink:0; }
+.section-tools-slot :is(input,select,.ui-button) { height:var(--control-height); min-height:var(--control-height); box-sizing:border-box; }
+.section-tools-slot .ui-toolbar-context { order:3; }
+.section-tools-slot .ui-toolbar-context:has(button) { order:-1; margin-left:0; }

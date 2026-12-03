@@ -69,12 +69,12 @@ export function CalendarLayout({ children, aside, stacked = false }: { children:
     <div id={id} className="ui-calendar-aside" hidden={!stacked&&mode==='hidden'} onKeyDown={e=>{if(e.key==='Escape'&&mode==='floating'){change('docked');}}}>{aside}</div>
   </div></AgendaDock.Provider>;
 }
-export function MonthCalendar({ month, selectedDay, today = bogotaDay(), onSelectDay, onCreateDay, itemsForDay, disabled, footer }: {
+export function MonthCalendar({ month, selectedDay, today = bogotaDay(), onSelectDay, onCreateDay, itemsForDay, disabled, footer, density='normal' }: {
   month: string; selectedDay?: string; today?: string; onSelectDay: (day: string) => void;
-  itemsForDay: (day: string) => CalendarItem[]; disabled?: boolean; footer?: ReactNode; onCreateDay?: (day: string) => void;
+  itemsForDay: (day: string) => CalendarItem[]; disabled?: boolean; footer?: ReactNode; onCreateDay?: (day: string) => void; density?:'normal'|'compact';
 }) {
   const weeks = getMonthGrid(Number(month.slice(0, 4)), Number(month.slice(5)) - 1);
-  return <section className="ui-month-calendar" aria-label="Calendario mensual">
+  return <section className="ui-month-calendar" data-density={density} aria-label="Calendario mensual">
     <div className="ui-calendar-weekdays" aria-hidden="true">{['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(label => <span key={label}>{label}</span>)}</div>
     <div className="ui-calendar-days">{weeks.flat().map(cell => {
       const key = dateKey(cell.date), items = itemsForDay(key), inactive = disabled || !cell.isCurrentMonth;

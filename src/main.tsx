@@ -3,6 +3,7 @@ import { App } from './App.tsx';
 import { AccessBoundary } from './access.tsx';
 import './access.css';
 import './notes.css';
+import './share-link.css';
 import './agent.css';
 import { initializeTheme } from './theme.tsx';
 import './tokens.css';

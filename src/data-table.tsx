@@ -32,7 +32,7 @@ export function TableFrame({ label, columnKeys, children, toolbar, className = '
   return <div className={`ui-data-table ${className}`}>{toolbar}
     <div className="ui-table-scroll" tabIndex={0} role="region" aria-label={`Tabla ${label}`}>
       <table aria-label={label} style={{ minWidth: `${minWidth ?? Math.max(520, columnKeys.length * 148)}px` }}>
-        <colgroup>{columnKeys.map(key => <col key={key} style={key === 'actions' ? { width: 104 } : undefined} />)}</colgroup>
+        <colgroup>{columnKeys.map(key => <col key={key} style={key === 'actions' ? { width: 'var(--table-actions-width, 104px)' } : undefined} />)}</colgroup>
         {children}
       </table>
     </div>

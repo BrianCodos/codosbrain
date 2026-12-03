@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { InputError, textField, type Expense } from './store.ts';
 import { positionValueMinor, positionUnitMinor } from '../src/investment-model.ts';
 import { validateDebtTerms, debtSchedule } from '../shared/debt-terms.ts';
@@ -37,6 +37,11 @@ export function financeStore(db: DatabaseSync, owner: string) {
     CREATE TABLE IF NOT EXISTS finance_operations (
     owner TEXT NOT NULL, key TEXT NOT NULL, original TEXT NOT NULL, result TEXT NOT NULL,
     PRIMARY KEY(owner,key));`);
+  db.exec(`CREATE TABLE IF NOT EXISTS budget_shares(owner TEXT NOT NULL,budget TEXT NOT NULL,token TEXT UNIQUE NOT NULL,PRIMARY KEY(owner,budget));
+    CREATE TRIGGER IF NOT EXISTS revoke_archived_budget AFTER UPDATE OF payload ON finance_records WHEN NEW.kind='budgets' AND json_extract(NEW.payload,'$.archived')=1
+    BEGIN DELETE FROM budget_shares WHERE owner=NEW.owner AND budget=NEW.id; END;
+    CREATE TRIGGER IF NOT EXISTS revoke_removed_budget AFTER DELETE ON finance_records WHEN OLD.kind='budgets'
+    BEGIN DELETE FROM budget_shares WHERE owner=OLD.owner AND budget=OLD.id; END;`);
   function list(kind: string): FinanceRecord[] {
     return db.prepare('SELECT payload FROM finance_records WHERE owner=? AND kind=? ORDER BY rowid').all(owner, kind)
       .map(row => JSON.parse(row.payload as string));
@@ -486,5 +491,18 @@ export function financeStore(db: DatabaseSync, owner: string) {
       db.exec('RELEASE finance_remove');return {id,deleted:true};
     }catch(error){db.exec('ROLLBACK TO finance_remove; RELEASE finance_remove');throw error;}
   }
-  return { write, state, remove };
+  function shareStatus(id:string) { requireRecord('budgets',id,'Presupuesto');const row=db.prepare('SELECT token FROM budget_shares WHERE owner=? AND budget=?').get(owner,id);return {path:row?'/s/presupuestos/'+row.token:null}; }
+  function setShare(id:string,enabled:boolean) {
+    requireRecord('budgets',id,'Presupuesto');if(typeof enabled!=='boolean')throw new InputError('Permiso inválido.');
+    if(enabled)db.prepare('INSERT INTO budget_shares VALUES(?,?,?) ON CONFLICT(owner,budget) DO NOTHING').run(owner,id,randomBytes(32).toString('hex'));
+    else db.prepare('DELETE FROM budget_shares WHERE owner=? AND budget=?').run(owner,id);
+    return shareStatus(id);
+  }
+  function fromShare(token:string) {
+    if(!/^[a-f0-9]{64}$/.test(token))return;
+    const shared=db.prepare('SELECT budget FROM budget_shares WHERE owner=? AND token=?').get(owner,token);if(!shared)return;
+    const current=state(),b=current.budgets.find(b=>b.id===shared.budget&&!b.archived);if(!b)return;
+    return {budget:{name:b.name,start:b.start,end:b.end,limitCop:b.limitCop,executedCop:b.executedCop},categories:current.categories.filter(c=>c.budgetId===b.id).map(c=>({name:c.name,group:c.group,allocatedCop:c.allocatedCop,spentCop:c.spentCop,completed:c.completed}))};
+  }
+  return { write, state, remove, shareStatus, setShare, fromShare };
 }

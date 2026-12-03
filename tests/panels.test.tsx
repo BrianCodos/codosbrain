@@ -53,9 +53,8 @@ test('paneles independientes: iconos, etiquetas, pantalla completa y restauraci�
     ui.unmount();
     const again = render(<App />);
     assert.equal(again.queryByRole('button', { name: 'Expandir menú principal' }),null);
-    assert.ok(again.getByRole('button', { name: 'Plegar menú contextual' }));
+    assert.equal(again.queryByRole('button', { name: 'Plegar menú contextual' }),null);
+    fireEvent.click(again.getByRole('button',{name:'Mis finanzas'}));
+    assert.ok(again.getByRole('button',{name:'Plegar menú contextual'}));
   } finally { cleanup(); globalThis.fetch = original; await window.happyDOM.close(); }
 });
-
-
-

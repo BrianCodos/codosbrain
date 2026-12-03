@@ -5,9 +5,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { App } from '../src/App.tsx';
 import { ContextSidebar, contextual, initialSelection, selectPage, sections } from '../src/navigation.tsx';
 
-test('segunda barra contextual accesible en la sección inicial', () => {
+test('inicio sin barra contextual y con conversación en menú principal', () => {
   const html = renderToStaticMarkup(createElement(App));
-  assert.match(html, /Navegación contextual/);
+  assert.doesNotMatch(html, /Navegación contextual/);
+  assert.match(html, /Conversación/);
   assert.match(html, /Mis finanzas/);
   assert.match(html, /Cargando tu espacio/);
 });
@@ -29,5 +30,3 @@ test('interacción de componente local: cada sección ofrece sus opciones y recu
   assert.equal(selection.Memoria, 'Crear');
   assert.equal(selectPage(selection, 'Memoria', 'Cuentas'), selection);
 });
-
-

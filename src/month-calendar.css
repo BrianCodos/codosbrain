@@ -86,3 +86,16 @@
  .reminders > .ui-calendar-layout .ui-calendar-day { height:auto; min-height:0; overflow:hidden; }
  .reminders:has(.ui-calendar-layout:not([data-stacked])) .reminder-footnote { margin:var(--space-2) 0 0; }
 }
+
+/* Compact month navigator reuses the same calendar dates and accessible controls. */
+.ui-month-calendar[data-density=compact] { padding:0; border:0; border-radius:0; background:transparent; }
+.ui-month-calendar[data-density=compact] .ui-calendar-weekdays { padding:0 0 var(--space-2); font-size:var(--text-caption); }
+.ui-month-calendar[data-density=compact] .ui-calendar-days { gap:var(--space-1); grid-auto-rows:auto; }
+.ui-month-calendar[data-density=compact] .ui-calendar-day { min-height:var(--control-height); height:auto; padding:0; border:0; background:transparent; }
+.ui-month-calendar[data-density=compact] .ui-calendar-select { position:relative; width:100%; height:var(--control-height); display:grid; place-items:center; padding:0; }
+.ui-month-calendar[data-density=compact] .ui-calendar-items,
+.ui-month-calendar[data-density=compact] .ui-calendar-create,
+.ui-month-calendar[data-density=compact] .ui-calendar-compact-count { display:none; }
+.ui-month-calendar[data-density=compact] .ui-calendar-dots { display:flex; position:absolute; bottom:var(--space-half); left:0; right:0; justify-content:center; pointer-events:none; }
+.ui-month-calendar[data-density=compact] .ui-calendar-day[data-selected=true] { background:var(--color-accent-soft); box-shadow:none; }
+.ui-month-calendar[data-density=compact] .ui-calendar-footer { padding:0; margin:var(--space-3) 0 0; }

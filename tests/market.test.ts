@@ -32,3 +32,9 @@ test('cinco meses: pide seis meses, recorta al inicio real del intervalo', async
   const result = await market.get('VOO', '5mo');
   assert.match(url, /range=6mo/); assert.equal(result.points.length, 1);
 });
+
+test('cierre diario usa previousClose y no el cierre del principio de un rango largo',async()=>{
+ const body=payload();Object.assign(body.chart.result[0].meta,{previousClose:99,chartPreviousClose:80});
+ const market=new MarketData(cache(),async()=>Response.json(body),()=>Date.parse('2026-11-26T12:00:00Z'));
+ assert.equal((await market.get('VOO','1mo')).previousClose,99);
+});

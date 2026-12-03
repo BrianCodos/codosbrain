@@ -42,6 +42,12 @@ Los breakpoints de CSS, coordenadas de iconos, proporciones de columnas, tamaño
 
 Memoria permanece dentro de Configuración para conservar la navegación funcional vigente. Es accesible desde el buscador del shell y el inicio.
 
+## Barra contextual de herramientas
+
+La ruta y las herramientas de la vista activa comparten la barra superior del contenido. El shell monta `SectionTools` y cada sección entrega sus controles con `PageToolbar`. Las acciones generales, el buscador de la sección, los filtros y los cambios de vista van en esa barra. Al navegar, la barra muestra únicamente las herramientas visibles del destino. Las acciones de un registro permanecen en su tarjeta o en su vista de lectura. Los botones que envían o cancelan formularios conservan su asociación con el formulario. En pantallas estrechas, los controles pueden ocupar varias líneas.
+
+En Notas, la biblioteca reúne Nueva nota y Buscar notas. La vista de lectura ofrece Volver, Editar y Compartir. El componente de enlace se habilita por registro de forma explícita.
+
 ## Reglas para nuevas vistas
 
 Componer con Surface, SectionHeader, Button, MetricCard, WorkspaceSplit y CardGrid. Para datos tabulares usar Table; para meses usar MonthCalendar. Usar etiquetas nativas en campos y un solo h1 del shell. Elegir roles semánticos y variantes, no valores hex ni tamaños de fuente arbitrarios. No copiar métricas, botones, calendarios o tooltips financieros.

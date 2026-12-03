@@ -178,3 +178,4 @@
 .budget-index-note { margin-top:var(--space-4); }
 .budget-index-form { max-width:700px; }
 @media(max-width:640px) { .budget-index-toolbar { align-items:stretch; flex-direction:column; } .budget-index-search { max-width:none; } }
+.budget-index { --table-actions-width:calc(var(--control-height) * 5 + var(--space-1) * 4 + var(--space-6)); }

@@ -1,88 +1,64 @@
+import {useEffect,useState} from 'react';
+import {CalendarDays,ChevronLeft,ChevronRight,MessageSquare,RefreshCw,Bell,Users,Receipt,ArrowUpRight,Clock,CheckCircle2} from 'lucide-react';
+import {PageToolbar,ViewSwitcher,ToolbarAction} from './page-toolbar.tsx';
+import {Button,MetricCard,Surface} from './ui.tsx';
+import {MonthCalendar} from './month-calendar.tsx';
+import {InvestmentDay} from './investment-day.tsx';
 import {LoadingState} from './loading.tsx';
-import { useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Wallet, CalendarDays, Receipt, BookOpen, Inbox, MessageSquare, ChartNoAxesCombined, ArrowLeftRight } from 'lucide-react';
-import { PageToolbar } from './page-toolbar.tsx';
-import { Button, Badge, MetricCard } from './ui.tsx';
-import { DashboardPanel } from './dashboard-panel.tsx';
-import { MoneyMetric } from './money-metric.tsx';
-import { request, type State } from './api.ts';
-import type { Reminder } from '../server/reminders.ts';
-import type { InformationRow } from '../server/information.ts';
-import { type FinanceData, money, Progress, ratio } from './finance-ui.tsx';
-import { accountMinor, copMinor } from './account-money.ts';
-import type { Section } from './navigation.tsx';
-import { bogotaDay } from './reminder-dates.ts';
-import { eventType } from '../shared/event-types.ts';
-import { demoReminders } from './reminder-demo.ts';
-import { PaymentList } from './payment-list.tsx';
+import {request,type State} from './api.ts';
+import type {Reminder} from '../server/reminders.ts';
+import type {Section} from './navigation.tsx';
+import {type FinanceData,money} from './finance-ui.tsx';
+import {bogotaDay,shiftDay,shiftMonth} from './reminder-dates.ts';
+import {eventType} from '../shared/event-types.ts';
+import {demoReminders} from './reminder-demo.ts';
+import {organizerDays,organizerItems,organizerRange,type OrganizerView,type OrganizerItem} from './organizer.ts';
 
-const shortDate=(value:string)=>new Date(value.slice(0,10)+'T12:00:00-05:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',timeZone:'America/Bogota'});
-export function Overview({ state, finance, visible, onOpen, onChat }: {
- onChat:()=>void;state:State|null;finance:FinanceData|null;visible:boolean;onOpen:(section:Section,page:string)=>void;
-}) {
- const [events,setEvents]=useState<Reminder[]|null>(null),[information,setInformation]=useState<InformationRow[]|null>(null),[errors,setErrors]=useState<string[]>([]);
- const [budgetId,setBudgetId]=useState('');
- useEffect(()=>{
-  if(!visible)return;let current=true;
-  void Promise.allSettled([request<{events:Reminder[]}>('/reminders'),request<{rows:InformationRow[]}>('/information')]).then(results=>{
-   if(!current)return;const [agenda,inbox]=results;
-   if(agenda.status==='fulfilled')setEvents(agenda.value.events);else setEvents(null);
-   if(inbox.status==='fulfilled')setInformation(inbox.value.rows);else setInformation(null);
-   setErrors(results.flatMap((r,i)=>r.status==='rejected'?[`No se pudo actualizar ${i===0?'la agenda':'la información de tus apps'}.`]:[]));
-  });return()=>{current=false;};
- },[visible,state]);
- const today=bogotaDay(),month=today.slice(0,7),next=new Date(month+'-01T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);
- const upcoming=[...(events??[]),...demoReminders(month),...demoReminders(next.toISOString().slice(0,7))].filter(e=>!e.archived&&(e.allDay?e.end>today:Date.parse(e.end)>=Date.now())).sort((a,b)=>a.start.localeCompare(b.start));
- const agenda=upcoming.filter(e=>e.kind!=='bill'), bills=upcoming.filter(e=>e.kind==='bill');
- const obligations=(finance?.calendar??[]).filter(e=>!e.attended);
- const payments=[...bills.map(e=>({id:e.id,title:e.title,date:e.start.slice(0,10),amountCop:'amountCop' in e?e.amountCop as string:undefined})),...obligations.map(e=>({id:e.id,title:e.concept,date:e.date,amountCop:e.amountCop}))].sort((a,b)=>a.date.localeCompare(b.date));
- const budgets=(finance?.budgets??[]).filter(b=>!b.archived).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
- const budget=budgets.find(b=>b.id===budgetId)??budgets.find(b=>b.start<=today&&b.end>=today)??budgets[0];
- const limit=BigInt(budget?.limitCop??'0'),spent=BigInt(budget?.executedCop??budget?.spentCop??'0');
- const movements=[...(finance?.movements??[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
- const memories=state?state.memories.length+(state.chatMemoryCount??0):0;
- const review=information?.filter(r=>r.status==='review').length??0;
- const go=(section:Section,page:string)=>()=>onOpen(section,page);
- return <div className="home-dashboard">
-  <PageToolbar label="Resumen" context={<time dateTime={today}>{new Date(today+'T12:00:00-05:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long',timeZone:'America/Bogota'})}</time>}><Button icon={<MessageSquare/>} onClick={onChat}>Abrir conversación</Button><Button variant="ghost" icon={<CalendarDays/>} onClick={go('Calendario','Calendario')}>Ver calendario</Button></PageToolbar>
-  <div className="dashboard-intro"><div><p className="dashboard-eyebrow">MI ESPACIO</p><h2>Todo lo importante, a la vista.</h2><p>Tu dinero, tus próximos planes y lo que quieres recordar.</p></div><span className="dashboard-intro-mark" aria-hidden="true"><ChartNoAxesCombined/></span></div>
-  {errors.map(error=><p role="alert" className="error" key={error}>{error}</p>)}
-  <div className="dashboard-metrics">
-   <MoneyMetric preferenceKey="home-balance" label="Saldo en cuentas" value={finance?copMinor((finance.accounts??[]).reduce((sum,a)=>sum+accountMinor(a),0n)):'—'} hint={finance?`${finance.accounts?.length??0} ${(finance.accounts?.length??0)===1?'cuenta':'cuentas'} · COP`:'Cargando cuentas'} tone="accent"/>
-   <MetricCard label="En tu agenda" value={events?agenda.length:'—'} hint="Próximos eventos y recordatorios" icon={<CalendarDays/>}/>
-   <MetricCard label="Pagos pendientes" value={events&&finance?payments.length:'—'} hint="Facturas y obligaciones" icon={<Receipt/>}/>
-   <MetricCard label="Memorias guardadas" value={state?memories:'—'} hint="Conversaciones y notas personales" icon={<BookOpen/>}/>
-  </div>
-  <div className="dashboard-columns">
-   <div className="dashboard-column">
-    <DashboardPanel title="Tu presupuesto" icon={Wallet} action="Ver presupuestos" onOpen={go('Mis finanzas','Presupuestos')}>
-     {!finance?<LoadingState variant="form" label="Cargando presupuesto…"/>:!budget?<p className="dashboard-empty">Crea un presupuesto para organizar tus gastos del mes.</p>:<>
-      <div className="dashboard-budget-top"><label>Periodo<select aria-label="Presupuesto del resumen" value={budget.id} onChange={e=>setBudgetId(e.target.value)}>{budgets.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><Badge tone={spent>limit?'warning':'neutral'}>{ratio(spent,limit)}% ejecutado</Badge></div>
-      <dl className="dashboard-budget-values"><div><dt>Disponible</dt><dd>{money(limit-spent)}</dd></div><div><dt>Ejecutado</dt><dd>{money(spent)}</dd></div><div><dt>Asignado</dt><dd>{money(limit)}</dd></div></dl>
-      <Progress value={spent} total={limit} label="Ejecución del presupuesto"/>
-      <div className="dashboard-budget-footer"><span>{shortDate(budget.start)} — {shortDate(budget.end)}</span><Button variant="ghost" size="sm" onClick={go('Mis finanzas','Resumen')}>Resumen financiero <ArrowUpRight size={14}/></Button></div>
-     </>}
-    </DashboardPanel>
-    <DashboardPanel title="Actividad reciente" icon={ArrowLeftRight} action="Ver movimientos" onOpen={go('Mis finanzas','Movimientos')}>
-     {!finance?<LoadingState label="Cargando movimientos…"/>:!movements.length?<p className="dashboard-empty">Los movimientos que registres aparecerán aquí.</p>:<ul className="dashboard-rows" aria-label="Últimos movimientos">{movements.map(m=><li key={m.id}><span className="dashboard-row-icon" data-tone={m.kind==='income'?'income':'expense'}>{m.kind==='income'?<ArrowDownLeft/>:<ArrowUpRight/>}</span><span className="dashboard-row-copy"><strong>{m.concept}</strong><small>{m.category||'Movimiento'}</small></span><time dateTime={m.date}>{shortDate(m.date)}</time><strong className="dashboard-amount">{m.kind==='income'?'+':'−'} {money(m.amountCop)}</strong></li>)}</ul>}
-    </DashboardPanel>
-    <DashboardPanel title="Tu memoria" icon={BookOpen} action="Ver memoria" onOpen={go('Configuración','Memoria')} className="dashboard-knowledge">
-     <p className="dashboard-knowledge-summary"><strong>{state?memories:'—'}</strong><span>recuerdos a tu alcance<small>{state?state.chat.length:'—'} mensajes en tu historial</small></span></p>
-     <p className="dashboard-note">Encuentra lo que has hablado y conserva lo que importa.</p><Button variant="ghost" size="sm" onClick={go('Configuración','Memoria')}>Explorar memoria <ArrowUpRight size={14}/></Button>
-    </DashboardPanel>
-   </div>
-   <div className="dashboard-column">
-    <DashboardPanel title="Lo próximo" icon={CalendarDays} action="Ver agenda" onOpen={go('Calendario','Agenda')}>
-     {!events?errors.length?<p className="dashboard-empty">Agenda no disponible.</p>:<LoadingState label="Cargando agenda…"/>:!agenda.length?<p className="dashboard-empty">Tu agenda está libre. Añade tu próximo plan en Calendario.</p>:<ul className="dashboard-agenda" aria-label="Próximos eventos">{agenda.slice(0,3).map(e=><li key={e.id}><time className="ui-date-tile" dateTime={e.start}><strong>{Number(e.start.slice(8,10))}</strong><span>{new Date(e.start.slice(0,10)+'T12:00:00-05:00').toLocaleDateString('es-CO',{month:'short',timeZone:'America/Bogota'})}</span></time><div><strong>{e.title}</strong><small><i className="event-type-dot" style={{background:eventType(e.kind).color}}/>{eventType(e.kind).label} · {e.allDay?'Todo el día':new Date(e.start).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'})}</small></div></li>)}</ul>}
-    </DashboardPanel>
-    <DashboardPanel title="Próximos pagos" icon={Receipt} action="Ver calendario de pagos" onOpen={go('Calendario','Calendario de pagos')}>
-     {events&&finance?<><PaymentList items={payments.slice(0,4)}/>{!payments.length&&<p className="dashboard-empty">No hay pagos pendientes.</p>}</>:errors.length?<p className="dashboard-empty">Pagos no disponibles.</p>:<LoadingState label="Cargando pagos…"/>}
-    </DashboardPanel>
-    <DashboardPanel title="Información de tus apps" icon={Inbox} action="Ver información" onOpen={go('Mi espacio','Información')} className="dashboard-knowledge">
-     <Badge tone={review?'warning':'neutral'}>{information?`${review} por revisar`:'Sin actualizar'}</Badge><p className="dashboard-note">{information?`${information.filter(r=>r.status==='saved').length} correos con información incorporada.`:'Consulta el estado de tu información y conexiones.'}</p>
-     <Button variant="ghost" size="sm" onClick={go('Configuración','Apps conectadas')}>Gestionar conexiones <ArrowUpRight size={14}/></Button>
-    </DashboardPanel>
-   </div>
+const views=[{value:'day',label:'Día'},{value:'week',label:'Semana'},{value:'month',label:'Mes'}] as const;
+const dateLabel=(day:string,options:Intl.DateTimeFormatOptions={day:'numeric',month:'long'})=>new Date(day+'T12:00:00Z').toLocaleDateString('es-CO',{...options,timeZone:'America/Bogota'});
+const hour=(date:string)=>new Date(date).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'});
+function AgendaRow({item,onOpen}:{item:OrganizerItem;onOpen:()=>void}){
+ const type=eventType(item.kind);
+ return <li className="organizer-event"><time dateTime={item.start}>{item.allDay?'Todo el día':hour(item.start)}{!item.allDay&&<small>{hour(item.end)}</small>}</time><span className="organizer-event-marker" style={{background:type.color}}/><div className="organizer-event-copy"><strong>{item.title}</strong><span>{type.label}{item.location?' · '+item.location:''}</span></div>{item.amountCop&&<span className="organizer-amount">{money(item.amountCop)}</span>}<Button variant="ghost" size="sm" iconOnly icon={<ArrowUpRight/>} aria-label={'Ver '+item.title} onClick={onOpen}/></li>;
+}
+export function Overview({state,finance,visible,onOpen,onChat,today:fixedToday}:{state:State|null;finance:FinanceData|null;visible:boolean;onOpen:(section:Section,page:string)=>void;onChat:()=>void;today?:string}){
+ const [clockDay,setClockDay]=useState(bogotaDay),today=fixedToday??clockDay;
+ const [anchor,setAnchor]=useState(today),[view,setView]=useState<OrganizerView>('week');
+ const [events,setEvents]=useState<Reminder[]|null>(null),[error,setError]=useState(false),[loading,setLoading]=useState(false),[revision,setRevision]=useState(0);
+ useEffect(()=>{const timer=window.setInterval(()=>setClockDay(bogotaDay()),60000);return()=>window.clearInterval(timer);},[]);
+ useEffect(()=>{if(!visible)return;let current=true;setLoading(true);void request<{events:Reminder[]}>('/reminders').then(data=>{if(current){setEvents(data.events);setError(false);}}).catch(()=>{if(current)setError(true);}).finally(()=>{if(current)setLoading(false);});return()=>{current=false;};},[visible,state,revision]);
+ const range=organizerRange(anchor,view),days=organizerDays(range);
+ const months=[...new Set(days.map(d=>d.date.slice(0,7)))];
+ const items=organizerItems([...(events??[]),...months.flatMap(demoReminders)],(finance?.calendar??[]).map(p=>({id:p.id,concept:p.concept,date:p.date,amountCop:p.amountCop,attended:p.attended,archived:p.archived})));
+ const grouped=organizerDays(range,items),ids=new Set(grouped.flatMap(d=>d.items.map(e=>e.id))),period=items.filter(e=>ids.has(e.id));
+ const meetings=period.filter(e=>['meeting','medical','exam','event'].includes(e.kind??'event'));
+ const reminders=period.filter(e=>e.kind==='reminder'),payments=period.filter(e=>e.kind==='bill');
+ const overdue=items.filter(e=>e.origin==='payment'&&e.start<today).sort((a,b)=>a.start.localeCompare(b.start));
+ const calendarDays=organizerDays(organizerRange(anchor,'month'),items);
+ const ready=events!==null&&finance!==null;
+ const title=view==='day'?'Tu día, en orden.':view==='week'?'Tu semana, en orden.':'Tu mes, en orden.';
+ const periodLabel=view==='day'?dateLabel(anchor,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):view==='month'?dateLabel(range.start,{month:'long',year:'numeric'}):`${dateLabel(range.start,{day:'numeric',month:'short'})} — ${dateLabel(shiftDay(range.end,-1),{day:'numeric',month:'short',year:'numeric'})}`;
+ const move=(direction:number)=>setAnchor(view==='month'?shiftMonth(anchor.slice(0,7),direction)+'-01':shiftDay(anchor,direction*(view==='week'?7:1)));
+ const openItem=(item:OrganizerItem)=>onOpen('Calendario',item.kind==='bill'?'Calendario de pagos':'Agenda');
+ return <div className="home-organizer">
+  <PageToolbar label="Organizador" filters={<ViewSwitcher label="Periodo del organizador" value={view} options={views} onChange={setView}/>}>
+   <ToolbarAction label="Periodo anterior" icon={<ChevronLeft/>} onClick={()=>move(-1)}/><Button variant="ghost" size="sm" onClick={()=>setAnchor(today)}>Hoy</Button><ToolbarAction label="Periodo siguiente" icon={<ChevronRight/>} onClick={()=>move(1)}/>
+   <Button variant="ghost" size="sm" icon={<CalendarDays/>} onClick={()=>onOpen('Calendario','Calendario')}>Ver calendario</Button><ToolbarAction label="Abrir conversación" icon={<MessageSquare/>} onClick={onChat}/><ToolbarAction label="Actualizar organizador" icon={<RefreshCw/>} disabled={loading} onClick={()=>setRevision(n=>n+1)}/>
+  </PageToolbar>
+  <header className="organizer-intro"><div><p className="organizer-eyebrow">MI ESPACIO · ORGANIZADOR</p><h2>{title}</h2><p>{periodLabel}</p></div><InvestmentDay positions={finance?.investments??[]} onOpen={()=>onOpen('Mis finanzas','Inversiones')}/></header>
+  {error&&<p role="alert" className="error">No se pudo actualizar la agenda.{events?' Conservamos la última información disponible.':''} <Button variant="ghost" size="sm" onClick={()=>setRevision(n=>n+1)}>Reintentar</Button></p>}
+  <div className="organizer-metrics"><MetricCard label="Eventos y citas" value={events?meetings.length:'—'} hint="En el periodo" icon={<Users/>}/><MetricCard label="Recordatorios" value={events?reminders.length:'—'} hint="En el periodo" icon={<Bell/>}/><MetricCard label="Pagos pendientes" value={ready?payments.length:'—'} hint={ready?money(payments.reduce((n,e)=>n+BigInt(e.amountCop??'0'),0n))+' · importes registrados':'En el periodo'} icon={<Receipt/>}/></div>
+  <div className="organizer-layout">
+   <Surface className="organizer-agenda" aria-label="Agenda del periodo"><header className="organizer-panel-heading"><h3><CalendarDays/>Agenda</h3><span>{ready?`${period.length} ${period.length===1?'compromiso':'compromisos'}`:'Actualizando…'} · Bogotá</span><Button variant="ghost" size="sm" icon={<CalendarDays/>} onClick={()=>onOpen('Calendario','Calendario')}>Volver al calendario</Button></header>
+    {!events&&!error?<LoadingState variant="list" label="Cargando organizador…"/>:!events?<p className="organizer-empty">La agenda no está disponible. Reintenta la consulta.</p>:<>
+     {view==='week'&&<div className="organizer-week" aria-label="Días de la semana">{grouped.map(day=><Button key={day.date} variant="ghost" aria-current={day.date===today?'date':undefined} aria-label={'Ver día '+dateLabel(day.date)} onClick={()=>{setAnchor(day.date);setView('day');}}><span>{dateLabel(day.date,{weekday:'short'})}</span><strong>{Number(day.date.slice(8))}</strong><small>{day.items.length?`${day.items.length} ${day.items.length===1?'plan':'planes'}`:'Libre'}</small></Button>)}</div>}
+     {grouped.filter(d=>d.items.length).map(day=><section className="organizer-day" key={day.date}><h4><time dateTime={day.date}>{dateLabel(day.date,{weekday:'long',day:'numeric',month:'short'})}</time>{day.date===today&&<span>Hoy</span>}</h4><ul>{day.items.map(item=><AgendaRow key={item.id} item={item} onOpen={()=>openItem(item)}/>)}</ul></section>)}
+     {!period.length&&<div className="organizer-empty"><CheckCircle2/><h3>Un espacio libre en tu agenda</h3><p>No hay compromisos en este periodo.</p><Button variant="secondary" onClick={onChat}>Organizar desde el chat</Button></div>}
+    </>}
+   </Surface>
+   <aside className="organizer-aside" aria-label="Planificación"><Surface className="organizer-month"><header className="organizer-panel-heading"><h3>{dateLabel(anchor,{month:'long',year:'numeric'})}</h3><CalendarDays/></header><MonthCalendar density="compact" month={anchor.slice(0,7)} today={today} selectedDay={anchor} onSelectDay={day=>{setAnchor(day);setView('day');}} itemsForDay={day=>(calendarDays.find(d=>d.date===day)?.items??[]).map(item=>({id:item.id,title:item.title,typeLabel:eventType(item.kind).label,color:eventType(item.kind).color}))} footer={<p className="organizer-calendar-note">Selecciona un día para ver sus planes.</p>}/></Surface>
+    <Surface className="organizer-attention" aria-label="Por resolver"><header className="organizer-panel-heading"><h3><Clock/>Por resolver</h3></header>{!finance?<LoadingState label="Cargando pendientes…"/>:overdue.length?<><p>{overdue.length} {overdue.length===1?'pago anterior pendiente':'pagos anteriores pendientes'}</p><ul>{overdue.slice(0,4).map(item=><li key={item.id}><div><strong>{item.title}</strong><small>{dateLabel(item.start)}</small></div>{item.amountCop&&<span>{money(item.amountCop)}</span>}</li>)}</ul><Button variant="ghost" size="sm" onClick={()=>onOpen('Calendario','Calendario de pagos')}>Revisar pagos <ArrowUpRight/></Button></>:<div className="organizer-clear"><CheckCircle2/><p>No tienes pagos anteriores pendientes registrados.</p></div>}</Surface>
+   </aside>
   </div>
  </div>;
 }

@@ -115,15 +115,15 @@ export function Finance({ data, page, selectedBudget, onSelectBudget, onNavigate
       </>)}
       {renderView('Presupuestos', <BudgetWorkspace data={data} selectedId={selectedBudget} onSelect={onSelectBudget} {...actions} onArchive={setConfirmation} />)}
       {renderView('Movimientos', <>
-        <FinanceHeader toolbar title="Movimientos"><Button disabled={actions.busy} onClick={() => edit('Registrar movimiento', 'movements', [])}>+ Movimiento</Button></FinanceHeader>
-        <details className="panel expense-disclosure"><summary>Ingresar gasto</summary><MonymiBoundary fallback={<p>Usa el formulario de movimiento para importes de precisión extendida.</p>}>
-          <MonymiWorkspace data={data} page="Registrar gasto" selectedBudget={selectedBudget} onSelectBudget={onSelectBudget} actions={actions} />
-        </MonymiBoundary></details>
-        <section className="panel"><div className="filters"><label>Buscar<input type="search" placeholder="Concepto o categoría" value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <PageToolbar label="Movimientos" filters={<div className="filters"><label>Buscar<input type="search" placeholder="Concepto o categoría" value={query} onChange={event => setQuery(event.target.value)} /></label>
           <label>Cuenta<select value={accountFilter} onChange={event => setAccountFilter(event.target.value)}><option value="">Todas</option><option value="unassigned">Sin asignar</option>{accounts.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
           <label>Presupuesto<select value={budgetFilter} onChange={event => setBudgetFilter(event.target.value)}><option value="">Todos</option><option value="unassigned">Sin asignar</option>{(data.budgets ?? []).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
           <label>Desde<input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label><label>Hasta<input type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
-        </div><History rows={visibleMovements} accounts={accounts} showSummary /></section>
+        </div>}><Button disabled={actions.busy} onClick={() => edit('Registrar movimiento', 'movements', [])}>+ Movimiento</Button></PageToolbar>
+        <details className="panel expense-disclosure"><summary>Ingresar gasto</summary><MonymiBoundary fallback={<p>Usa el formulario de movimiento para importes de precisión extendida.</p>}>
+          <MonymiWorkspace data={data} page="Registrar gasto" selectedBudget={selectedBudget} onSelectBudget={onSelectBudget} actions={actions} />
+        </MonymiBoundary></details>
+        <section className="panel"><History rows={visibleMovements} accounts={accounts} showSummary /></section>
       </>)}
       {renderView('Cuentas', <>
         <FinanceHeader toolbar title="Mis cuentas"><Button disabled={actions.busy} onClick={() => edit('Crear cuenta', 'accounts', [
