@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { Table } from './data-table.tsx';
 import { PageToolbar } from './page-toolbar.tsx';
+import {ExpenseSupports,linkExpenseSupport} from './expense-supports.tsx';
 import type { FinanceRecord } from '../server/finance.ts';
 export type FinanceData = Record<string, FinanceRecord[]>;
 export type FinanceActions = { busy: boolean; refresh: () => Promise<void>; execute: (work: () => Promise<void>) => Promise<void> };
@@ -30,14 +31,15 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 export function FinanceHeader({ title, description, children, toolbar = false, context }: { title: string; description?: string; children?: ReactNode; toolbar?: boolean; context?: ReactNode }) {
   return toolbar ? <PageToolbar label={title} context={context}>{children}</PageToolbar> : <SectionHeader title={title} description={description}>{children}</SectionHeader>;
 }
-export function History({ rows, accounts = [], showSummary = false }: { rows: FinanceRecord[]; accounts?: FinanceRecord[]; showSummary?: boolean }) {
+export function History({ rows, accounts = [], showSummary = false,onSupportsChanged }: { rows: FinanceRecord[]; accounts?: FinanceRecord[]; showSummary?: boolean;onSupportsChanged?:()=>Promise<void> }) {
   const source = (row: FinanceRecord) => accounts.find(account => account.id === row.accountId)?.name ?? 'Sin cuenta';
-  return rows.length || showSummary ? <Table label="Movimientos" data={[...rows].sort((a, b) => b.date.localeCompare(a.date))} rowKey={row => row.id}
+  return rows.length || showSummary ? <Table className="expense-table" label="Movimientos" data={[...rows].sort((a, b) => b.date.localeCompare(a.date))} rowKey={row => row.id}
     summary={showSummary ? visible => <div className="finance-stats"><Metric label="Ingresos de la selección" value={money(sum(visible.filter(row => row.kind === 'income'), 'amountCop'))} /><Metric label="Gastos de la selección" value={money(sum(visible.filter(row => row.kind === 'expense'), 'amountCop'))} /><Metric label="Movimientos" value={String(visible.length)} /></div> : undefined} columns={[
     { key: 'concept', header: 'Concepto', value: row => row.concept, filter: 'text', render: row => row.concept },
     { key: 'date', header: 'Fecha', value: row => row.date, filter: 'date', render: row => row.date },
     { key: 'category', header: 'Categoría', value: row => row.category, filter: 'text', render: row => row.category },
     { key: 'source', header: 'Fuente', value: source, filter: 'text', render: source },
+    { key: 'receipts', header: 'Soportes', render: row=><ExpenseSupports receipts={row.receipts} expenseName={row.concept} onUpload={row.kind==='expense'&&onSupportsChanged?async file=>{await linkExpenseSupport(row,file);await onSupportsChanged();}:undefined}/> },
     { key: 'amount', header: 'Valor', value: row => BigInt(row.amountCop) * (row.kind === 'income' ? 1n : -1n), filter: 'number', align: 'right', render: row => <span className={row.kind === 'income' ? 'income-value' : 'amount-value'}>{row.kind === 'income' ? '+' : '−'} {money(row.amountCop)}</span> },
   ]} /> : <Empty title="No hay movimientos para mostrar"><p>Los movimientos registrados aparecerán aquí.</p></Empty>;
 }

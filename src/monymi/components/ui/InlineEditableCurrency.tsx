@@ -1,3 +1,5 @@
+import {ActionControl} from '../../../form-controls.tsx';
+import {InputControl} from '../../../form-controls.tsx';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, X } from 'lucide-react';
 import { formatCurrency } from '../../utils/format.ts';
@@ -86,7 +88,7 @@ export const InlineEditableCurrency: React.FC<InlineEditableCurrencyProps> = ({
     if (isEditing) {
         return (
             <div ref={containerRef} className="flex items-center gap-1 z-50 relative" onClick={(e) => e.stopPropagation()}>
-                <input
+                <InputControl
                     ref={inputRef}
                     type="text" aria-label="Importe"
                     value={inputValue}
@@ -104,18 +106,18 @@ export const InlineEditableCurrency: React.FC<InlineEditableCurrencyProps> = ({
                     onKeyDown={handleKeyDown}
                     className={`border border-emerald-500 rounded-xl px-1 py-0 text-sm font-semibold w-28 outline-none focus:ring-1 focus:ring-emerald-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white ${inputClassName}`}
                 />
-                <button
+                <ActionControl
                     aria-label="Guardar importe" onClick={handleSave}
                     className="p-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl shadow-sm transition-colors"
                 >
                     <Check size={14} />
-                </button>
-                <button
+                </ActionControl>
+                <ActionControl
                     aria-label="Cancelar edición" onClick={handleCancel}
                     className="p-1 bg-gray-200 hover:bg-gray-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-gray-500 dark:text-gray-300 rounded-xl shadow-sm transition-colors"
                 >
                     <X size={14} />
-                </button>
+                </ActionControl>
             </div>
         );
     }

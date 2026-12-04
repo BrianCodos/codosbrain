@@ -4,9 +4,9 @@ import { Reminders } from './reminders.tsx';
 import { request } from './api.ts';
 
 /** One destination for bill events and financial obligations, preserving both stores. */
-export function PaymentsWorkspace({ renderObligations, onBusy, api = request }: {
+export function PaymentsWorkspace({ renderObligations, onBusy, onOpenBilling, api = request }: {
   renderObligations: (controls: ReactNode) => ReactNode;
-  onBusy?: (busy: boolean) => void; api?: typeof request;
+  onOpenBilling?:()=>void; onBusy?: (busy: boolean) => void; api?: typeof request;
 }) {
   const [view, setView] = useState<'Facturas' | 'Obligaciones'>('Facturas');
   const [busy, setBusy] = useState(false);
@@ -15,6 +15,6 @@ export function PaymentsWorkspace({ renderObligations, onBusy, api = request }: 
     {(['Facturas', 'Obligaciones'] as const).map(option => <Button key={option} variant="ghost" disabled={busy} aria-pressed={view === option} onClick={() => setView(option)}>{option}</Button>)}
   </div>;
   return view === 'Facturas'
-    ? <Reminders page="Pago de facturas" initialView="calendar" toolbarActions={controls} onBusy={reportBusy} api={api} />
+    ? <Reminders onOpenBilling={onOpenBilling} page="Pago de facturas" initialView="calendar" toolbarActions={controls} onBusy={reportBusy} api={api} />
     : <>{renderObligations(controls)}</>;
 }

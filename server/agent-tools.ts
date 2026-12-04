@@ -15,7 +15,7 @@ const actions={
   resolve_action:{description:'Confirmar o cancelar una propuesta de un TURNO ANTERIOR si el mensaje actual lo indica inequívocamente. Primero consulta get_pending_actions. No llames esta herramienta para acciones preparadas en este turno: las claras se aplican automáticamente al responder. Si hay varias y la respuesta es ambigua, pregunta cuál. No repitas la creación original.',parameters:object({actionId:string('ID de propuesta pendiente consultada.'),confirm:{type:'BOOLEAN'}})},
   manage_record:{description:'Crear, editar, borrar, cancelar/archivar o restaurar un registro local. Consulta get_write_schema antes. Para modificar o borrar, lee get_record en este turno y usa su versión. No elijas entre varios candidatos: pregunta primero. No cancela servicios externos.',parameters:object({scope:enumeration(Object.keys(recordSchemas)),operation:enumeration(['create','edit','delete','archive','restore']),ref:string('Referencia consultada; vacía para crear.'),version:{type:'INTEGER',description:'Versión consultada; cero para crear.'},dataJson:string('Objeto JSON con campos del esquema. En editar solo los cambios solicitados. En borrar/archivar/restaurar: {}.')})},
   remember:{description:'Proponer un recuerdo explícito del usuario; requiere confirmación en la interfaz.',parameters:object({text:string('Texto explícito; no inferir hábitos ni diagnósticos.')})},
-  create_event:{description:'Proponer un evento local. No envía invitaciones ni ejecuta pagos. Requiere confirmación.',parameters:object({title:string(),start:string('YYYY-MM-DD para día completo; ISO con zona para hora.'),end:string('Fin exclusivo posterior al inicio.'),allDay:{type:'BOOLEAN'},kind:enumeration(['event','reminder','medical','bill','meeting']),location:string(),notes:string()})},
+  create_event:{description:'Proponer un evento local. No envía invitaciones ni ejecuta pagos. Requiere confirmación.',parameters:object({title:string(),start:string('YYYY-MM-DD para día completo; ISO con zona para hora.'),end:string('Fin exclusivo posterior al inicio.'),allDay:{type:'BOOLEAN'},kind:enumeration(['event','reminder','medical','exam','bill','meeting']),location:string(),notes:string()})},
   record_movement:{description:'Proponer un ingreso/gasto ya ocurrido en COP enteros. No mueve dinero real. Consultar cuentas y presupuesto; no inventar IDs. Requiere confirmación.',parameters:object({concept:string(),amountCop:string('Pesos enteros positivos sin separadores, exactos.'),date:string('YYYY-MM-DD'),kind:enumeration(['income','expense']),category:string(),accountId:string('ID consultado o vacío si no se vincula cuenta.'),budgetId:string('ID consultado o vacío; categoría debe pertenecer al presupuesto.')})},
   create_subscription:{description:'Proponer una suscripción local; no contrata ni paga el servicio. Requiere confirmación.',parameters:object({name:string(),amount:string('Decimal exacto, sin separadores de miles.'),currency:enumeration(['COP','USD']),cycle:enumeration(['weekly','monthly','quarterly','yearly']),renewal:string('YYYY-MM-DD'),cardId:string('ID de tarjeta consultada o vacío.'),notes:string()})},
 };
@@ -66,7 +66,7 @@ export class AgentTools {
     return records;
   }
   read(name:string,input:Record<string,unknown>,turnId?:string):any {
-    if(name==='read_document'){const doc=this.store.documents.get(textField(input.fileId,'Archivo',100));if(!doc.saved&&!this.store.notes.list().some(n=>n.fileIds.includes(doc.id))&&!this.store.agent.get(turnId??'')?.attachmentIds?.includes(doc.id)&&!this.store.listChat().some(e=>e.attachments?.some(f=>f.id===doc.id)))throw new InputError('Documento no disponible en la conversación.');if(turnId){const seen=this.inspected.get(turnId)??new Map<string,number>();seen.set('documents:'+doc.id,doc.version);this.inspected.set(turnId,seen);}return {ref:'documents:'+doc.id,title:doc.title};}
+    if(name==='read_document'){const doc=this.store.documents.get(textField(input.fileId,'Archivo',100));if(!doc.saved&&!this.store.notes.list().some(n=>n.fileIds.includes(doc.id))&&!this.store.finance.state().movements.some(m=>m.fileIds?.includes(doc.id))&&!this.store.agent.get(turnId??'')?.attachmentIds?.includes(doc.id)&&!this.store.listChat().some(e=>e.attachments?.some(f=>f.id===doc.id)))throw new InputError('Documento no disponible en la conversación.');if(turnId){const seen=this.inspected.get(turnId)??new Map<string,number>();seen.set('documents:'+doc.id,doc.version);this.inspected.set(turnId,seen);}return {ref:'documents:'+doc.id,title:doc.title};}
     if(name==='analyze_finances'){
       for(const key of ['start','end','budgetId','accountId','category'])if(typeof input[key]!=='string'||String(input[key]).length>200)throw new InputError('Filtro inválido.');
       if(input.start&&!validDate(input.start)||input.end&&!validDate(input.end)||input.start&&input.end&&String(input.start)>String(input.end))throw new InputError('Periodo inválido.');
@@ -143,6 +143,23 @@ export class AgentTools {
     for(const [key,field] of Object.entries(fields))if(typeof input[key]!== (field.type==='BOOLEAN'?'boolean':field.type==='INTEGER'?'number':'string')||field.type==='INTEGER'&&!Number.isSafeInteger(input[key]))throw new InputError('Tipo de campo inválido: '+key);
     if(kind==='manage_record'&&input.operation!=='create'&&!this.inspected.get(turnId)?.has(String(input.ref)))throw new InputError('Consulta el detalle con get_record antes de modificar o borrar el registro.');
     if(kind==='manage_record'&&input.operation!=='create'&&this.inspected.get(turnId)?.get(String(input.ref))!==input.version)throw new InputError('La versión no coincide con el detalle consultado; consulta de nuevo si cambió.');
+    const turnFiles=this.store.agent.get(turnId)?.attachmentIds??[];
+    if(kind==='record_movement'&&input.kind==='expense'){
+      if(turnFiles.length>1)throw new InputError('Usa manage_record con fileIds para asociar los soportes concretos a cada gasto; si no está claro, pregunta.');
+      input={...input,fileIds:turnFiles};
+    }
+    if(kind==='manage_record'&&input.scope==='movements'&&['create','edit'].includes(String(input.operation))){
+      const data=parseRecordData(input.dataJson);
+      if(input.operation==='create'&&data.kind==='expense'&&data.fileIds===undefined&&turnFiles.length){
+        if(turnFiles.length>1)throw new InputError('Selecciona los fileIds de cada gasto; si la relación es ambigua, pregunta.');
+        data.fileIds=turnFiles;
+      }
+      if(data.fileIds!==undefined){
+        const existing=input.operation==='create'?[]:this.store.finance.state().movements.find(r=>'movements:'+r.id===input.ref)?.fileIds??[];
+        if(!Array.isArray(data.fileIds)||data.fileIds.some(id=>!existing.includes(id)&&!turnFiles.includes(id)&&!this.inspected.get(turnId)?.has('documents:'+id)))throw new InputError('Adjunta el soporte o consulta su original con read_document antes de vincularlo al gasto.');
+      }
+      input={...input,dataJson:JSON.stringify(data)};
+    }
     if(kind==='save_document'&&!this.store.agent.get(turnId)?.attachmentIds?.includes(String(input.fileId))&&!this.inspected.get(turnId)?.has('documents:'+input.fileId))throw new InputError('Adjunta el archivo o consulta su original con read_document antes de guardarlo.');
     if(kind==='manage_record'&&input.scope==='notes'){
       const fileIds=parseRecordData(input.dataJson).fileIds;

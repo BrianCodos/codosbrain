@@ -1,3 +1,4 @@
+import {InputControl, SelectControl, TextareaControl} from '../../form-controls.tsx';
 import { PappyButton as Button, PappyForm as Form } from '../controls.tsx';
 import React, { useState, useEffect, useRef } from 'react';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, query, orderBy } from '../local-db.ts';
@@ -256,28 +257,28 @@ export function RemindersView({ currentUser, childId }: { currentUser: any, chil
             <Form onSubmit={handleCreate} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Título *</label>
-                <input required type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ej. Fiesta de cumple, Maqueta de historia" />
+                <InputControl required type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ej. Fiesta de cumple, Maqueta de historia" />
               </div>
               
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
-                <textarea value={description} onChange={e => setDescription(e.target.value)} className="w-full border border-gray-300 rounded-lg p-3 h-24 focus:ring-2 focus:ring-blue-500 outline-none resize-none" placeholder="Detalles adicionales..." />
+                <TextareaControl value={description} onChange={e => setDescription(e.target.value)} className="w-full border border-gray-300 rounded-lg p-3 h-24 focus:ring-2 focus:ring-blue-500 outline-none resize-none" placeholder="Detalles adicionales..." />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Fecha *</label>
-                  <input required type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" />
+                  <InputControl required type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Hora</label>
-                  <input type="time" value={time} onChange={e => setTime(e.target.value)} className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" />
+                  <InputControl type="time" value={time} onChange={e => setTime(e.target.value)} className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Padre Responsable</label>
-                <select 
+                <SelectControl
                   value={responsibleParentId} 
                   onChange={e => setResponsibleParentId(e.target.value)}
                   className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
@@ -285,13 +286,13 @@ export function RemindersView({ currentUser, childId }: { currentUser: any, chil
                   {parents.map(parent => (
                     <option key={parent.uid} value={parent.uid}>{parent.displayName}</option>
                   ))}
-                </select>
+                </SelectControl>
                 <p className="text-xs text-gray-500 mt-1 italic">Quién llevará al niño/a a este evento.</p>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Comentarios / Notas</label>
-                <textarea value={comments} onChange={e => setComments(e.target.value)} className="w-full border border-gray-300 rounded-lg p-3 h-20 focus:ring-2 focus:ring-blue-500 outline-none resize-none" placeholder="Notas adicionales para el otro padre..." />
+                <TextareaControl value={comments} onChange={e => setComments(e.target.value)} className="w-full border border-gray-300 rounded-lg p-3 h-20 focus:ring-2 focus:ring-blue-500 outline-none resize-none" placeholder="Notas adicionales para el otro padre..." />
               </div>
 
               <div>
@@ -311,7 +312,7 @@ export function RemindersView({ currentUser, childId }: { currentUser: any, chil
                     </div>
                   )}
                 </div>
-                <input 
+                <InputControl
                   type="file" 
                   accept="image/*" 
                   className="hidden" 

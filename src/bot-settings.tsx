@@ -1,3 +1,4 @@
+import {InputControl} from './form-controls.tsx';
 import {LoadingState} from './loading.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Bot, ShieldCheck, KeyRound } from 'lucide-react';
@@ -49,15 +50,15 @@ export function BotSettings({ api = request }: { api?:typeof request }) {
       <fieldset disabled={busy || !status} className="bot-settings-fields">
         <div className="connections-grid">
           <Surface><h3><KeyRound aria-hidden="true" />Identidad y credenciales</h3><div className="connector-form">
-            <label>Nombre en CodosBrain<input value={fields.name} onChange={e=>change('name',e.target.value)} required maxLength={64}/></label>
-            <label>Token de BotFather<input type="password" value={token} onChange={e=>{setToken(e.target.value);setNotice('');}} required={!status?.hasToken} maxLength={200} autoComplete="new-password" spellCheck={false} placeholder={status?.hasToken?'Vacío para conservar el token guardado':'Pega aquí el token de tu bot'}/></label>
+            <label>Nombre en CodosBrain<InputControl value={fields.name} onChange={e=>change('name',e.target.value)} required maxLength={64}/></label>
+            <label>Token de BotFather<InputControl type="password" value={token} onChange={e=>{setToken(e.target.value);setNotice('');}} required={!status?.hasToken} maxLength={200} autoComplete="new-password" spellCheck={false} placeholder={status?.hasToken?'Vacío para conservar el token guardado':'Pega aquí el token de tu bot'}/></label>
             <small>El nombre es local. El usuario de Telegram se obtiene al verificar el token.</small>
           </div></Surface>
           <Surface><h3><ShieldCheck aria-hidden="true" />Acceso personal</h3><div className="connector-form">
-            <label>ID de usuario autorizado<input inputMode="numeric" pattern="[1-9][0-9]*" value={fields.userId} onChange={e=>change('userId',e.target.value)} maxLength={16} placeholder="Tu ID numérico de Telegram"/></label>
-            <label>ID del chat privado<input inputMode="numeric" pattern="[1-9][0-9]*" value={fields.chatId} onChange={e=>change('chatId',e.target.value)} maxLength={16} placeholder="El mismo ID de tu usuario"/></label>
+            <label>ID de usuario autorizado<InputControl inputMode="numeric" pattern="[1-9][0-9]*" value={fields.userId} onChange={e=>change('userId',e.target.value)} maxLength={16} placeholder="Tu ID numérico de Telegram"/></label>
+            <label>ID del chat privado<InputControl inputMode="numeric" pattern="[1-9][0-9]*" value={fields.chatId} onChange={e=>change('chatId',e.target.value)} maxLength={16} placeholder="El mismo ID de tu usuario"/></label>
             <small>Para esta configuración personal, ambos IDs deben coincidir. Puedes dejarlos vacíos mientras preparas el acceso.</small>
-            <label>Zona horaria<input value={fields.timeZone} onChange={e=>change('timeZone',e.target.value)} required maxLength={80} placeholder="America/Bogota"/></label>
+            <label>Zona horaria<InputControl value={fields.timeZone} onChange={e=>change('timeZone',e.target.value)} required maxLength={80} placeholder="America/Bogota"/></label>
           </div></Surface>
         </div>
         <div className="bot-settings-actions"><Button type="submit" busy={busy}>Guardar configuración</Button><Button type="button" variant="secondary" disabled={!status?.hasToken || dirty || busy} onClick={()=>void verify()}>Verificar token con Telegram</Button>{dirty && <small>Guarda los cambios antes de verificar.</small>}</div>

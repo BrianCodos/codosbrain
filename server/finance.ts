@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { randomUUID } from 'node:crypto';
+import {expenseFiles,expenseReceipts} from './expense-supports.ts';
+import {nextBillingDate} from '../shared/billing.ts';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { InputError, textField, type Expense } from './store.ts';
 import { positionValueMinor, positionUnitMinor } from '../src/investment-model.ts';
 import { validateDebtTerms, debtSchedule } from '../shared/debt-terms.ts';
@@ -37,6 +39,11 @@ export function financeStore(db: DatabaseSync, owner: string) {
     CREATE TABLE IF NOT EXISTS finance_operations (
     owner TEXT NOT NULL, key TEXT NOT NULL, original TEXT NOT NULL, result TEXT NOT NULL,
     PRIMARY KEY(owner,key));`);
+  db.exec(`CREATE TABLE IF NOT EXISTS budget_shares(owner TEXT NOT NULL,budget TEXT NOT NULL,token TEXT UNIQUE NOT NULL,PRIMARY KEY(owner,budget));
+    CREATE TRIGGER IF NOT EXISTS revoke_archived_budget AFTER UPDATE OF payload ON finance_records WHEN NEW.kind='budgets' AND json_extract(NEW.payload,'$.archived')=1
+    BEGIN DELETE FROM budget_shares WHERE owner=NEW.owner AND budget=NEW.id; END;
+    CREATE TRIGGER IF NOT EXISTS revoke_removed_budget AFTER DELETE ON finance_records WHEN OLD.kind='budgets'
+    BEGIN DELETE FROM budget_shares WHERE owner=OLD.owner AND budget=OLD.id; END;`);
   function list(kind: string): FinanceRecord[] {
     return db.prepare('SELECT payload FROM finance_records WHERE owner=? AND kind=? ORDER BY rowid').all(owner, kind)
       .map(row => JSON.parse(row.payload as string));
@@ -54,9 +61,10 @@ export function financeStore(db: DatabaseSync, owner: string) {
   function movements(): FinanceRecord[] {
     const legacy = db.prepare('SELECT payload FROM expenses WHERE owner=? ORDER BY rowid').all(owner)
       .map(row => JSON.parse(row.payload as string) as Expense);
-    return [...legacy.map(row => ({ version: 1, kind: 'expense', accountId: '', budgetId: '', source: 'Formulario local / registro anterior', ...row })), ...list('incomes')];
+    return [...legacy.map(row => ({ version: 1, kind: 'expense', accountId: '', budgetId: '', source: 'Formulario local / registro anterior', ...row,receipts:expenseReceipts(db,owner,row.fileIds) })), ...list('incomes')];
   }
   function updateExpense(record: FinanceRecord) {
+    record={...record,receipts:expenseReceipts(db,owner,record.fileIds)};
     const row = db.prepare('SELECT key FROM expenses WHERE owner=? AND json_extract(payload,\'$.id\')=?').get(owner, record.id);
     if (!row) throw new InputError('Gasto no disponible.');
     db.prepare('UPDATE expenses SET payload=? WHERE owner=? AND key=?').run(JSON.stringify(record), owner, row.key as string);
@@ -68,6 +76,7 @@ export function financeStore(db: DatabaseSync, owner: string) {
       category: textField(input.category, 'Categoría', 80), date: date(input.date),
       kind: choice(input.kind, ['income', 'expense']), accountId: input.accountId || '',
       budgetId: input.budgetId || '', source,
+      fileIds: expenseFiles(db,owner,input.fileIds),
       idempotencyKey: textField(input.idempotencyKey, 'Clave', 128),
     };
     if (valid.accountId) requireRecord('accounts', valid.accountId, 'Cuenta');
@@ -127,9 +136,17 @@ export function financeStore(db: DatabaseSync, owner: string) {
         if(sourceHash!==undefined && (typeof sourceHash!=='string'||! /^[a-f0-9]{64}$/.test(sourceHash)))throw new InputError('Referencia de archivo inválida.');
         if(!input.id&&sourceHash&&list('subscriptions').some(r=>r.sourceHash===sourceHash&&r.name===String(input.name).trim()))throw new InputError('Este servicio ya fue registrado desde el archivo.');
         result = save('subscriptions', { ...current, name: textField(input.name, 'Servicio', 100), amountMinor,
-          currency: choice(input.currency, ['COP', 'USD']), cycle: choice(input.cycle, ['weekly', 'monthly', 'quarterly', 'yearly']),
+          recordType: choice(input.recordType ?? current.recordType ?? 'subscription', ['subscription','bill']),
+          currency: choice(input.currency, ['COP', 'USD']), cycle: choice(input.cycle, ['once','weekly', 'monthly', 'quarterly', 'yearly']),
+          billingDay: current.renewal===input.renewal ? current.billingDay??Number(String(input.renewal).slice(8)) : Number(String(input.renewal).slice(8)),
+          settled: current.renewal===input.renewal ? current.settled??false : false,
           renewal: date(input.renewal), notes: input.notes.trim(), archived: false, cardId:input.cardId ?? current.cardId ?? '',
           source:origin??(sourceFile?'Archivo: '+sourceFile:'Registro manual'), ...(sourceFile?{sourceFile,sourceHash}:{}), updatedAt: base.createdAt, version: input.id ? current.version + 1 : 1 });
+      } else if (kind === 'subscription-paid') {
+        const current=requireRecord('subscriptions',input.id,'Servicio');
+        if(current.archived||current.settled||input.version!==current.version)throw new InputError('El vencimiento cambió; actualiza los datos.');
+        result=save('subscriptions',{...current,settled:current.cycle==='once',renewal:current.cycle==='once'?current.renewal:nextBillingDate(current.renewal,current.cycle,current.billingDay),
+          payments:[...(current.payments??[]),{due:current.renewal,amountMinor:current.amountMinor,currency:current.currency,recordedAt:base.createdAt}],updatedAt:base.createdAt,version:current.version+1});
       } else if (kind === 'subscription-archive') {
         const current = list('subscriptions').find(row => row.id === input.id);
         if (!current) throw new InputError('Suscripción no disponible.');
@@ -188,6 +205,10 @@ export function financeStore(db: DatabaseSync, owner: string) {
           budgetCop: integer(input.budgetCop || '0', true), interestRate, version: kind === 'edit-account' ? current.version + 1 : 1 });
       } else if (kind === 'movements') {
         result = movement(input, base.id, origin);
+      } else if (kind === 'expense-supports') {
+        const current=movements().find(row=>row.id===input.id&&row.kind==='expense');
+        if(!current||input.version!==current.version)throw new InputError('El gasto cambió o no está disponible.');
+        result=updateExpense({...current,fileIds:expenseFiles(db,owner,input.fileIds),version:current.version+1});
       } else if (kind === 'edit-movement') {
         const current = movements().find(row => row.id === input.id && row.kind === 'expense');
         if (!current) throw new InputError('Gasto no disponible.');
@@ -197,14 +218,14 @@ export function financeStore(db: DatabaseSync, owner: string) {
         const accountId = input.accountId || '';
         if (accountId) requireRecord('accounts', accountId, 'Cuenta');
         result = updateExpense({ ...current, concept: textField(input.concept, 'Concepto'),
-          amountCop: integer(input.amountCop), accountId, version: current.version + 1 });
+          amountCop: integer(input.amountCop), accountId, ...(input.fileIds!==undefined?{fileIds:expenseFiles(db,owner,input.fileIds)}:{}), version: current.version + 1 });
       } else if (kind === 'edit-ledger') {
         const current=movements().find(r=>r.id===input.id);
         if(!current||current.version!==input.version)throw new InputError('El movimiento cambió o no existe.');
         if(current.kind!==input.kind)throw new InputError('No se puede cambiar el tipo de movimiento.');
         if(list('payments').some(r=>r.movementId===current.id))throw new InputError('Edita el abono desde su deuda.');
         // Reuse the same reference/date/money validation as creation, then replace atomically.
-        const temporary=movement({...input,idempotencyKey:key+':edit'},randomUUID(),current.source);
+        const temporary=movement({...input,fileIds:input.fileIds??current.fileIds,idempotencyKey:key+':edit'},randomUUID(),current.source);
         const revised={...current,...temporary,id:current.id,createdAt:current.createdAt,idempotencyKey:current.idempotencyKey,version:current.version+1};
         if(current.kind==='expense'){
           db.prepare('DELETE FROM expenses WHERE owner=? AND key=?').run(owner,key+':edit');result=updateExpense(revised);
@@ -486,5 +507,18 @@ export function financeStore(db: DatabaseSync, owner: string) {
       db.exec('RELEASE finance_remove');return {id,deleted:true};
     }catch(error){db.exec('ROLLBACK TO finance_remove; RELEASE finance_remove');throw error;}
   }
-  return { write, state, remove };
+  function shareStatus(id:string) { requireRecord('budgets',id,'Presupuesto');const row=db.prepare('SELECT token FROM budget_shares WHERE owner=? AND budget=?').get(owner,id);return {path:row?'/s/presupuestos/'+row.token:null}; }
+  function setShare(id:string,enabled:boolean) {
+    requireRecord('budgets',id,'Presupuesto');if(typeof enabled!=='boolean')throw new InputError('Permiso inválido.');
+    if(enabled)db.prepare('INSERT INTO budget_shares VALUES(?,?,?) ON CONFLICT(owner,budget) DO NOTHING').run(owner,id,randomBytes(32).toString('hex'));
+    else db.prepare('DELETE FROM budget_shares WHERE owner=? AND budget=?').run(owner,id);
+    return shareStatus(id);
+  }
+  function fromShare(token:string) {
+    if(!/^[a-f0-9]{64}$/.test(token))return;
+    const shared=db.prepare('SELECT budget FROM budget_shares WHERE owner=? AND token=?').get(owner,token);if(!shared)return;
+    const current=state(),b=current.budgets.find(b=>b.id===shared.budget&&!b.archived);if(!b)return;
+    return {budget:{name:b.name,start:b.start,end:b.end,limitCop:b.limitCop,executedCop:b.executedCop},categories:current.categories.filter(c=>c.budgetId===b.id).map(c=>({name:c.name,group:c.group,allocatedCop:c.allocatedCop,spentCop:c.spentCop,completed:c.completed}))};
+  }
+  return { write, state, remove, shareStatus, setShare, fromShare };
 }

@@ -1,3 +1,4 @@
+import {InputControl, SelectControl, TextareaControl} from '../../form-controls.tsx';
 import { PappyButton as Button, PappyForm as Form } from '../controls.tsx';
 import React, { useState, useEffect, useRef } from 'react';
 import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc, query, where, orderBy } from '../local-db.ts';
@@ -454,7 +455,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-              <input 
+              <InputControl
                 type="text" 
                 placeholder="Buscar recetas..."
                 value={searchQuery}
@@ -462,7 +463,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
                 className="w-full bg-white border border-gray-200 rounded-2xl pl-12 pr-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm"
               />
             </div>
-            <select 
+            <SelectControl
               value={filterType}
               onChange={(e) => setFilterType(e.target.value as any)}
               className="bg-white border border-gray-200 rounded-2xl px-4 py-3 text-gray-900 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm font-medium"
@@ -472,7 +473,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
               <option value="almuerzo">Almuerzos</option>
               <option value="cena">Cenas</option>
               <option value="snack">Snacks</option>
-            </select>
+            </SelectControl>
             <Button 
               onClick={() => setIsAddingRecipe(true)}
               className="bg-blue-600 text-white px-6 py-3 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-blue-700 transition-all shadow-lg shadow-blue-100"
@@ -657,7 +658,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
 
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wider">Descripción de la comida *</label>
-                <input 
+                <InputControl
                   required
                   type="text"
                   value={mealDescription}
@@ -669,7 +670,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
 
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wider">Vincular Receta (Opcional)</label>
-                <select 
+                <SelectControl
                   value={mealRecipeId}
                   onChange={(e) => {
                     const selectedId = e.target.value;
@@ -690,7 +691,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
                   {recipes.map(r => (
                     <option key={r.id} value={r.id}>{r.title}</option>
                   ))}
-                </select>
+                </SelectControl>
               </div>
 
               <div>
@@ -708,7 +709,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
                     </>
                   )}
                 </div>
-                <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={(e) => handleImageUpload(e, 'meal')} />
+                <InputControl type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={(e) => handleImageUpload(e, 'meal')} />
               </div>
 
               <div className="flex gap-3 pt-4">
@@ -749,7 +750,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wider">Título de la receta *</label>
-                    <input 
+                    <InputControl
                       required
                       type="text"
                       value={recipeTitle}
@@ -760,7 +761,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wider">Categoría *</label>
-                    <select 
+                    <SelectControl
                       value={recipeType}
                       onChange={(e) => setRecipeType(e.target.value as any)}
                       className="w-full border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
@@ -769,11 +770,11 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
                       <option value="almuerzo">Almuerzo</option>
                       <option value="cena">Cena</option>
                       <option value="snack">Snack</option>
-                    </select>
+                    </SelectControl>
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wider">Breve descripción</label>
-                    <textarea 
+                    <TextareaControl
                       value={recipeDescription}
                       onChange={(e) => setRecipeDescription(e.target.value)}
                       className="w-full border border-gray-200 rounded-xl px-4 py-3 h-24 focus:ring-2 focus:ring-blue-500 outline-none resize-none"
@@ -797,7 +798,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
                       </>
                     )}
                   </div>
-                  <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={(e) => handleImageUpload(e, 'recipe')} />
+                  <InputControl type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={(e) => handleImageUpload(e, 'recipe')} />
                 </div>
               </div>
 
@@ -806,7 +807,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
                 <div className="space-y-2">
                   {recipeIngredients.map((ingredient, index) => (
                     <div key={index} className="flex gap-2">
-                      <input 
+                      <InputControl
                         type="text"
                         value={ingredient}
                         onChange={(e) => {
@@ -842,7 +843,7 @@ export function MealsView({ currentUser, childId }: { currentUser: any, childId:
 
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wider">Instrucciones de preparación *</label>
-                <textarea 
+                <TextareaControl
                   required
                   value={recipeInstructions}
                   onChange={(e) => setRecipeInstructions(e.target.value)}

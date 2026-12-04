@@ -5,14 +5,23 @@ export class ApiError extends Error { status: number; constructor(message: strin
 export async function request<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
   if (body !== undefined && !token) token = (await request<{ token?: string }>('/session')).token ?? '';
   const response = await fetch('/api' + path, body === undefined ? {} : { method, headers: { 'Content-Type': 'application/json', 'X-CodosBrain-Token': token }, body: JSON.stringify(body) });
-  const result = await response.json();
+  if (response.status === 403 || response.status === 401) token = '';
+  if (response.status === 401 && path !== '/access/login' && typeof window !== 'undefined') window.dispatchEvent(new Event('codos:unauthorized'));
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    const message = response.status === 401 ? 'Tu sesión ha caducado. Inicia sesión de nuevo.'
+      : response.status === 403 ? 'El servidor bloqueó la solicitud (HTTP 403). Recarga la página y comprueba el estado antes de reintentar.'
+      : `El servidor devolvió una respuesta no válida (HTTP ${response.status}). Recarga la página y comprueba el estado antes de reintentar.`;
+    throw new ApiError(message, response.status);
+  }
   if (!response.ok) {
-    if (response.status === 403 || response.status === 401) token = '';
-    if (response.status === 401 && path !== '/access/login' && typeof window !== 'undefined') window.dispatchEvent(new Event('codos:unauthorized'));
     throw new ApiError(result.error || 'No se pudo completar la solicitud.', response.status);
   }
   if (path === '/session' || path === '/access/login') token = result.token ?? '';
   if (path === '/access/logout') token = '';
+  if(body!==undefined&&typeof window!=='undefined')window.dispatchEvent(new Event('codos:data-changed'));
   return result as T;
 }
 // Conserva la clave ante una respuesta perdida, incluso al recargar la pestaña.

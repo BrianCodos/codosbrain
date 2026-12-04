@@ -5,21 +5,19 @@
 @tailwind utilities;
 
 .monymi-app {
-  --text-h1-size: var(--text-metric); --text-h2-size: var(--text-section); --text-h3-size: var(--text-title);
-  --text-body-size: var(--text-body); --text-muted-size: var(--text-small); --text-label-size: var(--text-body);
-  color: var(--color-text); min-width: 0; font-family: Lato, 'Google Sans', 'Segoe UI', sans-serif;
+  color: var(--color-text); min-width: 0; font-family: var(--font-body);
 }
 .monymi-app *, .monymi-app ::before, .monymi-app ::after { box-sizing: border-box; border-style: solid; border-width: 0; }
 .monymi-app h1, .monymi-app h2, .monymi-app h3, .monymi-app p { margin: 0; }
 .monymi-app button, .monymi-app input, .monymi-app select { font: inherit; }
-.monymi-app button { cursor: pointer; min-height: 36px; }
+.monymi-app button { cursor: pointer; min-height: var(--control-height); }
 .monymi-app button:disabled { cursor: not-allowed; background: transparent; color: var(--color-muted); opacity: .35; }
 .monymi-app button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .monymi-app svg { flex-shrink: 0; }
 .finance .monymi-app form { max-width: none; margin: 0; padding: 0; }
 .monymi-app [role="button"]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .monymi-app [hidden] { display: none !important; }
-.monymi-app .local-limits { color: var(--color-muted); font-size: .8rem; margin-bottom: var(--space-4); }
+.monymi-app .local-limits { color: var(--color-muted); font-size: var(--text-small); margin-bottom: var(--space-4); }
 .monymi-app .local-budget-form { background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: var(--radius); padding: var(--space-6); max-width: 900px; margin: 0 auto; }
 .monymi-app .local-budget-form h3 { margin-bottom: var(--space-6); }
 .monymi-app .local-budget-form fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
@@ -87,3 +85,49 @@
 .monymi-app button > svg { display:block; }
 
 .monymi-app .budget-group-label > div:has(> span) { flex-shrink:0; white-space:nowrap; }
+
+/* The available width changes when chat or either sidebar opens. */
+.budget-outline { container-type:inline-size; font-family:var(--font-body); font-size:var(--text-body); color:var(--color-text); font-variant-numeric:tabular-nums; }
+.budget-folder-list { display:grid; gap:var(--space-2); }
+.monymi-app .budget-folder, .monymi-app .budget-category-card {
+  background:var(--color-surface); border:1px solid var(--color-divider); border-radius:var(--radius); min-width:0;
+}
+.budget-folder-row, .budget-category-line {
+  display:grid; align-items:center; gap:var(--space-3); padding:var(--space-2) var(--space-3); cursor:pointer;
+}
+.budget-folder-row { grid-template-columns:minmax(0,1fr) auto minmax(12rem,1fr) auto; border-radius:inherit; }
+.budget-folder-row:hover, .budget-category-line:hover { background:var(--color-background); }
+.budget-folder-name, .budget-folder-actions, .budget-category-actions, .budget-category-metrics, .budget-category-identity { display:flex; align-items:center; min-width:0; gap:var(--space-1); }
+.budget-folder-name button[aria-expanded=false] > svg, .budget-category-line button[aria-expanded=false] > svg { transform:rotate(-90deg); }
+.budget-folder-name strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:var(--font-weight-emphasis); }
+.budget-folder-icon { display:grid; place-items:center; flex:none; width:var(--control-small); height:var(--control-small); border-radius:var(--radius-control); background:color-mix(in srgb,var(--group-color) 12%,var(--color-surface)); color:color-mix(in srgb,var(--group-color) 65%,var(--color-text)); }
+.budget-folder-actions, .budget-category-actions { color:var(--color-muted); }
+.budget-folder-name button, .budget-folder-actions button, .budget-category-line button { color:var(--color-muted); border-radius:var(--radius-control); }
+.budget-outline button:enabled:hover { background:var(--color-raised); color:var(--color-accent-text); }
+.budget-grip { color:var(--color-muted); cursor:grab; touch-action:none; }
+.budget-allocation { font-weight:var(--font-weight-emphasis); white-space:nowrap; }
+.budget-execution { display:grid; grid-template-columns:auto minmax(2rem,1fr) auto; align-items:center; gap:var(--space-2); color:var(--color-muted); font-size:var(--text-caption); white-space:nowrap; }
+.budget-execution b { color:var(--color-text); font-weight:var(--font-weight-label); }
+.budget-execution progress { appearance:none; width:100%; height:var(--space-1-5); overflow:hidden; border-radius:var(--radius-pill); background:var(--color-raised); }
+.budget-execution progress::-webkit-progress-bar { background:var(--color-raised); }
+.budget-execution progress::-webkit-progress-value { background:var(--group-color); border-radius:inherit; }
+.budget-execution progress::-moz-progress-bar { background:var(--group-color); border-radius:inherit; }
+.monymi-app .budget-folder-children { display:grid; gap:var(--space-1); padding:var(--space-2); border-top:1px solid var(--color-divider); background:var(--color-background); border-radius:0 0 var(--radius) var(--radius); }
+.budget-category-card { position:relative; }
+.budget-category-line { grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); border-radius:var(--radius); }
+.budget-category-identity { justify-content:space-between; }
+.budget-category-metrics { gap:var(--space-2); }
+.budget-category-mobile { display:none; }
+@container (max-width:55rem) {
+  .budget-folder-row { grid-template-columns:minmax(0,1fr) auto auto; }
+  .budget-folder-actions { grid-column:3; grid-row:1; }
+  .budget-execution { grid-column:1 / -1; padding-inline:var(--space-2); }
+  .budget-category-desktop { display:none; }
+  .budget-category-mobile { display:grid; gap:var(--space-2); padding:var(--space-2); cursor:pointer; }
+}
+@container (max-width:31rem) {
+  .budget-folder-row { grid-template-columns:minmax(0,1fr) auto; gap:var(--space-1); }
+  .budget-folder-actions { grid-column:2; grid-row:2; }
+  .budget-execution { grid-row:2; grid-column:1; grid-template-columns:auto minmax(2rem,1fr); }
+  .budget-execution > span:last-child { grid-column:1 / -1; }
+}

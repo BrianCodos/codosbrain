@@ -4,7 +4,7 @@ import { InputError, textField } from './store.ts';
 import { isEventKind, type EventKind } from '../shared/event-types.ts';
 
 export interface EventInput { title: string; notes: string; location: string; start: string; end: string; allDay: boolean; kind?: EventKind }
-export interface Reminder extends EventInput { id: string; source: 'local' | 'google'; version: number; archived: boolean; createdAt: string; updatedAt: string; calendarName?: string }
+export interface Reminder extends EventInput { managedBy?:'subscriptions'; recordId?:string; amountMinor?:string; currency?:string; id: string; source: 'local' | 'google'; version: number; archived: boolean; createdAt: string; updatedAt: string; calendarName?: string }
 export function validDate(value: unknown): value is string {
   return typeof value === 'string' && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 }

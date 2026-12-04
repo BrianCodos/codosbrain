@@ -1,3 +1,5 @@
+import {InputControl, SelectControl, TextareaControl} from './form-controls.tsx';
+import {PageToolbar} from './page-toolbar.tsx';
 import { Button, CardGrid, Surface, WorkspaceSplit, EmptyState, Badge } from './ui.tsx';
 import { useState } from 'react';
 import type { Memory } from '../server/store.ts';
@@ -19,11 +21,11 @@ export function Memories({ memories, editing, setEditing, submit, busy, page }: 
       <h2>{editing ? 'Corregir memoria' : 'Crear memoria'}</h2>
       <form key={editing?.base.id ?? 'new'} onSubmit={submit}>
         <fieldset disabled={busy}>
-          <label>Texto de la memoria<textarea name="text" required maxLength={4000} rows={5}
+          <label>Texto de la memoria<TextareaControl name="text" required maxLength={4000} rows={5}
             {...(editing ? { value: editing.draft.text, onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => {
               editing.draft.text = event.target.value; redraw(value => value + 1);
             } } : { defaultValue: '' })} /></label>
-          <label>Procedencia<input name="source" required maxLength={200}
+          <label>Procedencia<InputControl name="source" required maxLength={200}
             {...(editing ? { value: editing.draft.source, onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
               editing.draft.source = event.target.value; redraw(value => value + 1);
             } } : { defaultValue: 'Formulario explícito del usuario' })} /></label>
@@ -44,11 +46,11 @@ export function Memories({ memories, editing, setEditing, submit, busy, page }: 
     </section>
     <section hidden={page === 'Crear'}>
       <h2>{page === 'Procedencia' ? 'Memorias por procedencia' : 'Todas las memorias'}</h2>
-      <div className="memory-tools"><label>Buscar en tu memoria<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
-      {page === 'Procedencia' && <label>Filtrar procedencia<select value={source} onChange={event => setSource(event.target.value)}>
+      <PageToolbar label="Memorias" filters={<div className="memory-tools"><label>Buscar en tu memoria<InputControl type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
+      {page === 'Procedencia' && <label>Filtrar procedencia<SelectControl value={source} onChange={event => setSource(event.target.value)}>
         <option value="">Todas las procedencias</option>
         {[...new Set(memories.map(memory => memory.source))].map(value => <option key={value}>{value}</option>)}
-      </select></label>}</div>
+      </SelectControl></label>}</div>}/>
       {!visible.length ? <EmptyState title={memories.length ? 'Sin coincidencias' : 'Aún no hay memorias'}>Tú eliges qué conservar.</EmptyState> : <WorkspaceSplit label="Detalle de memoria" detail={<Surface>
         <h2>Memoria seleccionada</h2><p>{current.text}</p>
         <dl><dt>Procedencia</dt><dd>{current.source}</dd><dt>Creada</dt><dd>{date(current.createdAt)}</dd><dt>Actualizada</dt><dd>{date(current.updatedAt)} · Versión {current.version}</dd></dl>

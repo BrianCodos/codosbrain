@@ -2,7 +2,7 @@ import type { AgentAction } from '../server/agent-store.ts';
 import { Badge, Button, Surface } from './ui.tsx';
 import { actionTitle, actionStatusLabel } from '../shared/agent-actions.ts';
 const fields:Record<string,string>={text:'Recuerdo',title:'Título',start:'Inicio',end:'Fin',allDay:'Día completo',kind:'Tipo',location:'Lugar',notes:'Notas',concept:'Concepto',amountCop:'Importe',date:'Fecha',category:'Categoría',accountId:'Cuenta',budgetId:'Presupuesto',name:'Servicio',amount:'Precio',currency:'Moneda',cycle:'Frecuencia',renewal:'Renovación',cardId:'Tarjeta'};
-const values:Record<string,string>={income:'Ingreso',expense:'Gasto',event:'Evento',reminder:'Recordatorio',medical:'Cita médica',bill:'Factura',meeting:'Reunión',weekly:'Semanal',monthly:'Mensual',quarterly:'Trimestral',yearly:'Anual'};
+const values:Record<string,string>={income:'Ingreso',expense:'Gasto',event:'Evento',reminder:'Recordatorio',medical:'Cita médica',exam:'Examen médico',bill:'Factura',meeting:'Reunión',weekly:'Semanal',monthly:'Mensual',quarterly:'Trimestral',yearly:'Anual'};
 Object.assign(fields,{allocatedCop:'Asignado',limitCop:'Límite',group:'Grupo'});
 const recordNames:Record<string,string>={categories:'Categoría',groups:'Grupo',budgets:'Presupuesto',notes:'Título',accounts:'Cuenta'};
 export function AgentActionCard({action,busy,onDecide,referenceLabels={}}:{action:AgentAction;busy:boolean;onDecide?:(id:string,confirm:boolean)=>void;referenceLabels?:Record<string,string>}) {

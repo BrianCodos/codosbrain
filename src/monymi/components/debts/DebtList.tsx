@@ -1,3 +1,4 @@
+import {ActionControl} from '../../../form-controls.tsx';
 import React, { useState, useMemo } from 'react';
 export interface Debt { id: string; bank: string; loanType: 'other'; startDate: string; amount: string; remaining: string; paidCount: number; isArchived?: boolean; }
 import { Building, Calendar, DollarSign, ChevronRight, Trash2, Edit, CheckCircle, Percent, Hash } from 'lucide-react';
@@ -150,7 +151,7 @@ export const DebtList: React.FC<DebtListProps> = ({ debts, onSelectDebt, onDelet
 
             {/* Tabs */}
             <div className="flex gap-2">
-                <button
+                <ActionControl
                     aria-pressed={activeTab === 'active'} onClick={() => setActiveTab('active')}
                     className={`px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${activeTab === 'active'
                         ? 'bg-emerald-900 text-emerald-600 dark:text-emerald-400'
@@ -158,8 +159,8 @@ export const DebtList: React.FC<DebtListProps> = ({ debts, onSelectDebt, onDelet
                         }`}
                 >
                     Activas ({debts.filter(d => !d.isArchived).length})
-                </button>
-                <button
+                </ActionControl>
+                <ActionControl
                     aria-pressed={activeTab === 'archived'} onClick={() => setActiveTab('archived')}
                     className={`px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${activeTab === 'archived'
                         ? 'bg-emerald-900 text-emerald-600 dark:text-emerald-400'
@@ -167,7 +168,7 @@ export const DebtList: React.FC<DebtListProps> = ({ debts, onSelectDebt, onDelet
                         }`}
                 >
                     Archivadas ({debts.filter(d => d.isArchived).length})
-                </button>
+                </ActionControl>
             </div>
 
             {filteredDebts.length === 0 ? (

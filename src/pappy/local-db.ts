@@ -8,6 +8,7 @@ type SnapshotDoc = { id: string; ref: Ref; data: () => Data; exists: () => boole
 type Snapshot = { docs: SnapshotDoc[]; forEach: (fn: (doc: SnapshotDoc) => void) => void };
 export const db = {};
 const records = new Map<string, PappyRecord>();
+if (typeof window !== 'undefined') window.addEventListener('codos:session-cleared', () => records.clear());
 const listeners = new Set<() => Promise<void>>();
 const initialLoads=new Set<symbol>(), loadListeners=new Set<()=>void>();
 export const getInitialLoadCount=()=>initialLoads.size;

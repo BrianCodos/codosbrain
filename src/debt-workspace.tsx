@@ -1,3 +1,4 @@
+import {InputControl, SelectControl, TextareaControl} from './form-controls.tsx';
 import { useState, type FormEvent } from 'react';
 import { Plus, FileUp, Landmark } from 'lucide-react';
 import type { FinanceRecord } from '../server/finance.ts';
@@ -49,16 +50,16 @@ export function DebtWorkspace({debts,payments,onSave,onPay,onEdit,onBusy,readFil
   {draft?<Surface className="debt-editor">
    <form id="debt-form" aria-label="Registrar deuda" onSubmit={save}><fieldset disabled={busy}>
     {importing&&<section className="debt-import"><h3>Crear desde un archivo</h3><p>Selecciona un PDF con texto o TXT, hasta 10 MB. Revisa y completa los campos antes de guardar.</p>
-     <label>Archivo de crédito<input type="file" accept=".pdf,.txt,application/pdf,text/plain" onChange={e=>{const file=e.target.files?.[0];if(file)void work(async()=>{const result=await readFile(file);setDraft(result.draft);setSource(result);});e.target.value='';}}/></label>
+     <label>Archivo de crédito<InputControl type="file" accept=".pdf,.txt,application/pdf,text/plain" onChange={e=>{const file=e.target.files?.[0];if(file)void work(async()=>{const result=await readFile(file);setDraft(result.draft);setSource(result);});e.target.value='';}}/></label>
      <div className="chat-operation-status" role="status">{busy?'Procesando archivo o guardando cambios…':''}</div>
      <a href="/templates/credito.txt" download>Descargar formato TXT</a>
      {source&&<details><summary>Texto de {source.sourceFile}</summary><pre>{source.text}</pre></details>}
     </section>}
     <h3>{source?'Revisar datos del crédito':'Condiciones del crédito'}</h3>
-    <div className="debt-fields">{fields.map(field=><label key={field.key}>{field.label}<input required={!field.optional} type={field.type??'text'} min={field.key==='termMonths'?1:undefined} max={field.key==='termMonths'?360:undefined} maxLength={field.key==='reference'?100:200} value={draft[field.key]} onChange={e=>setDraft({...draft,[field.key]:e.target.value})}/></label>)}
-     <label>Tipo de crédito<select value={draft.loanType} onChange={e=>setDraft({...draft,loanType:e.target.value})}>{Object.entries(loanTypes).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+    <div className="debt-fields">{fields.map(field=><label key={field.key}>{field.label}<InputControl required={!field.optional} type={field.type??'text'} min={field.key==='termMonths'?1:undefined} max={field.key==='termMonths'?360:undefined} maxLength={field.key==='reference'?100:200} value={draft[field.key]} onChange={e=>setDraft({...draft,[field.key]:e.target.value})}/></label>)}
+     <label>Tipo de crédito<SelectControl value={draft.loanType} onChange={e=>setDraft({...draft,loanType:e.target.value})}>{Object.entries(loanTypes).map(([id,name])=><option key={id} value={id}>{name}</option>)}</SelectControl></label>
     </div>
-    <label>Notas<textarea rows={2} maxLength={2000} value={draft.notes} onChange={e=>setDraft({...draft,notes:e.target.value})}/></label>
+    <label>Notas<TextareaControl rows={2} maxLength={2000} value={draft.notes} onChange={e=>setDraft({...draft,notes:e.target.value})}/></label>
     <p className="muted">COP · Cuota fija mensual · Tasa mensual constante · Seguro y cargos por separado. Introduce importes enteros sin separadores; usa 0 si no aplica.</p>
    </fieldset></form>
   </Surface>:!selected?<Table label="Deudas" data={rows} rowKey={r=>r.id} onRowClick={r=>{setSelected(r.id);setView('summary');}} columns={[

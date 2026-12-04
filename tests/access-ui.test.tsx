@@ -29,7 +29,15 @@ test('login gates private content, recovers from invalid credentials and removes
     fireEvent.change(ui.getByLabelText('Contraseña'),{target:{value:'valid passphrase'}});
     fireEvent.click(ui.getByRole('button',{name:'Entrar'}));
     await waitFor(()=>assert.ok(ui.getByText('Contenido privado')));
+    window.sessionStorage.setItem('codosbrain:pending:/chat', 'private draft');
+    window.sessionStorage.setItem('codosbrain:pappy:pending:sample', 'private health data');
+    window.sessionStorage.setItem('unrelated', 'keep');
+    window.localStorage.setItem('codosbrain:theme', 'dark');
     fireEvent.click(ui.getByRole('button',{name:'Cerrar sesión'}));
     await waitFor(()=>assert.ok(!ui.queryByText('Contenido privado')));
+    assert.equal(window.sessionStorage.getItem('codosbrain:pending:/chat'), null);
+    assert.equal(window.sessionStorage.getItem('codosbrain:pappy:pending:sample'), null);
+    assert.equal(window.sessionStorage.getItem('unrelated'), 'keep');
+    assert.equal(window.localStorage.getItem('codosbrain:theme'), 'dark');
   } finally {cleanup();globalThis.fetch=previous;await window.happyDOM.close();}
 });

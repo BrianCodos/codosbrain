@@ -1,3 +1,4 @@
+import {InputControl} from './form-controls.tsx';
 import { useId, useState, type ReactNode } from 'react';
 import { Brain, Search } from 'lucide-react';
 import { contextual, sections, sectionLabel, type Section } from './navigation.tsx';
@@ -15,7 +16,7 @@ export function NavigationSearch({ onNavigate }: { onNavigate: Navigate }) {
   return <form role="search" className="shell-search" onSubmit={event => { event.preventDefault(); if (matches[0]) open(matches[0]); }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setQuery(''); }}
     onKeyDown={event => { if (event.key === 'Escape') { setQuery(''); event.currentTarget.querySelector('input')?.focus(); } }}>
-    <Search aria-hidden="true" /><input type="search" aria-label="Buscar sección" placeholder="Buscar sección…" value={query}
+    <Search aria-hidden="true" /><InputControl type="search" aria-label="Buscar sección" placeholder="Buscar sección…" value={query}
       aria-controls={query ? id : undefined} autoComplete="off" onChange={event => setQuery(event.target.value)} />
     {query && <div className="shell-search-results" id={id} aria-label="Resultados de navegación">
       {!matches.length && <p role="status">No hay secciones con ese nombre.</p>}

@@ -23,6 +23,7 @@ export interface ExpenseReceipt {
 }
 
 export interface Expense {
+  receipts?: ExpenseReceipt[];
   id: string;
   amount: number;
   description: string;

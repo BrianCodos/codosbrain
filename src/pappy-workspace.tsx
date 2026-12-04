@@ -1,3 +1,4 @@
+import {InputControl} from './form-controls.tsx';
 import {LoadingState} from './loading.tsx';
 import {FamilyLoading} from './family-loading.tsx';
 import './pappy/date-locale.ts';
@@ -56,9 +57,9 @@ export function PappyWorkspace({page,onNavigate}:{page:string;onNavigate:(page:s
   return <div className="pappy-app">{selecting}{error&&<div role="alert" className="error">{error}<Button variant="ghost" onClick={()=>setError('')}>Cerrar aviso</Button></div>}
     {loading?<LoadingState variant="page" label="Cargando familia…"/>:creating||!child?<Surface className="pappy-onboarding"><Users size={30}/><h2>Un espacio para su cuidado</h2><p>Organiza los días, su salud y los acuerdos de la familia.</p>
       <PappyForm aria-label="Crear perfil familiar" onSubmit={create} className="pappy-create-form">
-        <label>Nombre de tu hija o hijo<input name="name" required maxLength={200}/></label>
-        <label>Primer responsable<input name="first" required maxLength={200}/></label>
-        <label>Segundo responsable<input name="second" maxLength={200}/></label>
+        <label>Nombre de tu hija o hijo<InputControl name="name" required maxLength={200}/></label>
+        <label>Primer responsable<InputControl name="first" required maxLength={200}/></label>
+        <label>Segundo responsable<InputControl name="second" maxLength={200}/></label>
         <div className="quick-actions"><Button type="submit">Crear perfil</Button>{children.length>0&&<Button type="button" variant="secondary" onClick={()=>setCreating(false)}>Cancelar</Button>}</div>
       </PappyForm></Surface>:currentUser?<FamilyLoading key={child.id+':'+currentUser.uid+':'+page}>
       {page==='Resumen'&&<DashboardOverview childId={child.id!} parentIds={child.parentIds} currentUser={currentUser} setActiveTab={tab=>onNavigate(pages[tab]??'Resumen')}/>}
@@ -85,8 +86,8 @@ function FamilySettings({child,parents}:{child:Child;parents:User[]}) {
   async function rename(e:FormEvent<HTMLFormElement>,parent:User){e.preventDefault();const displayName=String(new FormData(e.currentTarget).get('name'));await setDoc(doc(db,'users',parent.uid),{displayName});}
   async function add(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget;const name=String(new FormData(form).get('name'));const uid=crypto.randomUUID();const saved=await request<PappyRecord>('/pappy/record?path='+encodeURIComponent('children/'+child.id));await commit([{path:'users/'+uid,action:'set',version:0,data:{uid,displayName:name,email:'',photoURL:''}},{path:'children/'+child.id,action:'set',version:saved.version,data:{parentIds:[...child.parentIds,uid]}}]);form.reset();}
   return <Surface className="pappy-settings"><h2>Responsables</h2><p>Los perfiles son locales. «Registrar como» indica a quién atribuyes una acción; no verifica identidad ni envía una solicitud al otro responsable.</p>
-    {parents.map(parent=><PappyForm className="pappy-parent-form" key={parent.uid} onSubmit={e=>rename(e,parent)}><label>Nombre del responsable<input name="name" defaultValue={parent.displayName} required maxLength={200}/></label><Button type="submit" variant="secondary">Guardar nombre</Button>{parent.uid!==child.parentIds[0]&&<PappyButton type="button" onClick={()=>remove(parent)}>Retirar responsable</PappyButton>}</PappyForm>)}
-    {parents.length<8&&<PappyForm className="pappy-parent-form" onSubmit={add}><label>Añadir responsable<input name="name" required maxLength={200}/></label><Button type="submit">Añadir</Button></PappyForm>}
+    {parents.map(parent=><PappyForm className="pappy-parent-form" key={parent.uid} onSubmit={e=>rename(e,parent)}><label>Nombre del responsable<InputControl name="name" defaultValue={parent.displayName} required maxLength={200}/></label><Button type="submit" variant="secondary">Guardar nombre</Button>{parent.uid!==child.parentIds[0]&&<PappyButton type="button" onClick={()=>remove(parent)}>Retirar responsable</PappyButton>}</PappyForm>)}
+    {parents.length<8&&<PappyForm className="pappy-parent-form" onSubmit={add}><label>Añadir responsable<InputControl name="name" required maxLength={200}/></label><Button type="submit">Añadir</Button></PappyForm>}
     <h3>Almacenamiento</h3><p>Perfiles, documentos y cambios se guardan en la base local de CodosBrain. Los archivos admiten imágenes y PDF de hasta 800 KB. No hay sincronización ni invitaciones remotas.</p>
     <p>Las acciones de archivo son recuperables desde Archivados. Los acuerdos aceptados conservan su contenido y permiten añadir anexos.</p>
   </Surface>;
@@ -104,7 +105,7 @@ function Contacts({childId,actor}:{childId:string;actor:string}) {
   useEffect(()=>onSnapshot(collection(db,`children/${childId}/contacts`),()=>{void request<PappyRecord[]>('/pappy/records?path='+encodeURIComponent(`children/${childId}/contacts`)).then(setRows).catch(reportError);}),[childId]);
   async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));await commit([{path:editing?.path??`children/${childId}/contacts/${id}`,version:editing?.version??0,action:'set',data:{...data,createdBy:actor}}]);setEditing(undefined);}
   return <section><PageToolbar label="Contactos"><ToolbarAction label="Nuevo contacto" icon={<Plus/>} onClick={()=>{setId(crypto.randomUUID());setEditing(null);}}/></PageToolbar>
-    {editing!==undefined&&<Surface><PappyForm key={editing?.id??'new'} onSubmit={save} className="pappy-create-form">{[['name','Nombre'],['role','Relación'],['phone','Teléfono'],['email','Correo'],['notes','Notas']].map(([name,label])=><label key={name}>{label}<input name={name} defaultValue={editing?.data[name]??''} required={name==='name'}/></label>)}<div className="quick-actions"><Button type="submit">Guardar contacto</Button><Button type="button" variant="secondary" onClick={()=>setEditing(undefined)}>Cancelar</Button></div></PappyForm></Surface>}
+    {editing!==undefined&&<Surface><PappyForm key={editing?.id??'new'} onSubmit={save} className="pappy-create-form">{[['name','Nombre'],['role','Relación'],['phone','Teléfono'],['email','Correo'],['notes','Notas']].map(([name,label])=><label key={name}>{label}<InputControl name={name} defaultValue={editing?.data[name]??''} required={name==='name'}/></label>)}<div className="quick-actions"><Button type="submit">Guardar contacto</Button><Button type="button" variant="secondary" onClick={()=>setEditing(undefined)}>Cancelar</Button></div></PappyForm></Surface>}
     {rows.length===0?<EmptyState title="Sin contactos registrados"/>:<div className="ui-card-grid">{rows.map(row=><Surface key={row.path}><h3>{row.data.name}</h3><p>{row.data.role}</p><p>{row.data.phone} {row.data.email}</p><p>{row.data.notes}</p><div className="quick-actions"><Button variant="secondary" onClick={()=>setEditing(row)}>Editar</Button><Button variant="ghost" onClick={async()=>{try{await commit([{path:row.path,action:'archive',version:row.version}]);}catch(e){reportError(e);}}}>Archivar</Button></div></Surface>)}</div>}
   </section>;
 }

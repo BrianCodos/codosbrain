@@ -14,6 +14,13 @@
 .panel .ui-page-toolbar::after, .finance-view .panel .ui-page-toolbar::after { left:0; right:0; }
 .ui-toolbar-context { order:1; display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-2); min-width:0; margin-left:auto; color:var(--color-muted); font-size:var(--text-small); }
 .ui-toolbar-context:empty { display:none; }
+.ui-section-filters { padding:var(--space-2) 0 var(--space-3); border-bottom:1px solid var(--color-divider); margin-bottom:var(--space-3); }
+.ui-section-filters .reminder-filters { margin:0; }
+@media(max-width:700px) {
+ .ui-section-filters .reminder-filters { flex-wrap:nowrap; overflow-x:auto; padding-block:var(--space-1); scrollbar-width:thin; }
+ .ui-section-filters .reminder-filters .ui-event-filters { flex:0 0 auto; flex-wrap:nowrap; }
+ .ui-section-filters .reminder-filters .ui-button { flex-shrink:0; white-space:nowrap; min-height:var(--control-touch); }
+}
 .ui-toolbar-context:has(button) { order:-1; margin-left:0; }
 .ui-toolbar-actions { order:0; display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:var(--space-1-5); margin:0; }
 .payment-view-switch { display:flex; flex-wrap:wrap; gap:var(--space-1); }
@@ -31,4 +38,4 @@
 .ui-page-toolbar + .space-y-6,.ui-page-toolbar + .space-y-8 { margin-top:0; }
 @media(max-width:1000px) { .page { --toolbar-gutter:var(--page-gutter); } }
 @media(max-width:700px) { .page { --toolbar-gutter:var(--page-gutter); } }
-@media(pointer:coarse) { .ui-page-toolbar button, .ui-page-toolbar .ui-button, .monymi-app .ui-page-toolbar .ui-button { min-height:36px; min-width:36px; } }
+@media(pointer:coarse),(max-width:700px) { .ui-page-toolbar button, .ui-page-toolbar .ui-button, .monymi-app .ui-page-toolbar .ui-button { min-height:var(--control-touch); min-width:var(--control-touch); } }

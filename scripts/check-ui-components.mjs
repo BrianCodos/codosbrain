@@ -10,11 +10,17 @@ async function files(directory) {
 }
 const errors = [];
 let views = 0, calendars = 0;
+const tokens = await readFile('src/tokens.css', 'utf8');
+const definedTokens = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map(match=>match[1]));
 for (const file of (await files('src')).filter(file => /\.(tsx?|css)$/.test(file))) {
   const name = file.replaceAll('\\', '/');
   const source = await readFile(file, 'utf8');
+  for (const match of source.matchAll(/var\((--(?:color|palette|space|text|font|leading|control|radius|motion|layout)-[\w-]+)/g)) {
+    if (!definedTokens.has(match[1])) errors.push(`${name}: unknown design token ${match[1]}. Define it in tokens.css or reuse an existing role.`);
+  }
   if (name.endsWith('.tsx')) {
     views++;
+    if (/<(?:button|input|select|textarea)\b/.test(source) && name !== 'src/form-controls.tsx') errors.push(`${name}: native controls belong to form-controls.tsx; compose Button/NavItem/Field or the control atoms.`);
     if (/#[\da-f]{3,8}\b/i.test(source)) errors.push(`${name}: theme colors belong in tokens.css; serializable category colors in design-system.ts.`);
     if (/text-\[\d+(?:px|rem)\]/.test(source)) errors.push(`${name}: use semantic typography tokens, not arbitrary font sizes.`);
     if (/<table\b/.test(source) && name !== 'src/data-table.tsx') errors.push(`${name}: use Table or TableFrame instead of a separate HTML table.`);

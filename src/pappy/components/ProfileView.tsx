@@ -1,3 +1,4 @@
+import {InputControl, SelectControl} from '../../form-controls.tsx';
 import { PappyButton as Button, PappyForm as Form } from '../controls.tsx';
 import React, { useState, useRef, useEffect } from 'react';
 import { doc, updateDoc } from '../local-db.ts';
@@ -172,7 +173,7 @@ export function ProfileView({ child }: { child: Child }) {
                 <Camera className="text-white" size={24} />
               </div>
             </div>
-            <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleImageUpload} />
+            <InputControl type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleImageUpload} />
             <p className="text-xs font-bold text-blue-600 uppercase tracking-wider">Cambiar Fotografía</p>
           </div>
 
@@ -184,7 +185,7 @@ export function ProfileView({ child }: { child: Child }) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Nombre Completo</label>
-                <input 
+                <InputControl
                   required
                   type="text" 
                   value={formData.name} 
@@ -194,7 +195,7 @@ export function ProfileView({ child }: { child: Child }) {
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Edad</label>
-                <input 
+                <InputControl
                   type="number" 
                   value={formData.age} 
                   onChange={e => setFormData(prev => ({ ...prev, age: Number(e.target.value) }))}
@@ -205,7 +206,7 @@ export function ProfileView({ child }: { child: Child }) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Fecha Nacimiento</label>
-                <input 
+                <InputControl
                   type="date" 
                   value={formData.birthDate} 
                   onChange={e => setFormData(prev => ({ ...prev, birthDate: e.target.value }))}
@@ -214,7 +215,7 @@ export function ProfileView({ child }: { child: Child }) {
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Lugar Nacimiento</label>
-                <input 
+                <InputControl
                   type="text" 
                   value={formData.birthPlace} 
                   onChange={e => setFormData(prev => ({ ...prev, birthPlace: e.target.value }))}
@@ -233,7 +234,7 @@ export function ProfileView({ child }: { child: Child }) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Tipo de Sangre</label>
-                <select 
+                <SelectControl
                   value={formData.bloodType} 
                   onChange={e => setFormData(prev => ({ ...prev, bloodType: e.target.value }))}
                   className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none font-medium"
@@ -247,11 +248,11 @@ export function ProfileView({ child }: { child: Child }) {
                   <option value="AB-">AB-</option>
                   <option value="O+">O+</option>
                   <option value="O-">O-</option>
-                </select>
+                </SelectControl>
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Seguridad Social (EPS)</label>
-                <input 
+                <InputControl
                   type="text" 
                   value={formData.socialSecurity} 
                   onChange={e => setFormData(prev => ({ ...prev, socialSecurity: e.target.value }))}
@@ -262,7 +263,7 @@ export function ProfileView({ child }: { child: Child }) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Tipo Documento</label>
-                <select 
+                <SelectControl
                   value={formData.documentType} 
                   onChange={e => setFormData(prev => ({ ...prev, documentType: e.target.value }))}
                   className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none font-medium"
@@ -272,11 +273,11 @@ export function ProfileView({ child }: { child: Child }) {
                   <option value="TI">Tarjeta Identidad</option>
                   <option value="CE">Cédula Extranjería</option>
                   <option value="PA">Pasaporte</option>
-                </select>
+                </SelectControl>
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Número Documento</label>
-                <input 
+                <InputControl
                   type="text" 
                   value={formData.documentNumber} 
                   onChange={e => setFormData(prev => ({ ...prev, documentNumber: e.target.value }))}
@@ -294,7 +295,7 @@ export function ProfileView({ child }: { child: Child }) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Peso (kg)</label>
-                <input 
+                <InputControl
                   type="text" 
                   value={(formData as any).weight} 
                   onChange={e => setFormData(prev => ({ ...prev, weight: e.target.value }))}
@@ -304,7 +305,7 @@ export function ProfileView({ child }: { child: Child }) {
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Estatura (cm)</label>
-                <input 
+                <InputControl
                   type="text" 
                   value={(formData as any).height} 
                   onChange={e => setFormData(prev => ({ ...prev, height: e.target.value }))}
@@ -316,7 +317,7 @@ export function ProfileView({ child }: { child: Child }) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Talla de Ropa</label>
-                <input 
+                <InputControl
                   type="text" 
                   value={(formData as any).clothingSize} 
                   onChange={e => setFormData(prev => ({ ...prev, clothingSize: e.target.value }))}
@@ -326,7 +327,7 @@ export function ProfileView({ child }: { child: Child }) {
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Talla de Zapatos</label>
-                <input 
+                <InputControl
                   type="text" 
                   value={(formData as any).shoeSize} 
                   onChange={e => setFormData(prev => ({ ...prev, shoeSize: e.target.value }))}
@@ -345,7 +346,7 @@ export function ProfileView({ child }: { child: Child }) {
             <div className="grid grid-cols-1 gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Colegio / Institución</label>
-                <input 
+                <InputControl
                   type="text" 
                   value={formData.schoolName} 
                   onChange={e => setFormData(prev => ({ ...prev, schoolName: e.target.value }))}
@@ -355,7 +356,7 @@ export function ProfileView({ child }: { child: Child }) {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Grado / Año</label>
-                  <input 
+                  <InputControl
                     type="text" 
                     value={formData.schoolGrade} 
                     onChange={e => setFormData(prev => ({ ...prev, schoolGrade: e.target.value }))}
@@ -365,7 +366,7 @@ export function ProfileView({ child }: { child: Child }) {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-1 ml-1">Código Estudiante</label>
-                  <input 
+                  <InputControl
                     type="text" 
                     value={formData.studentCode} 
                     onChange={e => setFormData(prev => ({ ...prev, studentCode: e.target.value }))}

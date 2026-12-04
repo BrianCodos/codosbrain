@@ -1,4 +1,6 @@
 import { SubscriptionAnalyzer } from './subscription-import.ts';
+import {billingEvents} from '../shared/billing.ts';
+import {buildNotifications} from './notifications.ts';
 import express from 'express';
 import type { ErrorRequestHandler } from 'express';
 import { randomBytes } from 'node:crypto';
@@ -10,11 +12,13 @@ import { MailProcessor } from './mail-processor.ts';
 import { TelegramSettings } from './telegram-settings.ts';
 import { TelegramChannel } from './telegram-channel.ts';
 import { notesRoutes } from './notes-http.ts';
+import { budgetShareRoutes } from './budget-share.ts';
 import { verifyPassword } from './access.ts';
 import { passwordHashPattern, type AccessConfig } from './runtime.ts';
 import { CentralAgent } from './agent.ts';
 import type { AgentModel } from './agent-model.ts';
 import { parseFocusCommand } from '../shared/agent-focus.ts';
+import { isPrivatePath } from './private-paths.ts';
 
 export function validateBinding(host: string | undefined): '127.0.0.1' {
   if (host !== undefined && host !== '127.0.0.1') throw new Error('Solo se permite 127.0.0.1. Despliegue remoto bloqueado.');
@@ -47,12 +51,14 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'" + (access?.secure ? '' : ' ws://' + url.host) + "; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     if (access?.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
-    // Only the OAuth redirect may arrive via a cross-site top-level GET. Its
-    // one-use state, PKCE and HttpOnly browser binding are checked below.
+    // External links may open the entry page or an individual shared reader.
+    // OAuth callbacks also validate one-use state, PKCE and browser binding.
     const oauthCallback = req.method === 'GET' && ['/api/google/callback', '/api/gmail/callback'].includes(req.path);
-    const publicNavigation = req.method === 'GET' && req.path === '/' && req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
+    const publicNavigation = req.method === 'GET' && (req.path === '/' || /^\/s\/(notas|presupuestos)\/[a-f0-9]{64}$/.test(req.path)) && req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
     if (req.headers.host !== url.host || (!(oauthCallback || publicNavigation) && ((req.headers.origin !== undefined && req.headers.origin !== origin) || req.headers['sec-fetch-site'] === 'cross-site'))) {
       res.status(403).json({ error: 'Solicitud externa bloqueada.' }); return;
     }
@@ -90,6 +96,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.use('/api/pappy/write', express.json({ limit: '12mb' }));
   app.use('/api/subscriptions/analyze', express.json({ limit:'256kb' }));
   app.use('/api/chat/attachments', express.json({ limit:'9mb' }));
+  app.use('/api/notes', express.json({limit:'384kb'}));
   app.use(express.json({ limit: '32kb' }));
   notesRoutes(app,store);
   app.post('/api/chat/attachments',(req,res)=>res.status(201).json(store.documents.upload(req.body)));
@@ -158,7 +165,17 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.post('/api/information/:key/retry', (req, res) => { store.information.retry(req.params.key as string); res.json({ saved: true }); });
   app.post('/api/information/:key/dismiss', (req, res) => { store.information.dismiss(req.params.key as string); res.json({ saved: true }); });
   app.post('/api/information/:key/remember', (req, res) => { store.information.remember(req.params.key as string, req.body); res.json({ saved: true }); });
-  app.get('/api/reminders', (_req, res) => res.json({ events: store.reminders.list(), google: google.status() }));
+  app.get('/api/reminders', (_req, res) => res.json({ events: [...store.reminders.list(),...billingEvents(store.finance.state().subscriptions)], google: google.status() }));
+  app.get('/api/notifications',(_req,res)=>{
+    const state=store.notifications.state();
+    res.json({items:buildNotifications(store.reminders.list(),store.finance.state(),new Date(),state.preferences.days).map(item=>({...item,...(state.items[item.id]??{read:false,dismissed:false,snoozedUntil:''})})),preferences:state.preferences});
+  });
+  app.post('/api/notifications/state',(req,res)=>{
+    const state=store.notifications.state();
+    if(!buildNotifications(store.reminders.list(),store.finance.state(),new Date(),state.preferences.days).some(item=>item.id===req.body?.id))throw new InputError('El aviso ya no está disponible. Actualiza las notificaciones.');
+    res.json(store.notifications.update(req.body));
+  });
+  app.post('/api/notifications/preferences',(req,res)=>res.json(store.notifications.configure(req.body)));
   app.post('/api/reminders', (req, res) => res.status(201).json(store.reminders.create(req.body)));
   app.patch('/api/reminders/:id', (req, res) => res.json(store.reminders.edit(req.params.id as string, req.body)));
   app.post('/api/google/configure', (req, res) => { google.configure(req.body); res.json(google.status()); });
@@ -201,6 +218,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
     if (typeof req.query.range !== 'string') throw new InputError('Intervalo obligatorio.');
     res.json(await market.get(symbol, req.query.range));
   });
+  budgetShareRoutes(app,store);
   app.post('/api/finance/:operation', (req, res) => res.status(201).json(store.finance.write(req.params.operation as string, req.body)));
   app.post('/api/memories', (req, res) => res.status(201).json(store.addMemory(req.body)));
   app.patch('/api/memories/:id', (req, res) => res.json(store.editMemory(req.params.id as string, req.body)));
@@ -215,5 +233,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
     res.status(invalid ? (error?.status === 413 ? 413 : 400) : 500).json({ error: invalid ? (error instanceof InputError ? error.message : 'JSON inválido o demasiado grande.') : 'No se pudo completar la operación. Verifica el estado antes de reintentar.' });
   };
   app.use(errors);
+  // API and explicit shared readers have already been handled. Protect any downstream asset server.
+  app.use((req,res,next)=>{if(isPrivatePath(req.path)){res.status(404).type('text').send('Ruta no encontrada.');return;}next();});
   return app;
 }

@@ -1,3 +1,4 @@
+import {InputControl, SelectControl, TextareaControl} from '../../form-controls.tsx';
 import { PdfPreview } from '../pdf-preview.tsx';
 import { PappyButton as Button, PappyForm as Form } from '../controls.tsx';
 import React, { useState, useEffect, useRef } from 'react';
@@ -559,7 +560,7 @@ export function MedicalView({ currentUser, childId, parentIds }: { currentUser: 
             <label className="flex items-center gap-2 text-xs font-black text-gray-400 uppercase tracking-widest"><FileText size={14} />Notas del Doctor</label>
             <Button onClick={handleUpdateNotes} className="text-xs font-black text-blue-600 hover:text-blue-700 uppercase tracking-widest">Guardar</Button>
           </div>
-          <textarea aria-label="Notas del doctor" value={doctorNotes} onChange={(e) => setDoctorNotes(e.target.value)}
+          <TextareaControl aria-label="Notas del doctor" value={doctorNotes} onChange={(e) => setDoctorNotes(e.target.value)}
             className="w-full border border-gray-100 bg-gray-50/50 rounded-xl p-4 h-24 focus:border-blue-200 focus:bg-white outline-none transition-all resize-none text-gray-700 font-medium text-sm"
             placeholder="Diagnóstico o recomendaciones..." />
         </section>
@@ -609,7 +610,7 @@ export function MedicalView({ currentUser, childId, parentIds }: { currentUser: 
           <div className="flex justify-between items-center mb-4">
             <label className="flex items-center gap-2 text-xs font-black text-gray-400 uppercase tracking-widest"><ImageIcon size={14} />Fotografías</label>
             <Button onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-gray-900 text-white rounded-lg text-xs font-bold hover:bg-black flex items-center gap-1"><Plus size={12} />Subir</Button>
-            <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleImageUpload} />
+            <InputControl type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleImageUpload} />
           </div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             {selectedApp.photoUrls?.map((url, idx) => (
@@ -884,28 +885,28 @@ export function MedicalView({ currentUser, childId, parentIds }: { currentUser: 
             <Form onSubmit={handleCreateAppointment} className="space-y-6">
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Especialidad / Título *</label>
-                <input required type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Pediatría, Urgencias" />
+                <InputControl required type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Pediatría, Urgencias" />
               </div>
 
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Descripción</label>
-                <input type="text" value={description} onChange={e => setDescription(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Motivo de la consulta" />
+                <InputControl type="text" value={description} onChange={e => setDescription(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Motivo de la consulta" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Fecha *</label>
-                  <input required type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" />
+                  <InputControl required type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" />
                 </div>
                 <div>
                   <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Hora</label>
-                  <input type="time" value={time} onChange={e => setTime(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" />
+                  <InputControl type="time" value={time} onChange={e => setTime(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Ubicación</label>
-                <input type="text" value={location} onChange={e => setLocation(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Clínica San José" />
+                <InputControl type="text" value={location} onChange={e => setLocation(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Clínica San José" />
               </div>
 
               <div>
@@ -931,11 +932,11 @@ export function MedicalView({ currentUser, childId, parentIds }: { currentUser: 
 
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Padre Responsable *</label>
-                <select required value={responsibleId} onChange={e => setResponsibleId(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all appearance-none cursor-pointer">
+                <SelectControl required value={responsibleId} onChange={e => setResponsibleId(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all appearance-none cursor-pointer">
                   {Object.values(users).map((u: User) => (
                     <option key={u.uid} value={u.uid}>{u.displayName}</option>
                   ))}
-                </select>
+                </SelectControl>
               </div>
 
               <div className="pt-4 flex gap-4">
@@ -966,28 +967,28 @@ export function MedicalView({ currentUser, childId, parentIds }: { currentUser: 
             <Form onSubmit={handleCreateExam} className="space-y-4">
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Título del Examen *</label>
-                <input required type="text" value={examTitle} onChange={e => setExamTitle(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Laboratorio de Sangre" />
+                <InputControl required type="text" value={examTitle} onChange={e => setExamTitle(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Laboratorio de Sangre" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Fecha *</label>
-                  <input required type="date" value={examDate} onChange={e => setExamDate(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all" />
+                  <InputControl required type="date" value={examDate} onChange={e => setExamDate(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all" />
                 </div>
                 <div>
                   <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Hora</label>
-                  <input type="time" value={examTime} onChange={e => setExamTime(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all" />
+                  <InputControl type="time" value={examTime} onChange={e => setExamTime(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Clínica / Laboratorio</label>
-                <input type="text" value={examClinic} onChange={e => setExamClinic(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Laboratorio Clínico Central" />
+                <InputControl type="text" value={examClinic} onChange={e => setExamClinic(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Laboratorio Clínico Central" />
               </div>
 
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Notas Generales</label>
-                <textarea value={examNotes} onChange={e => setExamNotes(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all h-20 resize-none" placeholder="Observaciones adicionales..." />
+                <TextareaControl value={examNotes} onChange={e => setExamNotes(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-red-200 focus:bg-white focus:ring-0 outline-none transition-all h-20 resize-none" placeholder="Observaciones adicionales..." />
               </div>
 
               <div>
@@ -998,7 +999,7 @@ export function MedicalView({ currentUser, childId, parentIds }: { currentUser: 
                 >
                   <FileUp className="text-gray-300 mb-2" size={32} />
                   <span className="text-xs font-bold text-gray-500">Haz clic para subir archivos</span>
-                  <input type="file" accept="image/*,application/pdf" className="hidden" ref={examFileInputRef} onChange={handleExamFileUpload} />
+                  <InputControl type="file" accept="image/*,application/pdf" className="hidden" ref={examFileInputRef} onChange={handleExamFileUpload} />
                 </div>
                 {examFiles.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -1038,23 +1039,23 @@ export function MedicalView({ currentUser, childId, parentIds }: { currentUser: 
             <Form onSubmit={handleCreateMedication} className="space-y-6">
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Medicamento *</label>
-                <input required type="text" value={medName} onChange={e => setMedName(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Amoxicilina, Jarabe" />
+                <InputControl required type="text" value={medName} onChange={e => setMedName(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. Amoxicilina, Jarabe" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Frecuencia *</label>
-                  <input required type="text" value={medFrequency} onChange={e => setMedFrequency(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. 8h" />
+                  <InputControl required type="text" value={medFrequency} onChange={e => setMedFrequency(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" placeholder="Ej. 8h" />
                 </div>
                 <div>
                   <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Fecha Fin *</label>
-                  <input required type="date" value={medEndDate} onChange={e => setMedEndDate(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" />
+                  <InputControl required type="date" value={medEndDate} onChange={e => setMedEndDate(e.target.value)} className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Recomendaciones</label>
-                <textarea
+                <TextareaControl
                   value={medRecommendations}
                   onChange={e => setMedRecommendations(e.target.value)}
                   className="w-full border-2 border-gray-50 bg-gray-50 rounded-2xl p-4 text-sm font-bold focus:border-blue-200 focus:bg-white focus:ring-0 outline-none transition-all resize-none h-24"

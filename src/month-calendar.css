@@ -19,13 +19,13 @@
 .ui-month-navigation h3::first-letter { text-transform:uppercase; }
 .ui-calendar-weekdays,.ui-calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:var(--space-1); }
 .ui-calendar-weekdays span { text-align:center; padding:var(--space-2) 0 var(--space-3); font-size:var(--text-caption); color:var(--color-muted); }
-.ui-calendar-day { position:relative; min-width:0; min-height:94px; border:1px solid var(--color-divider); border-radius:var(--radius-control); background:var(--color-background); }
+.ui-calendar-day { position:relative; min-width:0; min-height:94px; border:1px solid var(--color-calendar-grid); border-radius:var(--radius-control); background:var(--color-background); }
 .ui-calendar-day[data-adjacent] { opacity:.45; }
 .ui-calendar-day[data-selected] { background:var(--color-accent-soft); border-color:var(--color-primary); }
 .ui-month-calendar .ui-calendar-select { position:absolute; inset:0; display:flex; align-items:flex-start; justify-content:flex-start; width:100%; height:100%; padding:var(--space-2); margin:0; background:transparent; color:var(--color-text); border:0; border-radius:inherit; font-weight:var(--font-weight-body); }
 .ui-month-calendar .ui-calendar-select:hover:not(:disabled) { background:var(--color-accent-soft); }
 .ui-month-calendar .ui-calendar-select:disabled { opacity:1; color:var(--color-muted); background:transparent; cursor:default; }
-.ui-calendar-number { display:grid; place-items:center; width:22px; height:22px; font-size:var(--text-caption); border-radius:50%; }
+.ui-calendar-number { display:grid; place-items:center; flex-shrink:0; width:var(--space-6); height:var(--space-6); font-size:var(--text-body); font-weight:var(--font-weight-emphasis); font-variant-numeric:tabular-nums; border-radius:50%; }
 .ui-calendar-number[aria-current=date] { background:var(--color-primary); color:var(--color-on-primary); }
 .ui-calendar-items { position:relative; display:grid; gap:var(--space-1); margin:var(--space-8) var(--space-1) var(--space-1-5); pointer-events:none; }
 .ui-month-calendar .ui-calendar-item { display:block; width:100%; min-width:0; min-height:0; margin:0; padding:var(--space-1) var(--space-1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; border:0; border-left:2px solid var(--event-color); border-radius:var(--radius-sm); font:var(--font-weight-body) var(--text-caption)/1.5 var(--font-body); color:var(--event-color); background:color-mix(in srgb,var(--event-color) 12%,transparent); }
@@ -86,3 +86,16 @@
  .reminders > .ui-calendar-layout .ui-calendar-day { height:auto; min-height:0; overflow:hidden; }
  .reminders:has(.ui-calendar-layout:not([data-stacked])) .reminder-footnote { margin:var(--space-2) 0 0; }
 }
+
+/* Compact month navigator reuses the same calendar dates and accessible controls. */
+.ui-month-calendar[data-density=compact] { padding:0; border:0; border-radius:0; background:transparent; }
+.ui-month-calendar[data-density=compact] .ui-calendar-weekdays { padding:0 0 var(--space-2); font-size:var(--text-caption); }
+.ui-month-calendar[data-density=compact] .ui-calendar-days { gap:var(--space-1); grid-auto-rows:auto; }
+.ui-month-calendar[data-density=compact] .ui-calendar-day { min-height:var(--control-height); height:auto; padding:0; border:0; background:transparent; }
+.ui-month-calendar[data-density=compact] .ui-calendar-select { position:relative; width:100%; height:var(--control-height); display:grid; place-items:center; padding:0; }
+.ui-month-calendar[data-density=compact] .ui-calendar-items,
+.ui-month-calendar[data-density=compact] .ui-calendar-create,
+.ui-month-calendar[data-density=compact] .ui-calendar-compact-count { display:none; }
+.ui-month-calendar[data-density=compact] .ui-calendar-dots { display:flex; position:absolute; bottom:var(--space-half); left:0; right:0; justify-content:center; pointer-events:none; }
+.ui-month-calendar[data-density=compact] .ui-calendar-day[data-selected=true] { background:var(--color-accent-soft); box-shadow:none; }
+.ui-month-calendar[data-density=compact] .ui-calendar-footer { padding:0; margin:var(--space-3) 0 0; }

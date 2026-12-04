@@ -1,3 +1,4 @@
+import {InputControl, TextareaControl} from '../../form-controls.tsx';
 import { MonthCalendar } from '../../month-calendar.tsx';
 import { familyDayItems } from '../calendar-items.ts';
 import { PappyButton as Button, PappyForm as Form } from '../controls.tsx';
@@ -509,7 +510,7 @@ export function CalendarView({ currentUser, childId, parentIds }: { currentUser:
                             </div>
                             <div className="space-y-2">
                               <label className="block text-xs font-bold text-blue-600 uppercase tracking-wider">Hasta el día:</label>
-                              <input 
+                              <InputControl
                                 type="date" 
                                 value={recurrenceEndDate}
                                 onChange={(e) => setRecurrenceEndDate(e.target.value)}
@@ -526,7 +527,7 @@ export function CalendarView({ currentUser, childId, parentIds }: { currentUser:
 
                     <div className="mb-6">
                       <label className="block text-sm font-black text-gray-400 uppercase tracking-widest mb-3">Notas</label>
-                      <textarea
+                      <TextareaControl
                         aria-label="Notas del día" value={notes} onFocus={()=>setNotesVersion(selectedDateStr ? days[selectedDateStr]?.__localVersion??0 : 0)}
                         onChange={(e) => setNotes(e.target.value)}
                         onBlur={handleSaveNotes}

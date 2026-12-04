@@ -1,3 +1,4 @@
+import {ActionControl} from '../../form-controls.tsx';
 import React, { createContext, useContext, useRef, useState, useEffect } from 'react';
 interface ConfirmOptions { title: string; message: string; confirmText?: string; cancelText?: string; type?: 'danger' | 'warning' | 'info'; }
 const Context = createContext<{ confirm: (options: ConfirmOptions) => Promise<boolean> } | null>(null);
@@ -16,8 +17,8 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       <h2 id="monymi-confirm-title" className="text-xl font-bold mb-4">{options.title}</h2>
       <p className="text-sm text-slate-300 mb-6">{options.message}</p>
       <div className="flex justify-end gap-3">
-        <button ref={cancel} className="px-4 py-2 rounded-xl bg-slate-800" onClick={() => finish(false)}>{options.cancelText ?? 'Cancelar'}</button>
-        <button className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950" onClick={() => finish(true)}>{options.confirmText ?? 'Aceptar'}</button>
+        <ActionControl ref={cancel} className="px-4 py-2 rounded-xl bg-slate-800" onClick={() => finish(false)}>{options.cancelText ?? 'Cancelar'}</ActionControl>
+        <ActionControl className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950" onClick={() => finish(true)}>{options.confirmText ?? 'Aceptar'}</ActionControl>
       </div>
     </dialog>}
   </Context.Provider>;

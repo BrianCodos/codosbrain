@@ -1,3 +1,4 @@
+import {InputControl, SelectControl} from './form-controls.tsx';
 import { Button } from './ui.tsx';
 import { useState } from 'react';
 import { pendingKey, request } from './api.ts';
@@ -33,10 +34,10 @@ export function FinanceForm({ title, operation, fields, extra = {}, refresh, bus
     <h3>{title}</h3>
     <fieldset disabled={busy}>
       {fields.map(field => <label key={field.name}>{field.label}
-        {field.options ? <select name={field.name} required={!field.optional} defaultValue={cached?.fields[field.name] ?? field.value ?? ''}>
+        {field.options ? <SelectControl name={field.name} required={!field.optional} defaultValue={cached?.fields[field.name] ?? field.value ?? ''}>
           <option value="">{field.optional ? 'Sin asignar' : 'Seleccionar'}</option>
           {field.options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
-        </select> : <input name={field.name} type={field.type ?? 'text'} required={!field.optional}
+        </SelectControl> : <InputControl name={field.name} type={field.type ?? 'text'} required={!field.optional}
           defaultValue={cached?.fields[field.name] ?? field.value} maxLength={200} />}
       </label>)}
       <Button>{busy ? 'Guardando…' : title}</Button>

@@ -1,3 +1,4 @@
+import {InputControl, TextareaControl} from '../../form-controls.tsx';
 import { PdfPreview } from '../pdf-preview.tsx';
 import { PappyButton as Button, PappyForm as Form } from '../controls.tsx';
 import { TableFrame } from '../../data-table.tsx';
@@ -251,12 +252,12 @@ export function DocumentsView({ currentUser, childId }: { currentUser: any, chil
             <Form onSubmit={handleCreate} className="space-y-6">
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Título del Documento *</label>
-                <input required type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full border border-gray-100 bg-gray-50 rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all" placeholder="Ej. Registro Civil, Pasaporte" />
+                <InputControl required type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full border border-gray-100 bg-gray-50 rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all" placeholder="Ej. Registro Civil, Pasaporte" />
               </div>
 
               <div>
                 <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Observaciones</label>
-                <textarea value={description} onChange={e => setDescription(e.target.value)} className="w-full border border-gray-100 bg-gray-50 rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none h-24" placeholder="Notas adicionales sobre el documento..." />
+                <TextareaControl value={description} onChange={e => setDescription(e.target.value)} className="w-full border border-gray-100 bg-gray-50 rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none h-24" placeholder="Notas adicionales sobre el documento..." />
               </div>
 
               <div>
@@ -283,7 +284,7 @@ export function DocumentsView({ currentUser, childId }: { currentUser: any, chil
                     </div>
                   )}
                 </div>
-                <input
+                <InputControl
                   required={!fileData}
                   type="file"
                   accept="image/*,.pdf"

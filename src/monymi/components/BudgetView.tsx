@@ -1,3 +1,6 @@
+import {ActionControl} from '../../form-controls.tsx';
+import {InputControl, SelectControl} from '../../form-controls.tsx';
+import {ExpenseSupports} from '../../expense-supports.tsx';
 import { categorySwatches, defaultCategoryColor, chartTheme } from '../../design-system.ts';
 import { TableFrame } from '../../data-table.tsx';
 import { PageToolbar } from '../../page-toolbar.tsx';
@@ -139,27 +142,21 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
     }, []);
 
     return (
-        <div ref={setNodeRef} style={{
-            ...style,
-            backgroundColor: groupColor && !category.isCompleted ? `${groupColor}15` : undefined
-        }} className={`rounded-xl border transition-all relative ${category.isCompleted
-            ? `bg-slate-50 dark:bg-slate-800 ${!groupColor ? 'border-slate-100 dark:border-slate-700' : 'border-transparent'} shadow-sm opacity-80`
-            : `hover:shadow-md ${!groupColor ? 'bg-slate-50 dark:bg-slate-800' : ''} border-slate-100 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-700`
-            }`}>
+        <div ref={setNodeRef} style={style} className="budget-category-card" data-completed={category.isCompleted || undefined}>
 
             {/* Mobile View - Compact (2 Rows) */}
-            <div className="flex flex-col pt-2 pb-1.5 px-2 gap-1.5 lg:hidden" onClick={onToggleExpand}>
+            <div className="budget-category-mobile" onClick={onToggleExpand}>
                 {/* Row 1: Header & Values */}
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 min-w-0 overflow-hidden flex-1">
                         {/* Drag & Chevron */}
                         <div className="flex items-center -ml-1 shrink-0">
-                            <button
+                            <ActionControl
                                 aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} categoría ${category.name}`} aria-expanded={isExpanded} onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
                                 className="p-1 text-slate-400"
                             >
                                 <ChevronDown size={16} className={`transition-transform duration-200 ${isExpanded ? '' : '-rotate-180'}`} />
-                            </button>
+                            </ActionControl>
                             <div {...attributes} {...listeners} aria-label="Reordenar elemento" className="text-slate-300 p-1" onClick={(e) => e.stopPropagation()}>
                                 <GripVertical size={14} />
                             </div>
@@ -196,7 +193,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
 
                         {/* Menu Trigger */}
                         <div className="relative">
-                            <button
+                            <ActionControl
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setIsMenuOpen(!isMenuOpen);
@@ -204,14 +201,14 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                 aria-label={`Opciones de categoría ${category.name}`} aria-expanded={isMenuOpen} className="p-1 text-slate-300 hover:text-slate-500 rounded"
                             >
                                 <MoreVertical size={13} />
-                            </button>
+                            </ActionControl>
                             {/* Mobile Menu Dropdown */}
                             {isMenuOpen && (
                                 <div
                                     ref={menuRef}
                                     className="absolute top-full right-0 mt-1 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 py-1 animate-scale-up origin-top-right z-20"
                                 >
-                                    <button
+                                    <ActionControl
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setIsMenuOpen(false);
@@ -220,8 +217,8 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                         className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2"
                                     >
                                         <Edit2 size={14} /> Editar
-                                    </button>
-                                    <button
+                                    </ActionControl>
+                                    <ActionControl
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setIsMenuOpen(false);
@@ -233,9 +230,9 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                             }`}
                                     >
                                         <CheckCircle size={14} /> {category.isCompleted ? 'Marcar incompleto' : 'Marcar completado'}
-                                    </button>
+                                    </ActionControl>
                                     {onRemoveFromGroup && (
-                                        <button
+                                        <ActionControl
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 setIsMenuOpen(false);
@@ -244,11 +241,11 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                             className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2"
                                         >
                                             <FolderPlus size={14} className="rotate-180" /> Sacar del grupo
-                                        </button>
+                                        </ActionControl>
                                     )}
                                     <div className="h-px bg-slate-100 dark:bg-slate-700 my-1"></div>
 
-                                    <button disabled aria-label="No disponible en modo local"
+                                    <ActionControl disabled aria-label="No disponible en modo local"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setIsMenuOpen(false);
@@ -257,7 +254,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                         className="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center gap-2"
                                     >
                                         <Trash2 size={14} /> Eliminar
-                                    </button>
+                                    </ActionControl>
                                 </div>
                             )}
                         </div>
@@ -283,19 +280,17 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
 
             {/* Desktop View - Hidden on Mobile */}
             <div
-                className="w-full text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer group rounded-t-xl hidden lg:block"
+                className="budget-category-desktop group"
                 onClick={onToggleExpand}
             >
                 {/* sección de lista de las categorias */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center p-1">
+                <div className="budget-category-line">
                     {/* Columna 1: Título y Valor (Disponible) */}
-                    <div className={`lg:col-span-5 flex items-center justify-between gap-4 pr-4 border-r border-transparent lg:border-slate-100 dark:lg:border-slate-700 ${groupColor ? 'pl-11' : ''}`}>
+                    <div className="budget-category-identity">
                         {/* Sección de Título */}
                         <div className="budget-group-label flex items-center gap-2 min-w-0 flex-1">
-                            <ChevronDown
-                                size={18}
-                                className={`text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all ${isExpanded ? '-rotate-180' : ''}`}
-                            />
+                            <ActionControl type="button" aria-expanded={isExpanded} aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} categoría ${category.name}`}
+                                onClick={e => { e.stopPropagation(); onToggleExpand(); }}><ChevronDown size={16} className={isExpanded ? '' : '-rotate-90'}/></ActionControl>
                             <div
                                 className="h-3 w-3 rounded-full shrink-0 shadow-sm"
                                 style={{ backgroundColor: groupColor || stats.color }}
@@ -324,7 +319,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                     </div>
 
                     {/* Columna 2: Barra e Iconos */}
-                    <div className="lg:col-span-7 flex items-center gap-4">
+                    <div className="budget-category-metrics">
                         {/* Barra de Progreso y Estadísticas */}
                         <CategoryProgressBar
                             className="flex-1"
@@ -334,8 +329,8 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                         />
 
                         {/* Acciones de escritorio */}
-                        <div className="hidden lg:flex items-center gap-1 pl-2">
-                            <button
+                        <div className="budget-category-actions">
+                            <ActionControl
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onEdit();
@@ -344,9 +339,9 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                 title="Editar categoría"
                             >
                                 <Edit2 size={18} />
-                            </button>
+                            </ActionControl>
                             {onRemoveFromGroup && (
-                                <button
+                                <ActionControl
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         onRemoveFromGroup();
@@ -355,9 +350,9 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                     title="Sacar del grupo"
                                 >
                                     <FolderPlus size={18} className="rotate-180" />
-                                </button>
+                                </ActionControl>
                             )}
-                            <button
+                            <ActionControl
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onToggleCompleted();
@@ -369,8 +364,8 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                 title={category.isCompleted ? "Marcar como incompleto" : "Marcar como completado"}
                             >
                                 <CheckCircle size={18} />
-                            </button>
-                            <button disabled aria-label="No disponible en modo local"
+                            </ActionControl>
+                            <ActionControl disabled aria-label="No disponible en modo local"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onDelete();
@@ -379,7 +374,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                 title="Eliminar categoría"
                             >
                                 <Trash2 size={18} />
-                            </button>
+                            </ActionControl>
                             <div
                                 {...attributes}
                                 {...listeners}
@@ -529,181 +524,35 @@ const SortableGroupItem: React.FC<SortableGroupItemProps> = ({
     const IconComponent = group.icon && GROUP_ICONS[group.icon as keyof typeof GROUP_ICONS] ? GROUP_ICONS[group.icon as keyof typeof GROUP_ICONS] : Folder;
 
     return (
-        // card grouo que contiene las categorias
-        <div ref={setNodeRef} style={style} className="space-y-1">
-            <div className="group w-full px-1 lg:px-2 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700 bg-white dark:bg-slate-900 shadow-sm relative">
-
-                {/* Mobile View - Compact */}
-                <div className="flex flex-col pt-2 pb-1.5 px-2 gap-1.5 lg:hidden" onClick={() => toggleGroupExpand(group.id)}>
-                    {/* Top Row: Name and Values */}
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 min-w-0 overflow-hidden flex-1">
-                            {/* Drag & Chevron */}
-                            <div className="flex items-center -ml-1 shrink-0">
-                                <button
-                                    aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} grupo ${group.name}`} aria-expanded={isExpanded} onClick={(e) => { e.stopPropagation(); toggleGroupExpand(group.id); }}
-                                    className="p-1 text-slate-400"
-                                >
-                                    <ChevronDown size={16} className={`transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`} />
-                                </button>
-                                <div {...attributes} {...listeners} aria-label="Reordenar elemento" className="text-slate-300 p-1" onClick={(e) => e.stopPropagation()}>
-                                    <GripVertical size={14} />
-                                </div>
-                            </div>
-
-                            {/* Icon & Name */}
-                            <div className="p-1 rounded-md shrink-0" style={{ backgroundColor: `${color}15`, color: color }}>
-                                <IconComponent size={14} />
-                            </div>
-                            <span className="text-sm font-bold text-slate-900 dark:text-white truncate" title={group.name}>{group.name}</span>
-                        </div>
-
-                        {/* Right Side: Totals & Edit */}
-                        <div className="flex items-center gap-2 shrink-0 ml-1">
-                            <div className="flex flex-col items-end leading-none">
-                                <div className="flex items-center gap-2 text-xs">
-                                    <span className="text-slate-500 font-medium">{formatCurrency(groupTotalSpent)}</span>
-                                    <span className="font-bold" style={{ color: color }}>{formatCurrency(groupTotalAllocated)}</span>
-                                </div>
-                            </div>
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEditingGroup({ id: group.id, name: group.name, color: group.color, icon: group.icon });
-                                    setIsEditingGroup(true);
-                                }}
-                                aria-label={`Editar grupo ${group.name}`} className="text-slate-300 p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
-                            >
-                                <Edit2 size={13} />
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Bottom Row: Bar & Percentage */}
-                    <div className="flex items-center gap-2 pl-1 pr-1">
-                        <span className="text-xs text-slate-400 font-medium w-6 text-right">{percentage.toFixed(0)}%</span>
-                        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div className="h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${Math.min(percentage, 100)}%`, backgroundColor: color }} />
-                        </div>
-                    </div>
+        <div ref={setNodeRef} style={{ ...style, '--group-color': color } as React.CSSProperties} className="budget-folder">
+            <div className="budget-folder-row" onClick={() => toggleGroupExpand(group.id)}>
+                <div className="budget-folder-name">
+                    <ActionControl type="button" aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} grupo ${group.name}`}
+                        aria-expanded={isExpanded} onClick={e => { e.stopPropagation(); toggleGroupExpand(group.id); }}>
+                        <ChevronDown size={16} className={isExpanded ? '' : '-rotate-90'} />
+                    </ActionControl>
+                    <div {...attributes} {...listeners} aria-label={`Reordenar grupo ${group.name}`} title="Arrastrar grupo"
+                        className="budget-grip" onClick={e => e.stopPropagation()}><GripVertical size={15}/></div>
+                    <span className="budget-folder-icon"><IconComponent size={16}/></span>
+                    <strong title={group.name}>{group.name}</strong>
                 </div>
-
-                {/* Desktop View (Original Grid) */}
-                <div className="hidden lg:grid lg:grid-cols-12 gap-4 items-center pr-0" onClick={() => toggleGroupExpand(group.id)}>
-
-                    {/* Columna 1: Título y Valor (Disponible) */}
-                    <div className="lg:col-span-5 flex items-center justify-between gap-4 pr-4 border-r border-transparent lg:border-slate-100 dark:lg:border-slate-700 cursor-pointer">
-                        {/* Sección de Título */}
-                        <div className="flex items-center gap-2 truncate flex-1">
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation(); // Detener propagación al padre
-                                    toggleGroupExpand(group.id);
-                                }}
-                                aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} grupo ${group.name}`} aria-expanded={isExpanded} className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors"
-                            >
-                                <ChevronDown
-                                    size={18}
-                                    className={`text-slate-400 transition-transform duration-200 ${isExpanded ? '' : '-rotate-90'}`}
-                                />
-                            </button>
-
-                            {/* Manejador de arrastre para grupo */}
-                            <div
-                                {...attributes}
-                                {...listeners}
-                                className="p-1 text-slate-300 hover:text-slate-500 dark:text-slate-600 dark:hover:text-slate-400 cursor-grab active:cursor-grabbing transition-all"
-                                title="Arrastrar grupo"
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                <GripVertical size={16} />
-                            </div>
-
-                            <div
-                                className="p-1 rounded-md shrink-0"
-                                style={{ backgroundColor: `${color}20`, color: color }}
-                            >
-                                <IconComponent size={16} />
-                            </div>
-                            <span className="font-semibold text-slate-900 dark:text-white truncate" title={group.name}>{group.name}</span>
-                        </div>
-
-                        {/* Sección de Valor (Disponible) */}
-                        <div className="shrink-0">
-                            <span
-                                className="text-base font-semibold whitespace-nowrap"
-                                style={{ color: color }}
-                            >
-                                {formatCurrency(groupTotalAllocated)}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Columna 2: Barra e Iconos */}
-                    <div className="lg:col-span-7 flex items-center gap-4 cursor-pointer">
-                        <div className="flex-1 flex items-center gap-2">
-                            <span className="text-slate-400 text-xs font-medium min-w-[35px]">
-                                {percentage.toFixed(0)}%
-                            </span>
-
-                            <div className="flex-1 h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden relative">
-                                <div
-                                    className="h-full rounded-full transition-all duration-500 ease-out"
-                                    style={{ width: `${Math.min(percentage, 100)}%`, backgroundColor: color }}
-                                />
-                            </div>
-
-                            <div className="flex flex-col items-end min-w-[80px]">
-                                <div className="flex items-center gap-1">
-                                    <span
-                                        className="font-medium text-xs whitespace-nowrap"
-                                        style={{ color: groupTotalAllocated === 0 ? undefined : color }}
-                                    >
-                                        {formatCurrency(groupTotalSpent)}
-                                    </span>
-                                    <span className="text-slate-400 text-xs whitespace-nowrap">/ {formatCurrency(groupTotalAllocated)}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Derecha: Acciones - SIEMPRE VISIBLES */}
-                        <div className="hidden lg:flex items-center gap-1 pl-2">
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEditingGroup({ id: group.id, name: group.name, color: group.color, icon: group.icon });
-                                    setIsEditingGroup(true);
-                                }}
-                                className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all"
-                                style={{ '--hover-color': color } as React.CSSProperties}
-                                title="Editar grupo"
-                            >
-                                <Edit2 size={18} className="hover:text-[var(--hover-color)]" />
-                            </button>
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setNewCatGroupId(group.id);
-                                    setIsAddingCategory(true);
-                                }}
-                                className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all"
-                                style={{ '--hover-color': color } as React.CSSProperties}
-                                title="Agregar categoría a este grupo"
-                            >
-                                <Plus size={18} className="hover:text-[var(--hover-color)]" />
-                            </button>
-                            <button disabled aria-label="No disponible en modo local"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteGroup(group.id, group.name);
-                                }}
-                                className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-900/20 transition-all"
-                                title="Eliminar grupo"
-                            >
-                                <Trash2 size={18} />
-                            </button>
-                        </div>
-                    </div>
+                <span className="budget-allocation">{formatCurrency(groupTotalAllocated)}</span>
+                <div className="budget-execution">
+                    <span>{percentage.toFixed(0)}%</span>
+                    <progress aria-label={`Ejecución de ${group.name}`} max={100} value={Math.min(100, percentage)}
+                        aria-valuenow={Math.min(100, percentage)} aria-valuetext={`${percentage.toFixed(0)}% ejecutado`}/>
+                    <span><b>{formatCurrency(groupTotalSpent)}</b> / {formatCurrency(groupTotalAllocated)}</span>
+                </div>
+                <div className="budget-folder-actions" onClick={e => e.stopPropagation()}>
+                    <ActionControl type="button" title="Editar grupo" aria-label={`Editar grupo ${group.name}`} onClick={() => {
+                        setEditingGroup({ id: group.id, name: group.name, color: group.color, icon: group.icon });
+                        setIsEditingGroup(true);
+                    }}><Edit2 size={16}/></ActionControl>
+                    <ActionControl type="button" title="Agregar categoría a este grupo" onClick={() => {
+                        setNewCatGroupId(group.id);
+                        setIsAddingCategory(true);
+                    }}><Plus size={16}/></ActionControl>
+                    <ActionControl type="button" disabled title="Eliminar grupo" aria-label="No disponible en modo local"><Trash2 size={16}/></ActionControl>
                 </div>
             </div>
 
@@ -712,7 +561,7 @@ const SortableGroupItem: React.FC<SortableGroupItemProps> = ({
                     items={groupCategories.map(c => c.id)}
                     strategy={verticalListSortingStrategy}
                 >
-                    <div className="space-y-1 pl-4 border-l-2 ml-2" style={{ borderColor: color }}>
+                    <div className="budget-folder-children">
                         {groupCategories.map(cat => {
                             const stats = getCategoryStats(cat.id, cat.allocatedAmount);
                             const categoryExpenses = activeBudget.expenses.filter(e => e.categoryId === cat.id);
@@ -1259,18 +1108,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
             header: '',
             align: 'center',
             cellClassName: 'w-10',
-            render: (expense) => expense.receipt ? (
-                <a
-                    href={expense.receipt.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    title="Ver soporte"
-                    className="inline-flex text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
-                >
-                    <Paperclip size={14} />
-                </a>
-            ) : null,
+            render: (expense) => <ExpenseSupports receipts={expense.receipts ?? (expense.receipt?[expense.receipt]:[])} expenseName={expense.description} onUpload={file=>onUploadReceipt(activeBudgetId,expense.id,file)}/>, 
         },
     ];
 
@@ -1326,7 +1164,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                             Grupo (Opcional)
                         </label>
-                        <select
+                        <SelectControl
                             value={newCatGroupId || ''}
                             onChange={(e) => setNewCatGroupId(e.target.value || undefined)}
                             className="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
@@ -1335,7 +1173,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                             {activeBudget?.categoryGroups?.map(group => (
                                 <option key={group.id} value={group.id}>{group.name}</option>
                             ))}
-                        </select>
+                        </SelectControl>
                     </div>
                     <div className="lg:col-span-2 flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                         <Button type="button" variant="ghost" onClick={() => setIsAddingCategory(false)}>Cancelar</Button>
@@ -1370,7 +1208,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                             Grupo
                         </label>
-                        <select
+                        <SelectControl
                             value={editingCategoryData.groupId || ''}
                             onChange={e => setEditingCategoryData({ ...editingCategoryData, groupId: e.target.value || undefined })}
                             className="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
@@ -1379,7 +1217,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                             {activeBudget?.categoryGroups?.map(group => (
                                 <option key={group.id} value={group.id}>{group.name}</option>
                             ))}
-                        </select>
+                        </SelectControl>
                     </div>
                     <div className="lg:col-span-2 flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                         <Button type="button" variant="ghost" onClick={() => setIsEditingCategory(false)}>Cancelar</Button>
@@ -1409,7 +1247,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Color</label>
                         <div className="flex flex-wrap gap-2">
                             {GROUP_COLORS.map(color => (
-                                <button
+                                <ActionControl
                                     key={color}
                                     type="button"
                                     aria-label={`Color ${color}`} aria-pressed={newGroupColor === color} onClick={() => setNewGroupColor(color)}
@@ -1424,7 +1262,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Icono</label>
                         <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-1">
                             {Object.entries(GROUP_ICONS).map(([key, Icon]) => (
-                                <button
+                                <ActionControl
                                     key={key}
                                     type="button"
                                     aria-label={`Icono ${key}`} aria-pressed={newGroupIcon === key} onClick={() => setNewGroupIcon(key)}
@@ -1433,7 +1271,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                         : 'text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
                                 >
                                     <Icon size={20} />
-                                </button>
+                                </ActionControl>
                             ))}
                         </div>
                     </div>
@@ -1465,7 +1303,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Color</label>
                         <div className="flex flex-wrap gap-2">
                             {GROUP_COLORS.map(color => (
-                                <button
+                                <ActionControl
                                     key={color}
                                     type="button"
                                     aria-label={`Color ${color}`} aria-pressed={editingGroup.color === color} onClick={() => setEditingGroup({ ...editingGroup, color })}
@@ -1480,7 +1318,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Icono</label>
                         <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-1">
                             {Object.entries(GROUP_ICONS).map(([key, Icon]) => (
-                                <button
+                                <ActionControl
                                     key={key}
                                     type="button"
                                     aria-label={`Icono ${key}`} aria-pressed={editingGroup.icon === key} onClick={() => setEditingGroup({ ...editingGroup, icon: key })}
@@ -1489,7 +1327,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                         : 'text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
                                 >
                                     <Icon size={20} />
-                                </button>
+                                </ActionControl>
                             ))}
                         </div>
                     </div>
@@ -1564,23 +1402,23 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                     {activeBudget.name}
                                 </Typography>
                                 <div className="relative" ref={menuRef}>
-                                    <button
+                                    <ActionControl
                                         aria-label="Opciones del presupuesto" aria-expanded={openMenuId === 'header-menu'}
                                         onClick={() => setOpenMenuId(openMenuId ? null : 'header-menu')}
                                         className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors"
                                     >
                                         <MoreVertical size={20} />
-                                    </button>
+                                    </ActionControl>
                                     {openMenuId === 'header-menu' && (
                                         <div className="absolute top-full left-0 mt-2 z-50 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 py-1 animate-scale-up origin-top-left">
-                                            <button
+                                            <ActionControl
                                                 onClick={() => openEditModal(activeBudget)}
                                                 className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2"
                                             >
                                                 <Edit2 size={14} className="text-emerald-500" /> Editar
-                                            </button>
+                                            </ActionControl>
                                             <div className="h-px bg-slate-100 dark:bg-slate-700 my-1"></div>
-                                            <button
+                                            <ActionControl
                                                 onClick={() => {
                                                     setDuplicateName(`${activeBudget.name} (Copia)`);
                                                     setIsDuplicating(true);
@@ -1589,8 +1427,8 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                 className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2"
                                             >
                                                 <Copy size={14} /> Duplicar
-                                            </button>
-                                            <button
+                                            </ActionControl>
+                                            <ActionControl
                                                 onClick={async () => {
                                                     setOpenMenuId(null);
                                                     const confirmed = await confirm({
@@ -1606,14 +1444,14 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                 className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2"
                                             >
                                                 <Archive size={14} /> Archivar
-                                            </button>
+                                            </ActionControl>
                                             <div className="h-px bg-slate-100 dark:bg-slate-700 my-1"></div>
-                                            <button disabled aria-label="No disponible en modo local"
+                                            <ActionControl disabled aria-label="No disponible en modo local"
                                                 onClick={() => handleDeleteGlobal(activeBudget.id)}
                                                 className="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center gap-2"
                                             >
                                                 <Trash2 size={14} /> Eliminar
-                                            </button>
+                                            </ActionControl>
                                         </div>
                                     )}
                                 </div>
@@ -1653,48 +1491,48 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                 <div className="flex items-center gap-2 ">
                                     <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider hidden xl:block">Vistas:</span>
                                     <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-1 border border-slate-200 dark:border-slate-700">
-                                        <button
+                                        <ActionControl
                                             aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}
                                             className={`p-1.5 px-3 flex items-center gap-2 rounded-md transition-all ${viewMode === 'list' ? 'bg-white dark:bg-slate-700 text-emerald-600 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
                                             title="Vista de Lista"
                                         >
                                             <LayoutList size={16} />
                                             <span className="text-xs font-medium hidden sm:inline">Card</span>
-                                        </button>
-                                        <button
+                                        </ActionControl>
+                                        <ActionControl
                                             aria-pressed={viewMode === 'table'} onClick={() => setViewMode('table')}
                                             className={`p-1.5 px-3 flex items-center gap-2 rounded-md transition-all ${viewMode === 'table' ? 'bg-white dark:bg-slate-700 text-emerald-600 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
                                             title="Vista de Tabla"
                                         >
                                             <TableIcon size={16} />
                                             <span className="text-xs font-medium hidden sm:inline">Tabla</span>
-                                        </button>
-                                        <button
+                                        </ActionControl>
+                                        <ActionControl
                                             aria-pressed={viewMode === 'charts'} onClick={() => setViewMode('charts')}
                                             className={`p-1.5 px-3 flex items-center gap-2 rounded-md transition-all ${viewMode === 'charts' ? 'bg-white dark:bg-slate-700 text-emerald-600 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
                                             title="Vista de Gráficas"
                                         >
                                             <BarChart3 size={16} />
                                             <span className="text-xs font-medium hidden sm:inline">Gráfica</span>
-                                        </button>
-                                        <button
+                                        </ActionControl>
+                                        <ActionControl
                                             aria-pressed={viewMode === 'history'} onClick={() => setViewMode('history')}
                                             className={`p-1.5 px-3 flex items-center gap-2 rounded-md transition-all ${viewMode === 'history' ? 'bg-white dark:bg-slate-700 text-emerald-600 shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
                                             title="Historial de Movimientos"
                                         >
                                             <ReceiptText size={16} />
                                             <span className="text-xs font-medium hidden sm:inline">Historial</span>
-                                        </button>
+                                        </ActionControl>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-1 text-slate-400 border-l pl-2 ml-2 border-slate-200 dark:border-slate-700 ">
-                                    <button disabled aria-label="No disponible en modo local" onClick={() => setIsSharing(true)} className="p-1.5 hover:text-emerald-600 transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" title="Compartir">
+                                    <ActionControl disabled aria-label="No disponible en modo local" onClick={() => setIsSharing(true)} className="p-1.5 hover:text-emerald-600 transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" title="Compartir">
                                         <Share2 size={16} />
-                                    </button>
+                                    </ActionControl>
                                     <div className="relative">
                                         {isSearchVisible ? (
                                             <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center bg-white dark:bg-slate-800 border rounded-lg shadow-lg z-50">
-                                                <input
+                                                <InputControl
                                                     type="text"
                                                     aria-label="Buscar categorías" placeholder="Buscar..."
                                                     value={searchQuery}
@@ -1705,9 +1543,9 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                 />
                                             </div>
                                         ) : (
-                                            <button onClick={() => setIsSearchVisible(true)} className="p-1.5 hover:text-emerald-600 transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" title="Buscar">
+                                            <ActionControl onClick={() => setIsSearchVisible(true)} className="p-1.5 hover:text-emerald-600 transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" title="Buscar">
                                                 <Search size={16} />
-                                            </button>
+                                            </ActionControl>
                                         )}
                                     </div>
                                 </div>
@@ -1772,13 +1610,13 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                             <div className="space-y-6 animate-fade-in ">
 
                                 {filteredCategories.length > 0 || (activeBudget.categoryGroups && activeBudget.categoryGroups.length > 0) ? (
-                                    <div className="space-y-6  p-2">
+                                    <section className="budget-outline" aria-label="Grupos y categorías del presupuesto">
                                         {/* Sección de Grupos */}
                                         <SortableContext
                                             items={activeBudget.categoryGroups?.map(g => g.id) || []}
                                             strategy={verticalListSortingStrategy}
                                         >
-                                            <div className="space-y-2 ">
+                                            <div className="budget-folder-list">
                                                 {activeBudget.categoryGroups?.map(group => (
                                                     <SortableGroupItem
                                                         key={group.id}
@@ -1854,7 +1692,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                 );
                                             })()}
                                         </SortableContext>
-                                    </div>
+                                    </section>
                                 ) : (
                                     <div className="py-12 text-center text-slate-400 border-2 border-dashed border-slate-200 dark:border-slate-700  rounded-2xl">
                                         <p>No hay categorías creadas aún para este presupuesto.</p>
@@ -1879,12 +1717,12 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                             <div className="flex items-center gap-2">
                                                 Grupo
                                                 <div className="relative" ref={filterRef}>
-                                                    <button
+                                                    <ActionControl
                                                         aria-label="Filtrar por grupo" aria-expanded={isGroupFilterOpen} onClick={() => setIsGroupFilterOpen(!isGroupFilterOpen)}
                                                         className={`p-1 rounded-md transition-colors ${selectedGroupFilter.length > 0 ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 hover:text-slate-600'}`}
                                                     >
                                                         <Filter size={14} fill={selectedGroupFilter.length > 0 ? "currentColor" : "none"} />
-                                                    </button>
+                                                    </ActionControl>
                                                     {isGroupFilterOpen && (
                                                         <div
                                                             className="absolute left-0 top-full mt-2 w-56 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-100 dark:border-slate-700 z-50 py-1 animate-scale-up origin-top-left"
@@ -1902,7 +1740,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                         >
                                                             <div className="max-h-[80vh] overflow-y-auto">
                                                                 {activeBudget.categoryGroups?.map(group => (
-                                                                    <button
+                                                                    <ActionControl
                                                                         key={group.id}
                                                                         onClick={() => toggleGroupFilter(group.id)}
                                                                         className="w-full px-4 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2"
@@ -1911,9 +1749,9 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                             {selectedGroupFilter.includes(group.id) && <CheckCircle size={10} />}
                                                                         </div>
                                                                         <span style={{ color: group.color }}>{group.name}</span>
-                                                                    </button>
+                                                                    </ActionControl>
                                                                 ))}
-                                                                <button
+                                                                <ActionControl
                                                                     onClick={() => toggleGroupFilter('ungrouped')}
                                                                     className="w-full px-4 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 border-t border-slate-100 dark:border-slate-700 mt-1 pt-2"
                                                                 >
@@ -1921,16 +1759,16 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                         {selectedGroupFilter.includes('ungrouped') && <CheckCircle size={10} />}
                                                                     </div>
                                                                     <span className="text-slate-500">Sin Agrupar</span>
-                                                                </button>
+                                                                </ActionControl>
                                                             </div>
                                                             {selectedGroupFilter.length > 0 && (
                                                                 <div className="p-2 border-t border-slate-100 dark:border-slate-700">
-                                                                    <button
+                                                                    <ActionControl
                                                                         onClick={() => setSelectedGroupFilter([])}
                                                                         className="w-full py-1 text-xs text-center text-rose-500 hover:text-rose-600 font-medium"
                                                                     >
                                                                         Limpiar Filtros
-                                                                    </button>
+                                                                    </ActionControl>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -1966,14 +1804,14 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                             <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group">
                                                                 <td className="px-6 py-3">
                                                                     <div className="flex items-center gap-2">
-                                                                        <button
+                                                                        <ActionControl
                                                                             aria-label={`Detalles de ${cat.name}`} aria-expanded={expandedCategoryId === cat.id} onClick={() => setExpandedCategoryId(expandedCategoryId === cat.id ? null : cat.id)}
                                                                             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                                                                         >
                                                                             <ChevronDown size={16} className={`transition-transform duration-200 ${expandedCategoryId === cat.id ? 'rotate-180' : ''}`} />
-                                                                        </button>
+                                                                        </ActionControl>
                                                                         {cat.icon && <span className="mr-2 text-lg">{cat.icon}</span>}
-                                                                        <input
+                                                                        <InputControl
                                                                             type="text"
                                                                             title={cat.name} aria-label={`Nombre de categoría: ${cat.name}`} defaultValue={cat.name}
                                                                             className="bg-transparent border-none outline-none focus:ring-2 focus:ring-emerald-500 rounded px-1.5 py-0.5 w-full font-medium text-slate-700 dark:text-slate-300 transition-all hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -1999,7 +1837,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                     </span>
                                                                 </td>
                                                                 <td data-align="right" className="px-6 py-3 text-right font-medium">
-                                                                    <input
+                                                                    <InputControl
                                                                         type="text"
                                                                         aria-label={`Asignado a ${cat.name}`} defaultValue={formatCurrency(cat.allocatedAmount)}
                                                                         className="bg-transparent border-none outline-none focus:ring-2 focus:ring-emerald-500 rounded px-1.5 py-0.5 w-full text-right font-medium text-slate-900 dark:text-white transition-all hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -2037,9 +1875,9 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                 </td>
                                                                 <td data-align="right" className="px-6 py-3 text-right">
                                                                     <div className="flex justify-end gap-2">
-                                                                        <button disabled aria-label="No disponible en modo local" onClick={() => handleDeleteCategory(cat.id)} className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm" title="Eliminar">
+                                                                        <ActionControl disabled aria-label="No disponible en modo local" onClick={() => handleDeleteCategory(cat.id)} className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm" title="Eliminar">
                                                                             <Trash2 size={14} />
-                                                                        </button>
+                                                                        </ActionControl>
                                                                     </div>
                                                                 </td>
                                                             </tr>
@@ -2049,8 +1887,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                         <div className="pl-8">
                                                                             <Typography variant="muted" as="h4" className="font-semibold uppercase tracking-wider mb-3">Gastos Registrados</Typography>
                                                                             {activeBudget.expenses.filter(e => e.categoryId === cat.id).length > 0 ? (
-                                                                                <Table
-                                                                                    columns={categoryExpenseColumns}
+                                                                                <Table className="expense-table" columns={categoryExpenseColumns}
                                                                                     data={activeBudget.expenses.filter(e => e.categoryId === cat.id)}
                                                                                     rowKey={(expense) => expense.id}
                                                                                 />
@@ -2082,14 +1919,14 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                             <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group">
                                                                 <td className="px-6 py-3">
                                                                     <div className="flex items-center gap-2">
-                                                                        <button
+                                                                        <ActionControl
                                                                             aria-label={`Detalles de ${cat.name}`} aria-expanded={expandedCategoryId === cat.id} onClick={() => setExpandedCategoryId(expandedCategoryId === cat.id ? null : cat.id)}
                                                                             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                                                                         >
                                                                             <ChevronDown size={16} className={`transition-transform duration-200 ${expandedCategoryId === cat.id ? 'rotate-180' : ''}`} />
-                                                                        </button>
+                                                                        </ActionControl>
                                                                         {cat.icon && <span className="mr-2 text-lg">{cat.icon}</span>}
-                                                                        <input
+                                                                        <InputControl
                                                                             type="text"
                                                                             title={cat.name} aria-label={`Nombre de categoría: ${cat.name}`} defaultValue={cat.name}
                                                                             className="bg-transparent border-none outline-none focus:ring-2 focus:ring-emerald-500 rounded px-1.5 py-0.5 w-full font-medium text-slate-700 dark:text-slate-300 transition-all hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -2110,7 +1947,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                     <span className="text-slate-400 text-xs uppercase tracking-wider pl-2">Sin Agrupar</span>
                                                                 </td>
                                                                 <td data-align="right" className="px-6 py-3 text-right font-medium">
-                                                                    <input
+                                                                    <InputControl
                                                                         type="text"
                                                                         aria-label={`Asignado a ${cat.name}`} defaultValue={formatCurrency(cat.allocatedAmount)}
                                                                         className="bg-transparent border-none outline-none focus:ring-2 focus:ring-emerald-500 rounded px-1.5 py-0.5 w-full text-right font-medium text-slate-900 dark:text-white transition-all hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -2148,9 +1985,9 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                 </td>
                                                                 <td data-align="right" className="px-6 py-3 text-right">
                                                                     <div className="flex justify-end gap-2">
-                                                                        <button disabled aria-label="No disponible en modo local" onClick={() => handleDeleteCategory(cat.id)} className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm" title="Eliminar">
+                                                                        <ActionControl disabled aria-label="No disponible en modo local" onClick={() => handleDeleteCategory(cat.id)} className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm" title="Eliminar">
                                                                             <Trash2 size={14} />
-                                                                        </button>
+                                                                        </ActionControl>
                                                                     </div>
                                                                 </td>
                                                             </tr>
@@ -2160,8 +1997,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                         <div className="pl-8">
                                                                             <Typography variant="muted" as="h4" className="font-semibold uppercase tracking-wider mb-3">Gastos Registrados</Typography>
                                                                             {activeBudget.expenses.filter(e => e.categoryId === cat.id).length > 0 ? (
-                                                                                <Table
-                                                                                    columns={categoryExpenseColumns}
+                                                                                <Table className="expense-table" columns={categoryExpenseColumns}
                                                                                     data={activeBudget.expenses.filter(e => e.categoryId === cat.id)}
                                                                                     rowKey={(expense) => expense.id}
                                                                                 />
@@ -2323,7 +2159,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                                             Nombre del Nuevo Presupuesto
                                         </label>
-                                        <input
+                                        <InputControl
                                             type="text"
                                             value={duplicateName}
                                             onChange={(e) => setDuplicateName(e.target.value)}

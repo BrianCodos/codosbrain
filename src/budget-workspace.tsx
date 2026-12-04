@@ -1,3 +1,4 @@
+import {InputControl, SelectControl} from './form-controls.tsx';
 import { Button } from './ui.tsx';
 import { Table } from './data-table.tsx';
 import { useState, useRef, useEffect } from 'react';
@@ -71,9 +72,9 @@ export function BudgetWorkspace({ data, selectedId, onSelect, onArchive, ...acti
   return <div className="budget-workspace">
     <FinanceHeader toolbar title={budget.name} context={<h2>{budget.name}</h2>}>
       <label className="sr-only" htmlFor="active-budget">Presupuesto activo</label>
-      <select id="active-budget" aria-label="Presupuesto activo" value={budget.id} disabled={actions.busy} onChange={event => onSelect(event.target.value)}>
+      <SelectControl id="active-budget" aria-label="Presupuesto activo" value={budget.id} disabled={actions.busy} onChange={event => onSelect(event.target.value)}>
         {active.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-      </select>
+      </SelectControl>
       <details className="finance-menu"><summary aria-label="Opciones del presupuesto">•••</summary><div>
         <Button className="secondary" disabled={actions.busy} onClick={() => open('budget', budget)}>Editar presupuesto</Button>
         <Button className="secondary" disabled={actions.busy} onClick={() => open('duplicate')}>Duplicar presupuesto</Button>
@@ -96,7 +97,7 @@ export function BudgetWorkspace({ data, selectedId, onSelect, onArchive, ...acti
     </div><div className="view-switch" role="group" aria-label="Vista de presupuesto">
       {['Card', 'Tabla', 'Gráfica', 'Historial'].map(name => <Button key={name} aria-pressed={view === name} onClick={() => setView(name)}>{name}</Button>)}
     </div></div>
-    <label className="finance-search">Buscar en {view === 'Historial' ? 'historial' : 'categorías'}<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar por nombre o grupo…" /></label>
+    <label className="finance-search">Buscar en {view === 'Historial' ? 'historial' : 'categorías'}<InputControl type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar por nombre o grupo…" /></label>
     {view === 'Card' && <div className="monymi-groups">{groups.map((group, index) => {
       const rows = filtered.filter(row => (row.group || 'Sin grupo') === group);
       if (!rows.length && search) return null;
@@ -111,7 +112,7 @@ export function BudgetWorkspace({ data, selectedId, onSelect, onArchive, ...acti
           <p>{money(row.spentCop)} registrados <span className="muted">/ {money(row.allocatedCop)}</span></p>
           <div className="category-actions"><Button className="secondary" aria-pressed={!!row.completed} disabled={actions.busy} onClick={() => void toggleCategory(row)}>{row.completed ? '✓ Completada' : 'Completar'}</Button>
             <Button className="secondary" disabled={actions.busy} onClick={() => open('expense', row)}>+ Gasto</Button></div>
-          <details className="category-history"><summary>Ver movimientos</summary><History rows={movements.filter(item => item.category === row.name)} accounts={data.accounts} /></details>
+          <details className="category-history"><summary>Ver movimientos</summary><History onSupportsChanged={actions.refresh} rows={movements.filter(item => item.category === row.name)} accounts={data.accounts} /></details>
         </article>)}{!rows.length && <p className="muted">Este grupo aún no tiene categorías. Usa «+ Categoría» y escribe el nombre del grupo.</p>}</div>
       </details>;
     })}{!groups.length && <Empty title="Organiza tu primer grupo"><p>Añade categorías para distribuir tu presupuesto.</p></Empty>}</div>}
@@ -127,7 +128,7 @@ export function BudgetWorkspace({ data, selectedId, onSelect, onArchive, ...acti
       const total = sum(filtered.filter(row => (row.group || 'Sin grupo') === group), 'allocatedCop');
       return <div className="chart-row" key={group}><span>{group}</span><div className="chart-track"><div className={`tone-${index % 4}`} style={{ width: `${Math.min(100, ratio(total, allocated))}%` }} /></div><strong>{money(total)}</strong></div>;
     })}</div><p className="muted">Asignaciones de categorías; no representan gastos adicionales.</p></section>}
-    {view === 'Historial' && <History rows={history} accounts={data.accounts} />}
+    {view === 'Historial' && <History onSupportsChanged={actions.refresh} rows={history} accounts={data.accounts} />}
     <details className="finance-explanation"><summary>Cómo se calcula este presupuesto</summary><p>Ejecutado incluye al menos la asignación de las categorías completadas. Completarlas no registra gastos ni debita cuentas. Los gastos registrados corresponden al historial.</p>
       {budget.source && <p>{budget.source}. {budget.periodNote}</p>}</details>
   </div>;

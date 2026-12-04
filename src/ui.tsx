@@ -1,3 +1,4 @@
+import {ActionControl} from './form-controls.tsx';
 import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react';
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -8,15 +9,15 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 /** Native semantics and form behavior; loading never removes the accessible name. */
 export function Button({ variant, size = 'md', busy, disabled, icon, iconOnly, className = '', children, ...props }: ButtonProps) {
   const tone = variant ?? (className.split(/\s+/).includes('secondary') ? 'secondary' : 'primary');
-  return <button {...props} className={`ui-button ${className}`} data-variant={tone} data-size={size}
+  return <ActionControl {...props} className={`ui-button ${className}`} data-variant={tone} data-size={size}
     data-icon-only={iconOnly || undefined} disabled={disabled || busy} aria-busy={busy || undefined}>
     {icon && <span className="ui-button-icon" aria-hidden="true">{icon}</span>}
     {children}
-  </button>;
+  </ActionControl>;
 }
 
 export function NavItem({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...props} className={`ui-nav-item ${className}`} />;
+  return <ActionControl type="button" {...props} className={`ui-nav-item ${className}`} />;
 }
 
 export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info';

@@ -1,5 +1,7 @@
 # Marfil · sistema de diseño de CodosBrain
 
+Contrato vigente de composición, Atomic Design y escalamiento para agentes: [DESIGN_SYSTEM_AGENT_GUIDE.md](DESIGN_SYSTEM_AGENT_GUIDE.md). Auditoría y límites: [AUDIT_UI_UX_SECURITY_2026-12-03.md](AUDIT_UI_UX_SECURITY_2026-12-03.md). Las descripciones históricas siguientes registran la evolución, no sustituyen ese contrato.
+
 Implementado el 30 de noviembre de 2026 por petición de Brian, a partir de las cinco propuestas aprobadas. Esta especificación sustituye la paleta oscura y la escala anterior de DESIGN.md y UI_DESIGN_SYSTEM.md. Las imágenes son referencias de composición: la app muestra sus datos reales, sus estados vacíos y sus capacidades efectivamente implementadas.
 
 ## Capas y propiedad
@@ -42,6 +44,12 @@ Los breakpoints de CSS, coordenadas de iconos, proporciones de columnas, tamaño
 
 Memoria permanece dentro de Configuración para conservar la navegación funcional vigente. Es accesible desde el buscador del shell y el inicio.
 
+## Barra contextual de herramientas
+
+La ruta y las herramientas de la vista activa comparten la barra superior del contenido. El shell monta `SectionTools` y cada sección entrega sus controles con `PageToolbar`. Las acciones generales, el buscador de la sección, los filtros y los cambios de vista van en esa barra. Al navegar, la barra muestra únicamente las herramientas visibles del destino. Las acciones de un registro permanecen en su tarjeta o en su vista de lectura. Los botones que envían o cancelan formularios conservan su asociación con el formulario. En pantallas estrechas, los controles pueden ocupar varias líneas.
+
+En Notas, la biblioteca reúne Nueva nota y Buscar notas. La vista de lectura ofrece Volver, Editar y Compartir. El componente de enlace se habilita por registro de forma explícita.
+
 ## Reglas para nuevas vistas
 
 Componer con Surface, SectionHeader, Button, MetricCard, WorkspaceSplit y CardGrid. Para datos tabulares usar Table; para meses usar MonthCalendar. Usar etiquetas nativas en campos y un solo h1 del shell. Elegir roles semánticos y variantes, no valores hex ni tamaños de fuente arbitrarios. No copiar métricas, botones, calendarios o tooltips financieros.
@@ -73,3 +81,7 @@ El resumen financiero compone `BudgetPlan`, `PaymentList`, `MoneyMetric`, `Surfa
 `PaymentList` ofrece fecha, concepto, estado e importe con semántica de lista. La fuente `preview-payments.ts` genera cuatro pagos por mes con IDs estables e importes exactos en cadenas COP. Los próximos cuatro vencimientos se reutilizan en inicio y resumen financiero; calendario/agenda proyectan el mismo mes. Se conservan los ocho eventos de otros tipos, para un total de doce ejemplos mensuales. Ningún fixture escribe al almacenamiento ni altera métricas contables. Las obligaciones registradas conservan su destino y acciones independientes.
 
 Revisión visual real en oscuro y Marfil, ancho de escritorio 1766 y móvil 390. Movimientos de una sola fila, importes alineados, selector de privacidad persistente tras recarga, pagos coincidentes entre inicio/resumen y diciembre en calendario. Sin desbordamiento horizontal del documento ni de las filas móviles comprobadas.
+
+### Filtros de calendario — 2026-12-03
+
+Por instrucción explícita de Brian, los filtros de tipo y Google Calendar usan SectionFilters dentro de la vista, inmediatamente encima del calendario. Fecha, crear, hoy, selector de vistas y actualizar permanecen en PageToolbar. Esta excepción evita el desbordamiento de la barra contextual. Notificaciones usa NotificationCenter/NotificationCard compartidos, dialog nativo, tokens semánticos y estados persistentes por propietario; detalles en NOTIFICATIONS_AND_BILLING.md.

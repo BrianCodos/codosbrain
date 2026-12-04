@@ -1,4 +1,20 @@
 /* Shared primitives. Loaded after feature styles to keep the UI contract consistent. */
+.ui-form-field { display:grid; gap:var(--space-2); min-width:0; }
+.ui-form-field > label { margin:0; font-size:var(--text-small); font-weight:var(--font-weight-label); }
+.ui-form-field > small { margin:0; font-size:var(--text-caption); }
+.ui-form-field .ui-field-error { color:var(--color-danger); }
+.ui-field-control { position:relative; min-width:0; }
+.ui-field-control > .ui-control { width:100%; }
+.ui-field-control[data-has-icon] > .ui-control { padding-left:calc(var(--space-4) + var(--space-6)); }
+.ui-field-icon { position:absolute; left:var(--space-3); top:50%; transform:translateY(-50%); display:flex; color:var(--color-muted); pointer-events:none; }
+.ui-field-icon > svg { width:var(--space-4); height:var(--space-4); }
+:where(.ui-control) { font-family:var(--font-body); accent-color:var(--color-primary); }
+:where(.ui-control:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])) {
+  min-height:var(--control-height); border:1px solid var(--color-border); border-radius:var(--radius-control);
+  padding:var(--space-2) var(--space-3); color:var(--color-text); background:var(--color-background); font-size:var(--text-body);
+}
+:where(textarea.ui-control) { resize:vertical; }
+@media(max-width:700px) { :where(.ui-control:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden])) {font-size:var(--text-input-mobile);} }
 .ui-button, .monymi-app .ui-button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: var(--control-height); min-width: var(--control-height); padding: var(--space-2) var(--space-4); border: 1px solid transparent;
@@ -13,7 +29,7 @@
 .ui-button:is([data-variant=secondary],[data-variant=outline],[data-variant=ghost]):hover,
 .monymi-app .ui-button:is([data-variant=secondary],[data-variant=outline],[data-variant=ghost]):hover { background: var(--color-navHover); color: var(--color-text); }
 .ui-button[data-variant=danger], .monymi-app .ui-button[data-variant=danger] { background: var(--color-danger); color: var(--color-on-primary); }
-.ui-button[data-variant=danger]:hover, .monymi-app .ui-button[data-variant=danger]:hover { background: color-mix(in srgb, var(--color-danger) 80%, white); }
+.ui-button[data-variant=danger]:hover, .monymi-app .ui-button[data-variant=danger]:hover { background: var(--color-danger-hover); }
 .ui-button[data-size=sm], .monymi-app .ui-button[data-size=sm] { min-height: var(--control-small); padding: var(--space-1-5) var(--space-2-5); font-size: var(--text-small); }
 .ui-button[data-size=lg], .monymi-app .ui-button[data-size=lg] { min-height: 44px; padding-inline: var(--space-5); }
 .ui-button[data-icon-only], .monymi-app .ui-button[data-icon-only] { min-width: var(--control-height); padding: var(--space-2); }

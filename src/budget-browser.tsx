@@ -1,3 +1,4 @@
+import {InputControl} from './form-controls.tsx';
 import { Button } from './ui.tsx';
 import type { FinanceRecord } from '../server/finance.ts';
 import { useState } from 'react';
@@ -12,7 +13,7 @@ export function BudgetBrowser({ budgets, selected, busy, onSelect }: {
   const cop = (value: bigint) => `${new Intl.NumberFormat('es-CO').format(value)} COP`;
   return <div className="budget-browser">
     <div className="budget-toolbar">
-      <label>Buscar presupuesto<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nombre del presupuesto" /></label>
+      <label>Buscar presupuesto<InputControl type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nombre del presupuesto" /></label>
       <Button disabled={busy} onClick={() => onSelect('')}>Nuevo presupuesto</Button>
     </div>
     <p className="muted">{active.length} presupuestos activos · más recientes primero</p>

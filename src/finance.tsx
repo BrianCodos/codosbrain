@@ -1,3 +1,4 @@
+import {InputControl, SelectControl} from './form-controls.tsx';
 import { Cards } from './cards.tsx';
 import { Button } from './ui.tsx';
 import { PageToolbar } from './page-toolbar.tsx';
@@ -25,8 +26,8 @@ export { FinanceForm, type Field } from './finance-form.tsx';
 export type FinanceState = FinanceData;
 type Editor = { page: string; title: string; operation: string; fields: Field[]; extra?: Record<string, unknown> };
 
-export function Finance({ data, page, selectedBudget, onSelectBudget, onNavigate, onBusy, ...actions }: FinanceActions & {
-  data: FinanceData; page: string; selectedBudget: string; onSelectBudget: (id: string) => void; onNavigate: (page: string) => void; onBusy?: (busy: boolean) => void;
+export function Finance({ data, page, selectedBudget, onSelectBudget, onNavigate, onBusy, onOpenBilling, ...actions }: FinanceActions & {
+  onOpenBilling?:()=>void; data: FinanceData; page: string; selectedBudget: string; onSelectBudget: (id: string) => void; onNavigate: (page: string) => void; onBusy?: (busy: boolean) => void;
 }) {
   const [editor, setEditor] = useState<Editor | null>(null);
   const [confirmation, setConfirmation] = useState<FinanceRecord | null>(null);
@@ -53,7 +54,7 @@ export function Finance({ data, page, selectedBudget, onSelectBudget, onNavigate
   }
   function renderView(name: string, content: ReactNode) {
     if (name === 'Calendario de pagos') return page === name ? <section aria-label={name} className="finance-view">
-      <PaymentsWorkspace onBusy={onBusy} renderObligations={controls => <MonymiBoundary fallback={<>{controls}{content}</>}><MonymiWorkspace data={data} page={name} selectedBudget={selectedBudget} onSelectBudget={onSelectBudget} onNavigate={onNavigate} actions={actions} calendarToolbar={controls} /></MonymiBoundary>} />
+      <PaymentsWorkspace onOpenBilling={onOpenBilling} onBusy={onBusy} renderObligations={controls => <MonymiBoundary fallback={<>{controls}{content}</>}><MonymiWorkspace data={data} page={name} selectedBudget={selectedBudget} onSelectBudget={onSelectBudget} onNavigate={onNavigate} actions={actions} calendarToolbar={controls} /></MonymiBoundary>} />
     </section> : null;
     const original = ['Resumen', 'Presupuestos', 'Cuentas', 'Archivados', 'Calendario de pagos'].includes(name);
     return <section hidden={page !== name} aria-label={name} className="finance-view">
@@ -86,8 +87,8 @@ export function Finance({ data, page, selectedBudget, onSelectBudget, onNavigate
     <div hidden={!(editor && editor.page === page)} className="finance-editor">
       <PageToolbar label={editor?.title ?? page} context={editor?.title}><Button className="secondary" disabled={actions.busy} onClick={() => setEditor(null)}>← Volver a {page.toLocaleLowerCase('es')}</Button></PageToolbar>
       {editor && editor.page === page && <>
-        {editor.operation === 'movements' && <div className="editor-selectors"><label>Tipo<select disabled={actions.busy} value={movementKind} onChange={event => { setMovementKind(event.target.value); setMovementBudget(''); }}><option value="expense">Gasto</option><option value="income">Ingreso</option></select></label>
-          {movementKind === 'expense' && <label>Presupuesto<select disabled={actions.busy} value={movementBudget} onChange={event => setMovementBudget(event.target.value)}><option value="">Sin asignar</option>{budgets.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}</div>}
+        {editor.operation === 'movements' && <div className="editor-selectors"><label>Tipo<SelectControl disabled={actions.busy} value={movementKind} onChange={event => { setMovementKind(event.target.value); setMovementBudget(''); }}><option value="expense">Gasto</option><option value="income">Ingreso</option></SelectControl></label>
+          {movementKind === 'expense' && <label>Presupuesto<SelectControl disabled={actions.busy} value={movementBudget} onChange={event => setMovementBudget(event.target.value)}><option value="">Sin asignar</option>{budgets.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</SelectControl></label>}</div>}
         <FinanceForm key={editor.operation + ':' + String(editor.extra?.id ?? '') + ':' + (editor.operation === 'movements' ? movementBudget + movementKind : '')}
           {...actions} {...editor} fields={editor.operation === 'movements' ? movementFields : editor.fields}
           extra={editor.operation === 'movements' ? { kind: movementKind, budgetId: movementBudget } : editor.extra}
@@ -111,19 +112,19 @@ export function Finance({ data, page, selectedBudget, onSelectBudget, onNavigate
         </section><section className="panel"><FinanceHeader title="Próximos pagos"><Button className="text-button" onClick={() => onNavigate('Calendario de pagos')}>Ver calendario →</Button></FinanceHeader>
           <PaymentList items={[...calendar.filter(row=>!row.attended).map(row=>({id:row.id,title:row.concept,date:row.date,amountCop:row.amountCop})), ...upcomingPreviewPayments().map(row=>({id:row.id,title:row.title,date:row.start,amountCop:row.amountCop}))].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5)} />
         </section></div>
-        <section className="panel"><FinanceHeader title="Últimos movimientos"><Button className="text-button" onClick={() => onNavigate('Movimientos')}>Ver todos →</Button></FinanceHeader><History rows={[...movements].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6)} accounts={accounts} /></section>
+        <section className="panel"><FinanceHeader title="Últimos movimientos"><Button className="text-button" onClick={() => onNavigate('Movimientos')}>Ver todos →</Button></FinanceHeader><History onSupportsChanged={actions.refresh} rows={[...movements].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6)} accounts={accounts} /></section>
       </>)}
       {renderView('Presupuestos', <BudgetWorkspace data={data} selectedId={selectedBudget} onSelect={onSelectBudget} {...actions} onArchive={setConfirmation} />)}
       {renderView('Movimientos', <>
-        <FinanceHeader toolbar title="Movimientos"><Button disabled={actions.busy} onClick={() => edit('Registrar movimiento', 'movements', [])}>+ Movimiento</Button></FinanceHeader>
+        <PageToolbar label="Movimientos" filters={<div className="filters"><label>Buscar<InputControl type="search" placeholder="Concepto o categoría" value={query} onChange={event => setQuery(event.target.value)} /></label>
+          <label>Cuenta<SelectControl value={accountFilter} onChange={event => setAccountFilter(event.target.value)}><option value="">Todas</option><option value="unassigned">Sin asignar</option>{accounts.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</SelectControl></label>
+          <label>Presupuesto<SelectControl value={budgetFilter} onChange={event => setBudgetFilter(event.target.value)}><option value="">Todos</option><option value="unassigned">Sin asignar</option>{(data.budgets ?? []).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</SelectControl></label>
+          <label>Desde<InputControl type="date" value={from} onChange={event => setFrom(event.target.value)} /></label><label>Hasta<InputControl type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
+        </div>}><Button disabled={actions.busy} onClick={() => edit('Registrar movimiento', 'movements', [])}>+ Movimiento</Button></PageToolbar>
         <details className="panel expense-disclosure"><summary>Ingresar gasto</summary><MonymiBoundary fallback={<p>Usa el formulario de movimiento para importes de precisión extendida.</p>}>
           <MonymiWorkspace data={data} page="Registrar gasto" selectedBudget={selectedBudget} onSelectBudget={onSelectBudget} actions={actions} />
         </MonymiBoundary></details>
-        <section className="panel"><div className="filters"><label>Buscar<input type="search" placeholder="Concepto o categoría" value={query} onChange={event => setQuery(event.target.value)} /></label>
-          <label>Cuenta<select value={accountFilter} onChange={event => setAccountFilter(event.target.value)}><option value="">Todas</option><option value="unassigned">Sin asignar</option>{accounts.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-          <label>Presupuesto<select value={budgetFilter} onChange={event => setBudgetFilter(event.target.value)}><option value="">Todos</option><option value="unassigned">Sin asignar</option>{(data.budgets ?? []).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-          <label>Desde<input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label><label>Hasta<input type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
-        </div><History rows={visibleMovements} accounts={accounts} showSummary /></section>
+        <section className="panel"><History onSupportsChanged={actions.refresh} rows={visibleMovements} accounts={accounts} showSummary /></section>
       </>)}
       {renderView('Cuentas', <>
         <FinanceHeader toolbar title="Mis cuentas"><Button disabled={actions.busy} onClick={() => edit('Crear cuenta', 'accounts', [

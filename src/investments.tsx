@@ -1,3 +1,4 @@
+import {ActionControl} from './form-controls.tsx';
 import {ChartFrame,Skeleton} from './loading.tsx';
 import { chartTheme } from './design-system.ts';
 import { Table } from './data-table.tsx';
@@ -6,6 +7,7 @@ import { PageToolbar } from './page-toolbar.tsx';
 import { AssetIcon } from './asset-icon.tsx';
 import { MarketHistoryChart, HistoryRangePicker, loadMarketHistory } from './market-history-chart.tsx';
 import { PortfolioChart } from './portfolio-chart.tsx';
+import { InvestmentImport } from './investment-import.tsx';
 import type { FinanceRecord } from '../server/finance.ts';
 import { request } from './api.ts';
 import { Badge, Button, Disclosure, EmptyState, SectionHeader, Surface } from './ui.tsx';
@@ -29,6 +31,7 @@ export function Investments({ positions, snapshots = [], onManual, onEdit, onQuo
   const [quoteError, setQuoteError] = useState('');
   const [settled, setSettled] = useState('');
   const [tick, setTick] = useState(0);
+  const [importing,setImporting]=useState(false);
   const refresh = useCallback(() => setTick(value => value + 1), []);
   const active = positions.find(row => row.id === selected) ?? positions[0];
   const symbol = active?.symbol as string | undefined;
@@ -76,8 +79,10 @@ export function Investments({ positions, snapshots = [], onManual, onEdit, onQuo
   return <div className="investments-workspace">
     <PageToolbar label="Inversiones" context={`${positions.length} posiciones`}>
       <Button variant="secondary" onClick={onManual}>Añadir posición manual</Button>
+      <Button variant="secondary" onClick={()=>setImporting(value=>!value)}>Importar posiciones</Button>
       <Button variant="secondary" onClick={refresh} busy={loading}>Actualizar</Button>
     </PageToolbar>
+    {importing&&<InvestmentImport onCancel={()=>setImporting(false)} onDone={()=>{setImporting(false);notify.current?.();refresh();}}/>}
     <div className="investment-status" role="status"><Badge tone={failed ? 'warning' : symbolKey ? 'success' : 'neutral'}>{failed ? 'Actualización parcial' : symbolKey ? 'Actualización automática · 5 min' : 'Valoración manual'}</Badge><span>{lastFetched ? `Consultado ${stamp(lastFetched)}` : symbolKey ? 'Consultando cotizaciones…' : 'Actualiza cada posición desde su ficha.'}</span></div>
     {quoteError && <p role="alert" className="investment-notice">{quoteError}</p>}
     <div className="investment-overview">
@@ -90,11 +95,11 @@ export function Investments({ positions, snapshots = [], onManual, onEdit, onQuo
     </div>
     <div className="investment-detail-layout">
       <Surface className="investment-holdings"><div className="investment-section-heading"><h3>Mis activos</h3><span>Valor / participación</span></div>
-        {rows.map(item => <button type="button" key={item.row.id} className="investment-position" aria-pressed={active?.id === item.row.id} onClick={() => setSelected(item.row.id)}>
+        {rows.map(item => <ActionControl type="button" key={item.row.id} className="investment-position" aria-pressed={active?.id === item.row.id} onClick={() => setSelected(item.row.id)}>
           <AssetIcon symbol={item.row.symbol}/>
           <span className="investment-position-name"><strong>{item.row.symbol}</strong><small>{item.row.quantity} unidades</small></span>
           <span className="investment-position-value"><strong>{item.row.currency === 'USD' ? usd(item.value) : `${BigInt(item.value).toLocaleString('es-CO')} COP`}</strong><small>{item.quote ? `${total > 0n ? percent(Number(BigInt(item.value) * 10000n / total) / 100).replace('+', '') : '0%'}${item.quote.stale || quoteError ? ' · guardado' : ''}` : 'Referencia'}</small></span>
-        </button>)}
+        </ActionControl>)}
         {!rows.length && <EmptyState title="Sin posiciones">Añade tu primera posición.</EmptyState>}
       </Surface>
       <Surface className="investment-chart-panel">

@@ -14,7 +14,7 @@ export function useMobileViewport(){
 
 export function MobileBottomNav({active,onNavigate}:{active:string;onNavigate:(page:string)=>void}){
  return <nav className="mobile-bottom-nav" aria-label="Navegación inferior">{[
-  {name:'Resumen',Icon:LayoutDashboard},{name:'Conversación',Icon:MessageSquare},{name:'Información',Icon:Inbox},
+  {name:'Resumen',Icon:LayoutDashboard},{name:'Conversación',Icon:MessageSquare},
  ].map(({name,Icon})=><Button key={name} variant="ghost" aria-label={name} aria-current={active===name?'page':undefined} onClick={()=>onNavigate(name)}><Icon aria-hidden="true"/><span>{name}</span></Button>)}</nav>;
 }
 
@@ -43,3 +43,4 @@ export function MobileHeader({chat,section,page,onChat,onApp,onNavigate}:{chat:b
   </dialog>}
  </>;
 }
+

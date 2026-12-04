@@ -49,7 +49,7 @@ export class MarketData {
     if (!points.length) throw new Error('Empty history');
     const session = meta.currentTradingPeriod?.regular, seconds = this.now() / 1000;
     return { symbol, currency: 'USD', price: meta.regularMarketPrice.toFixed(8).replace(/\.?0+$/, ''),
-      previousClose: validPrice(meta.chartPreviousClose) ? meta.chartPreviousClose : null,
+      previousClose: validPrice(meta.previousClose) ? meta.previousClose : range === '1d' && validPrice(meta.chartPreviousClose) ? meta.chartPreviousClose : null,
       marketAt: new Date(meta.regularMarketTime * 1000).toISOString(), fetchedAt: new Date(this.now()).toISOString(),
       exchange: typeof meta.exchangeName === 'string' ? meta.exchangeName.slice(0, 30) : 'EE. UU.',
       session: session && seconds >= session.start && seconds < session.end ? 'Sesión regular' : 'Fuera de sesión regular',

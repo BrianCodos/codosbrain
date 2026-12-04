@@ -19,6 +19,12 @@ test('componente original: historial/tabla y fallo al guardar conserva el formul
     const ui = render(<MonymiWorkspace data={data} selectedBudget="b" onSelectBudget={() => {}} actions={{ busy: false, refresh: async () => {}, execute: work => work() }} />);
     assert.ok(ui.getByRole('heading', { name: 'Mes sintético', level: 2 }));
     assert.ok(ui.getByRole('button', { name: 'Opciones del presupuesto' }));
+    const expand = ui.getAllByRole('button', { name: 'Expandir grupo Casa' })[0];
+    fireEvent.click(expand);
+    const progress = ui.getByRole('progressbar', { name: 'Ejecución de Casa' });
+    assert.equal(progress.getAttribute('aria-valuenow'), '20');
+    fireEvent.click(ui.getAllByRole('button', { name: 'Expandir categoría Comida' })[0]);
+    assert.ok(ui.getByText('Compra de prueba'));
     fireEvent.click(ui.getByRole('button', { name: 'Historial' }));
     assert.ok(ui.getByText('Compra de prueba'));
     fireEvent.click(ui.getByRole('button', { name: 'Tabla' }));

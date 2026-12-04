@@ -1,3 +1,4 @@
+import {InputControl, SelectControl} from './form-controls.tsx';
 import { useState } from 'react';
 import { CreditCard, Plus, Pencil } from 'lucide-react';
 import type { FinanceRecord } from '../server/finance.ts';
@@ -16,12 +17,12 @@ export function Cards({rows,accounts,save,onBusy}:{rows:FinanceRecord[];accounts
  </PageToolbar>{error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status" className="notice">{notice}</p>}
  {editing!==undefined&&<Surface><form id="card-form" aria-label="Configurar tarjeta" key={editing?.id??'new'} onSubmit={async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget));setBusy(true);onBusy?.(true);setError('');try{await save({...body,...(editing?{id:editing.id,version:editing.version}:{})});setEditing(undefined);setNotice('Tarjeta guardada.');}catch(e){setError(e instanceof Error?e.message:'No se pudo guardar.');}finally{setBusy(false);onBusy?.(false);}}}>
   <fieldset disabled={busy} className="subscription-fields">
-   <label>Nombre o alias<input name="name" required maxLength={100} defaultValue={editing?.name??''}/></label><label>Banco<input name="bank" required maxLength={100} defaultValue={editing?.bank??''}/></label>
-   <label>Tipo<select name="type" defaultValue={editing?.type??'credit'}><option value="credit">Crédito</option><option value="debit">Débito</option></select></label>
-   <label>Red<select name="network" defaultValue={editing?.network??'visa'}><option value="visa">Visa</option><option value="mastercard">Mastercard</option><option value="amex">American Express</option><option value="other">Otra</option></select></label>
-   <label>Últimos cuatro dígitos<input name="last4" required pattern="[0-9]{4}" maxLength={4} inputMode="numeric" autoComplete="off" defaultValue={editing?.last4??''}/></label>
-   <label>Cuenta asociada<select name="accountId" defaultValue={editing?.accountId??''}><option value="">Sin cuenta asociada</option>{accounts.map(a=><option value={a.id} key={a.id}>{a.name}</option>)}</select></label>
-   <label>Día de corte<input name="closingDay" type="number" min={1} max={31} defaultValue={editing?.closingDay??''}/></label><label>Día de pago<input name="paymentDay" type="number" min={1} max={31} defaultValue={editing?.paymentDay??''}/></label>
+   <label>Nombre o alias<InputControl name="name" required maxLength={100} defaultValue={editing?.name??''}/></label><label>Banco<InputControl name="bank" required maxLength={100} defaultValue={editing?.bank??''}/></label>
+   <label>Tipo<SelectControl name="type" defaultValue={editing?.type??'credit'}><option value="credit">Crédito</option><option value="debit">Débito</option></SelectControl></label>
+   <label>Red<SelectControl name="network" defaultValue={editing?.network??'visa'}><option value="visa">Visa</option><option value="mastercard">Mastercard</option><option value="amex">American Express</option><option value="other">Otra</option></SelectControl></label>
+   <label>Últimos cuatro dígitos<InputControl name="last4" required pattern="[0-9]{4}" maxLength={4} inputMode="numeric" autoComplete="off" defaultValue={editing?.last4??''}/></label>
+   <label>Cuenta asociada<SelectControl name="accountId" defaultValue={editing?.accountId??''}><option value="">Sin cuenta asociada</option>{accounts.map(a=><option value={a.id} key={a.id}>{a.name}</option>)}</SelectControl></label>
+   <label>Día de corte<InputControl name="closingDay" type="number" min={1} max={31} defaultValue={editing?.closingDay??''}/></label><label>Día de pago<InputControl name="paymentDay" type="number" min={1} max={31} defaultValue={editing?.paymentDay??''}/></label>
   </fieldset>
  </form></Surface>}
  <Surface className="card-showcase"><BankCard card={active}/><div className="card-showcase-details"><Badge>{active.type==='credit'?'Crédito':'Débito'}</Badge><h2>{active.name}</h2><p>{active.bank} · {active.network.toUpperCase()} · •••• {active.last4}</p><dl><div><dt>Corte</dt><dd>{active.closingDay?`Día ${active.closingDay}`:'—'}</dd></div><div><dt>Fecha de pago</dt><dd>{active.paymentDay?`Día ${active.paymentDay}`:'—'}</dd></div><div><dt>Cuenta asociada</dt><dd>{accounts.find(a=>a.id===active.accountId)?.name??'Sin cuenta asociada'}</dd></div></dl></div></Surface>

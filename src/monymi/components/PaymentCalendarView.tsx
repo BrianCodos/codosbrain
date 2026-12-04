@@ -1,3 +1,4 @@
+import {ActionControl} from '../../form-controls.tsx';
 import { ViewSwitcher, ToolbarAction } from '../../page-toolbar.tsx';
 import { categorySwatches } from '../../design-system.ts';
 import { Table } from '../../data-table.tsx';
@@ -486,7 +487,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Color</label>
                             <div className="flex flex-wrap gap-2">
                                 {CATEGORY_COLORS.map(color => (
-                                    <button
+                                    <ActionControl
                                         key={color}
                                         type="button"
                                         onClick={() => setCategoryForm(f => ({ ...f, color }))}
@@ -544,7 +545,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
 
                     {!editingEntry && (
                         <div className="lg:col-span-2 grid grid-cols-2 gap-3 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-                            <button
+                            <ActionControl
                                 type="button"
                                 onClick={() => setForm(f => ({ ...f, entryType: 'payment' }))}
                                 className={`py-2 text-sm font-medium rounded-lg transition ${form.entryType === 'payment'
@@ -553,8 +554,8 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                                     }`}
                             >
                                 Pago
-                            </button>
-                            <button
+                            </ActionControl>
+                            <ActionControl
                                 type="button"
                                 onClick={() => setForm(f => ({ ...f, entryType: 'reminder' }))}
                                 className={`py-2 text-sm font-medium rounded-lg transition ${form.entryType === 'reminder'
@@ -563,7 +564,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                                     }`}
                             >
                                 Recordatorio
-                            </button>
+                            </ActionControl>
                         </div>
                     )}
 
@@ -630,7 +631,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Días de la semana *</label>
                             <div className="flex flex-wrap gap-2">
                                 {WEEKDAYS.map((day) => (
-                                    <button
+                                    <ActionControl
                                         key={day.val}
                                         type="button"
                                         onClick={() => toggleWeekday(day.val)}
@@ -640,7 +641,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                                             }`}
                                     >
                                         {day.label}
-                                    </button>
+                                    </ActionControl>
                                 ))}
                             </div>
                         </div>
@@ -712,7 +713,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Color</label>
                                 <div className="flex flex-wrap gap-2">
                                     {CATEGORY_COLORS.map(color => (
-                                        <button disabled aria-label="No disponible en modo local"
+                                        <ActionControl disabled aria-label="No disponible en modo local"
                                             key={color}
                                             type="button"
                                             onClick={() => setInlineCategoryForm(f => ({ ...f, color }))}
@@ -809,7 +810,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                                 <>
                                     {categories.length > 0 && (
                                         <div className="flex items-center gap-1.5 mb-4 overflow-x-auto pb-1 -mx-1 px-1">
-                                            <button
+                                            <ActionControl
                                                 onClick={() => setCategoryFilter('all')}
                                                 className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${categoryFilter === 'all'
                                                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent'
@@ -817,9 +818,9 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                                                     }`}
                                             >
                                                 Todos
-                                            </button>
+                                            </ActionControl>
                                             {categories.map(cat => (
-                                                <button
+                                                <ActionControl
                                                     key={cat.id}
                                                     onClick={() => setCategoryFilter(cat.id)}
                                                     className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${categoryFilter === cat.id
@@ -833,7 +834,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                                                         style={{ backgroundColor: categoryFilter === cat.id ? 'var(--color-on-primary)' : cat.color }}
                                                     />
                                                     {cat.name}
-                                                </button>
+                                                </ActionControl>
                                             ))}
                                         </div>
                                     )}

@@ -19,7 +19,7 @@ test('suscripciones: formulario conserva datos ante fallo y filtros separan arch
     fireEvent.click(ui.getByRole('button', { name: 'Nueva suscripción' }));
     fireEvent.change(ui.getByLabelText('Servicio'), { target: { value: 'Nuevo plan' } });
     fireEvent.change(ui.getByLabelText('Precio por cobro'), { target: { value: '12,99' } });
-    fireEvent.change(ui.getByLabelText('Próxima renovación'), { target: { value: '2026-12-10' } });
+    fireEvent.change(ui.getByLabelText('Próximo vencimiento'), { target: { value: '2026-12-10' } });
     await act(async () => { fireEvent.submit(ui.getByRole('form', { name: 'Nueva suscripción' })); });
     await waitFor(() => assert.match(ui.getByRole('alert').textContent ?? '', /Sin conexión/));
     assert.equal((ui.getByLabelText('Servicio') as HTMLInputElement).value, 'Nuevo plan');

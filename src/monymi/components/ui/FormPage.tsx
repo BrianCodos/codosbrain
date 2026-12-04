@@ -1,3 +1,4 @@
+import {ActionControl} from '../../../form-controls.tsx';
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Card } from './Card.tsx';
@@ -29,12 +30,12 @@ export const FormPage: React.FC<FormPageProps> = ({ title, onBack, children }) =
   return (
     <div className="flex justify-center items-start h-full animate-fade-in">
       <div className="w-full max-w-lg lg:max-w-4xl xl:max-w-5xl transition-all duration-300">
-        <PageToolbar label={title} context={title}><button
+        <PageToolbar label={title} context={title}><ActionControl
           onClick={onBack}
           className="flex items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
         >
           <ArrowLeft size={16} /> Volver
-        </button></PageToolbar>
+        </ActionControl></PageToolbar>
 
         <Card className="shadow-lg shadow-emerald-500/5 border-emerald-100 dark:border-slate-700">
           {children}

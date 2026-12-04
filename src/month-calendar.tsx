@@ -1,3 +1,4 @@
+import {ActionControl} from './form-controls.tsx';
 import { createContext, useContext, useState, useId, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Plus, PanelRightClose, PanelRightOpen, Pin, Maximize2 } from 'lucide-react';
 import { Button } from './ui.tsx';
@@ -44,7 +45,7 @@ export interface CalendarItem {
 export function CalendarItemLabel({ item, disabled = false }: { item: CalendarItem; disabled?: boolean }) {
   const style = { '--event-color': item.color } as CSSProperties;
   const label = `${item.typeLabel}: ${item.title}`;
-  return item.onClick ? <button type="button" className="ui-calendar-item" data-completed={item.completed || undefined} style={style} title={label} aria-label={label} disabled={disabled} onClick={item.onClick}>{item.title}</button>
+  return item.onClick ? <ActionControl type="button" className="ui-calendar-item" data-completed={item.completed || undefined} style={style} title={label} aria-label={label} disabled={disabled} onClick={item.onClick}>{item.title}</ActionControl>
     : <span className="ui-calendar-item" data-completed={item.completed || undefined} style={style} title={label}>{item.title}</span>;
 }
 export function MonthNavigation({ month, onChange, disabled, children, onToday }: {
@@ -69,19 +70,19 @@ export function CalendarLayout({ children, aside, stacked = false }: { children:
     <div id={id} className="ui-calendar-aside" hidden={!stacked&&mode==='hidden'} onKeyDown={e=>{if(e.key==='Escape'&&mode==='floating'){change('docked');}}}>{aside}</div>
   </div></AgendaDock.Provider>;
 }
-export function MonthCalendar({ month, selectedDay, today = bogotaDay(), onSelectDay, onCreateDay, itemsForDay, disabled, footer }: {
+export function MonthCalendar({ month, selectedDay, today = bogotaDay(), onSelectDay, onCreateDay, itemsForDay, disabled, footer, density='normal' }: {
   month: string; selectedDay?: string; today?: string; onSelectDay: (day: string) => void;
-  itemsForDay: (day: string) => CalendarItem[]; disabled?: boolean; footer?: ReactNode; onCreateDay?: (day: string) => void;
+  itemsForDay: (day: string) => CalendarItem[]; disabled?: boolean; footer?: ReactNode; onCreateDay?: (day: string) => void; density?:'normal'|'compact';
 }) {
   const weeks = getMonthGrid(Number(month.slice(0, 4)), Number(month.slice(5)) - 1);
-  return <section className="ui-month-calendar" aria-label="Calendario mensual">
+  return <section className="ui-month-calendar" data-density={density} aria-label="Calendario mensual">
     <div className="ui-calendar-weekdays" aria-hidden="true">{['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(label => <span key={label}>{label}</span>)}</div>
     <div className="ui-calendar-days">{weeks.flat().map(cell => {
       const key = dateKey(cell.date), items = itemsForDay(key), inactive = disabled || !cell.isCurrentMonth;
       return <div className="ui-calendar-day" key={key} data-adjacent={!cell.isCurrentMonth || undefined} data-selected={selectedDay === key || undefined}>
-        <button type="button" className="ui-calendar-select" disabled={inactive} aria-label={`${key}, ${items.length} eventos`} aria-pressed={selectedDay === key} onClick={() => onSelectDay(key)}>
+        <ActionControl type="button" className="ui-calendar-select" disabled={inactive} aria-label={`${key}, ${items.length} eventos`} aria-pressed={selectedDay === key} onClick={() => onSelectDay(key)}>
           <span className="ui-calendar-number" aria-current={key === today ? 'date' : undefined}>{cell.date.getDate()}</span>
-        </button>
+        </ActionControl>
         {onCreateDay && cell.isCurrentMonth && <Button className="ui-calendar-create" variant="ghost" iconOnly icon={<Plus size={14} />} disabled={inactive}
           aria-label={`Crear evento el ${key}`} title={`Crear evento el ${key}`} onClick={() => onCreateDay(key)} />}
         {items.length > 1 && <span className="ui-calendar-compact-count" aria-hidden="true">+{items.length - 1}</span>}

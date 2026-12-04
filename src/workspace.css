@@ -6,7 +6,7 @@
 .ui-card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--layout-inspector)),1fr)); gap:var(--layout-gap); }
 .ui-metric { position:relative; }
 .ui-metric-actions { float:right; display:flex; align-items:center; gap:var(--space-2); margin-left:var(--space-2); }
-.ui-metric-actions .ui-button { min-height:var(--space-6); padding:var(--space-1); }
+.ui-metric-actions .ui-button { min-height:var(--control-small); padding:var(--space-1); }
 .ui-metric dl { margin:0; }
 .ui-metric dt { padding:0; margin:0; font-size:var(--text-small); color:var(--color-muted); font-weight:var(--font-weight-body); }
 .ui-metric dd { border:0; padding:0; margin:var(--space-2) 0 0; font-size:var(--text-metric); line-height:var(--leading-heading); font-weight:var(--font-weight-heading); color:var(--color-text); font-variant-numeric:tabular-nums; max-width:none; overflow-wrap:anywhere; }

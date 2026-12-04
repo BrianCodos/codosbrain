@@ -1,3 +1,6 @@
+import {ActionControl} from '../../form-controls.tsx';
+import {InputControl} from '../../form-controls.tsx';
+import {ExpenseSupports} from '../../expense-supports.tsx';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Expense, BudgetCategory, MoneySource } from '../types.ts';
 import { Calendar, Wallet, Trash2, Edit2, Search, Filter, X, Paperclip, Loader2, CheckCircle2, AlertCircle, Eye } from 'lucide-react';
@@ -62,7 +65,7 @@ const ReceiptUploadButton: React.FC<{
 
     return (
         <>
-            <button
+            <ActionControl
                 type="button"
                 onClick={(e) => {
                     e.stopPropagation();
@@ -73,8 +76,8 @@ const ReceiptUploadButton: React.FC<{
                 title="Adjuntar soporte"
             >
                 {uploading ? <Loader2 size={14} className="animate-spin" /> : <Paperclip size={14} />}
-            </button>
-            <input
+            </ActionControl>
+            <InputControl
                 ref={inputRef}
                 type="file"
                 accept="image/*,application/pdf"
@@ -90,8 +93,8 @@ type SortField = 'name' | 'date' | 'source' | 'amount';
 type SortDirection = 'asc' | 'desc' | null;
 
 // Popover de filtro por columna: el trigger vive fuera del botón de orden de
-// Table (ver TableColumn.filterContent) para no anidar un <button> dentro de
-// otro <button> cuando la columna también es sortable.
+// Table (ver TableColumn.filterContent) para no anidar un <ActionControl> dentro de
+// otro <ActionControl> cuando la columna también es sortable.
 const FilterPopover: React.FC<{ active: boolean; children: React.ReactNode }> = ({ active, children }) => {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
@@ -107,14 +110,14 @@ const FilterPopover: React.FC<{ active: boolean; children: React.ReactNode }> = 
 
     return (
         <div className="relative inline-block normal-case" ref={ref}>
-            <button
+            <ActionControl
                 type="button"
                 onClick={() => setOpen(o => !o)}
                 className={`p-1 rounded transition-colors ${active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
                 title="Filtrar"
             >
                 <Filter size={12} />
-            </button>
+            </ActionControl>
             {open && (
                 <div className="absolute z-20 top-full left-0 mt-1 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2 normal-case font-normal">
                     {children}
@@ -133,7 +136,7 @@ const CheckboxFilterList: React.FC<{
         <div className="space-y-1 max-h-56 overflow-y-auto">
             {options.map(opt => (
                 <label key={opt.value} className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer px-1 py-1 rounded hover:bg-slate-50 dark:hover:bg-slate-700/50">
-                    <input
+                    <InputControl
                         type="checkbox"
                         checked={selected.includes(opt.value)}
                         onChange={() => onChange(selected.includes(opt.value) ? selected.filter(v => v !== opt.value) : [...selected, opt.value])}
@@ -147,9 +150,9 @@ const CheckboxFilterList: React.FC<{
             )}
         </div>
         {selected.length > 0 && (
-            <button type="button" onClick={() => onChange([])} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">
+            <ActionControl type="button" onClick={() => onChange([])} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">
                 Limpiar
-            </button>
+            </ActionControl>
         )}
     </div>
 );
@@ -397,9 +400,9 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
                         <Input type="date" label="Desde" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
                         <Input type="date" label="Hasta" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
                         {dateActive && (
-                            <button type="button" onClick={() => { setDateFrom(''); setDateTo(''); }} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">
+                            <ActionControl type="button" onClick={() => { setDateFrom(''); setDateTo(''); }} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">
                                 Limpiar
-                            </button>
+                            </ActionControl>
                         )}
                     </div>
                 </FilterPopover>
@@ -450,9 +453,9 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
                         <Input type="number" label="Mínimo" placeholder="0" value={amountMin} onChange={(e) => setAmountMin(e.target.value)} />
                         <Input type="number" label="Máximo" placeholder="Sin límite" value={amountMax} onChange={(e) => setAmountMax(e.target.value)} />
                         {amountActive && (
-                            <button type="button" onClick={() => { setAmountMin(''); setAmountMax(''); }} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">
+                            <ActionControl type="button" onClick={() => { setAmountMin(''); setAmountMax(''); }} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">
                                 Limpiar
-                            </button>
+                            </ActionControl>
                         )}
                     </div>
                 </FilterPopover>
@@ -470,31 +473,9 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
             cellClassName: 'w-20 md:w-28',
             render: (expense) => (
                 <div className="flex items-center justify-end gap-1">
-                    {expense.receipt ? (
-                        // A diferencia de editar/borrar/adjuntar (opacity-0
-                        // group-hover), este queda siempre visible: en un
-                        // link compartido no hay hover en celular, así que un
-                        // ícono que solo aparece al pasar el mouse queda
-                        // invisible para esos visitantes.
-                        <a
-                            href={expense.receipt.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20 transition-colors"
-                            title="Ver soporte"
-                        >
-                            <Eye size={14} />
-                        </a>
-                    ) : false && (
-                        <ReceiptUploadButton
-                            expenseId={expense.id}
-                            uploading={receiptUploadState[expense.id] === 'uploading'}
-                            onUpload={handleUploadReceipt}
-                        />
-                    )}
+                    <ExpenseSupports receipts={expense.receipts ?? (expense.receipt?[expense.receipt]:[])} expenseName={expense.description} onUpload={onUploadReceipt ? file=>onUploadReceipt(expense.id,file) : undefined}/>
                     {onEditExpense && (
-                        <button
+                        <ActionControl
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onEditExpense(expense.id);
@@ -503,10 +484,10 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
                             title="Editar gasto"
                         >
                             <Edit2 size={14} />
-                        </button>
+                        </ActionControl>
                     )}
                     {onDeleteExpense && (
-                        <button disabled aria-label="No disponible en modo local"
+                        <ActionControl disabled aria-label="No disponible en modo local"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 handleDelete(expense.id);
@@ -515,7 +496,7 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
                             title="Eliminar gasto"
                         >
                             <Trash2 size={14} />
-                        </button>
+                        </ActionControl>
                     )}
                 </div>
             ),
@@ -546,8 +527,7 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
                     <p>No se encontraron gastos con esos filtros</p>
                 </div>
             ) : (
-                <Table
-                    columns={columns}
+                <Table className="expense-table" columns={columns}
                     data={sortedExpenses}
                     rowKey={(expense) => expense.id}
                     sortField={sortField}

@@ -3,11 +3,12 @@ import { CreditCard, Users, UserRound, Stethoscope, Utensils, FileSignature, Con
 import type { FinanceData } from './finance-ui.tsx';
 import {Image,AudioLines,FileText} from 'lucide-react';
 export const contextual = {
-  'Mi espacio': ['Resumen', 'Conversación', 'Información'],
+  'Mi espacio': ['Resumen', 'Conversación'],
   'Mis finanzas': ['Resumen', 'Presupuestos', 'Movimientos', 'Cuentas', 'Mis tarjetas', 'Deudas', 'Inversiones', 'Archivados'],
   Calendario: ['Calendario', 'Calendario de pagos', 'Agenda', 'Mis eventos', 'Archivados', 'Configuración'],
-  Suscripciones: ['Activas', 'Archivadas'],
+  Suscripciones: ['Activas', 'Facturas', 'Suscripciones', 'Archivadas'],
   Pappy: ['Resumen', 'Perfil', 'Calendario', 'Salud', 'Comidas', 'Recordatorios', 'Documentos', 'Acuerdos', 'Contactos', 'Archivados', 'Configuración'],
+  Salud: ['Citas médicas', 'Exámenes'],
   Memoria: ['Conversaciones', 'Todas', 'Crear', 'Procedencia'],
   Notas: ['Todas', 'Texto', 'Imágenes', 'Audio', 'Archivadas'],
   Documentos: ['Biblioteca'],
@@ -15,6 +16,7 @@ export const contextual = {
 } as const;
 export type Section = keyof typeof contextual;
 export const sectionDescriptions: Record<Section, string> = {
+  Salud: 'Tu agenda médica y los resultados de tus exámenes.',
   Pappy: 'Organiza el cuidado, la salud y los acuerdos de tu familia.',
   'Mi espacio': 'Tus conversaciones, finanzas y recuerdos, en un solo lugar.',
   'Mis finanzas': 'Organiza tu dinero y consulta cada movimiento.',
@@ -26,6 +28,7 @@ export const sectionDescriptions: Record<Section, string> = {
   Configuración: 'Conoce cómo funciona tu espacio y dónde se guardan tus datos.',
 };
 const iconPaths: Record<Section, string> = {
+  Salud: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
   Pappy: 'M20 8c0 5-8 12-8 12S4 13 4 8a4 4 0 0 1 8-1 4 4 0 0 1 8 1Z',
   'Mi espacio': 'm3 10 9-7 9 7v10H3Zm6 10v-7h6v7',
   'Mis finanzas': 'M3 5h17v15H3Zm0 4h17m-5 4h6v4h-6Z',
@@ -42,7 +45,7 @@ export function SectionIcon({ section }: { section: Section }) {
     <path d={iconPaths[section]} />
   </svg>;
 }
-export const sectionLabel = (section: Section) => section === 'Pappy' ? 'Violeta' : section;
+export const sectionLabel = (section: Section) => section === 'Pappy' ? 'Violeta' : section === 'Suscripciones' ? 'Suscripciones y facturas' : section;
 export const sections = Object.keys(contextual).filter(section => section !== 'Memoria') as Section[];
 export type Selection = Record<Section, string>;
 export const initialSelection = Object.fromEntries((Object.keys(contextual) as Section[]).map(section => [section, contextual[section][0]])) as Selection;
@@ -51,6 +54,7 @@ export function selectPage(previous: Selection, section: Section, page: string):
   return { ...previous, [section]: page };
 }
 const pageIcons: Record<string, LucideIcon> = {
+  'Citas médicas': Stethoscope, Exámenes: FileText,
   Texto:FileText, Imágenes:Image, Audio:AudioLines,
   Perfil: UserRound, Salud: Stethoscope, Comidas: Utensils, Acuerdos: FileSignature, Contactos: ContactRound, Recordatorios: Bell, Documentos: Library, Configuración: Settings2,
   Bot: MessageSquare,
@@ -66,6 +70,7 @@ const pageIcons: Record<string, LucideIcon> = {
 export function PageIcon({ page }: { page: string }) { const Icon = pageIcons[page] ?? Info; return <Icon className="nav-icon" strokeWidth={1.6} aria-hidden="true" focusable="false" />; }
 
 export function contextualNote(section: Section, page: string, finance?: FinanceData): string {
+  if (section === 'Salud') return page === 'Exámenes' ? 'Fechas de exámenes, indicaciones y resultados.' : 'Fechas, lugares y notas de tus consultas médicas.';
   if (section === 'Notas') return 'Guarda texto con /nota o pide guardar imágenes y audio desde el chat o Telegram. Conserva y consulta tus originales aquí.';
   if (section === 'Pappy') return ({ Resumen: 'Un vistazo a su cuidado y lo próximo en familia.', Perfil: 'Datos personales, escolares y medidas.', Calendario: 'Días con cada responsable, citas y recordatorios.', Salud: 'Citas, medicamentos, exámenes y resultados.', Comidas: 'Menú familiar y recetario.', Recordatorios: 'Tareas, responsables y seguimiento.', Documentos: 'Archivos familiares guardados en este equipo.', Acuerdos: 'Propuestas, aceptaciones y anexos.', Contactos: 'Personas de referencia para su cuidado.', Archivados: 'Consulta y recupera registros conservados.', Configuración: 'Responsables y almacenamiento del espacio familiar.' } as Record<string,string>)[page] ?? '';
   if (section === 'Suscripciones') return page === 'Archivadas' ? 'Registros conservados. Archivarlos no cancela el servicio.' : 'Servicios y renovaciones registrados por ti.';

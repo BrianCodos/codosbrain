@@ -1,3 +1,4 @@
+import {SelectControl} from './form-controls.tsx';
 import { Button, Surface } from './ui.tsx';
 import { ArrowUpRight } from 'lucide-react';
 import type { GlobalBudget } from './monymi/types.ts';
@@ -12,7 +13,7 @@ export function BudgetPlan({ budget, budgets, onSelect, onOpen }: {
   const categories = (budget?.categories ?? []).map(cat => ({ cat, stats:getCategoryStats(budget!.expenses,cat.id,cat.allocatedAmount) })).sort((a,b) => b.stats.spent-a.stats.spent).slice(0,4);
   return <Surface className="budget-plan">
     <header className="finance-card-heading"><h2>Tu plan de gasto</h2><div className="finance-card-actions">
-      <select aria-label="Presupuesto" value={budget?.id ?? ''} onChange={e => onSelect?.(e.target.value)}>{budgets.filter(b=>!b.isArchived).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
+      <SelectControl aria-label="Presupuesto" value={budget?.id ?? ''} onChange={e => onSelect?.(e.target.value)}>{budgets.filter(b=>!b.isArchived).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</SelectControl>
       <Button variant="ghost" size="sm" onClick={onOpen} aria-label="Ver presupuesto">Ver detalle <ArrowUpRight aria-hidden="true" /></Button>
     </div></header>
     {budget ? <>

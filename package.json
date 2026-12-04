@@ -12,6 +12,7 @@
     "test": "tsc --noEmit false --rewriteRelativeImportExtensions --outDir .test-data/compiled && node --test .test-data/compiled/tests/*.test.js",
     "typecheck": "tsc --noEmit",
     "check:ui": "node scripts/check-ui-components.mjs && node scripts/check-ui-contrast.mjs",
+    "check:security": "node scripts/check-security.mjs",
     "smoke": "node scripts/smoke.mjs",
     "build": "vite build",
     "start": "node --experimental-strip-types server/index.ts"

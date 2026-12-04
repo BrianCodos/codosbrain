@@ -1,3 +1,4 @@
+import {InputControl} from './form-controls.tsx';
 import {LoadingState} from './loading.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { request } from './api.ts';
@@ -29,8 +30,8 @@ export function Connections({ api = request }: { api?: typeof request }) {
         {status?.gmail.connected ? <Button variant="secondary" busy={busy} onClick={() => void mutation('/gmail/disconnect', {})}>Desconectar Gmail</Button> : <>
           {status?.gmail.configured && <Button busy={busy} onClick={() => void work(async () => { const flow = await api<{ url: string }>('/gmail/connect', {}); window.location.assign(flow.url); })}>Conectar con Google</Button>}
           <form aria-label="Configurar Gmail" onSubmit={oauth} className="connector-form">
-            <label>ID del cliente de Google<input value={clientId} onChange={e => setClientId(e.target.value)} required autoComplete="off" maxLength={250} disabled={busy} /></label>
-            <label>Secreto del cliente<input type="password" value={clientSecret} onChange={e => setClientSecret(e.target.value)} required autoComplete="new-password" maxLength={250} disabled={busy} /></label>
+            <label>ID del cliente de Google<InputControl value={clientId} onChange={e => setClientId(e.target.value)} required autoComplete="off" maxLength={250} disabled={busy} /></label>
+            <label>Secreto del cliente<InputControl type="password" value={clientSecret} onChange={e => setClientSecret(e.target.value)} required autoComplete="new-password" maxLength={250} disabled={busy} /></label>
             <Button variant="secondary" busy={busy}>Guardar cliente de Gmail</Button>
           </form>
         </>}
@@ -39,9 +40,9 @@ export function Connections({ api = request }: { api?: typeof request }) {
       <Surface><h2>2. Configura el análisis</h2><p><Badge tone={status?.configured ? 'success' : 'neutral'}>{status?.configured ? 'Gemini configurado' : 'Falta configurar Gemini'}</Badge></p>
         <p>Al activar, se enviarán a Google Gemini el asunto, remitente y contenido del correo para extraer información. Modelo: Gemini 3.1 Flash-Lite.</p>
         <form aria-label="Configurar Gemini" onSubmit={gemini} className="connector-form">
-          <label>Clave de Gemini<input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} required={!status?.configured} autoComplete="new-password" maxLength={300} disabled={busy} placeholder={status?.configured ? 'Vacía para conservar la clave' : ''} /></label>
-          <label>Límite diario de análisis<input type="number" min={1} max={1000} value={dailyLimit} onChange={e => setDailyLimit(Number(e.target.value))} required disabled={busy} /></label>
-          <label className="connector-check"><input type="checkbox" checked={paidProject} onChange={e => setPaidProject(e.target.checked)} required disabled={busy} />La clave pertenece a un proyecto de pago de Gemini.</label>
+          <label>Clave de Gemini<InputControl type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} required={!status?.configured} autoComplete="new-password" maxLength={300} disabled={busy} placeholder={status?.configured ? 'Vacía para conservar la clave' : ''} /></label>
+          <label>Límite diario de análisis<InputControl type="number" min={1} max={1000} value={dailyLimit} onChange={e => setDailyLimit(Number(e.target.value))} required disabled={busy} /></label>
+          <label className="connector-check"><InputControl type="checkbox" checked={paidProject} onChange={e => setPaidProject(e.target.checked)} required disabled={busy} />La clave pertenece a un proyecto de pago de Gemini.</label>
           <Button variant="secondary" busy={busy}>Guardar configuración de Gemini</Button>
         </form>
         <p className="muted">El límite cuenta intentos, incluidos reintentos; no es un tope monetario de Google. La app no puede comprobar la facturación del proyecto.</p>

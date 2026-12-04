@@ -1,3 +1,4 @@
+import {InputControl} from '../../../form-controls.tsx';
 import React, { useState, useEffect } from 'react';
 import { FormPage } from '../ui/FormPage.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -125,7 +126,7 @@ export const ShareReminderModal: React.FC<ShareReminderModalProps> = ({
                                 Enlace Público
                             </label>
                             <div className="flex gap-2">
-                                <input
+                                <InputControl
                                     type="text"
                                     readOnly
                                     value={shareUrl}

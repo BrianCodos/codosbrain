@@ -10,6 +10,6 @@
 .agent-sources { margin-block:var(--space-2); font-size:var(--text-small); }
 .agent-sources small { display:block; color:var(--color-muted); overflow-wrap:anywhere; }
 .agent-setup { padding:var(--space-3); border:1px solid var(--color-divider); border-radius:var(--radius); margin-bottom:var(--space-3); }
-.agent-conversation { max-width:1000px; margin-inline:auto; }
+.agent-conversation { width:100%; min-width:0; max-width:none; margin:0; }
 .agent-conversation .chat { min-height:calc(100dvh - var(--layout-header) * 3); }
 .agent-conversation .conversation { max-height:60dvh; }

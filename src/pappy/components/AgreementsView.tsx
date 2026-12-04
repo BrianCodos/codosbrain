@@ -1,3 +1,4 @@
+import {InputControl, TextareaControl} from '../../form-controls.tsx';
 import { PappyButton as Button, PappyForm as Form } from '../controls.tsx';
 import React, { useState, useEffect } from 'react';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, query, orderBy, limit } from '../local-db.ts';
@@ -193,7 +194,7 @@ export function AgreementsView({ currentUser, childId, parentIds }: { currentUse
             </div>
             <Form onSubmit={handleAddAnnex} className="bg-gray-50 p-4 rounded-xl border border-gray-100">
               <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Agregar anexo</label>
-              <textarea required value={annexText} onChange={(e) => setAnnexText(e.target.value)}
+              <TextareaControl required value={annexText} onChange={(e) => setAnnexText(e.target.value)}
                 className="w-full border border-gray-200 rounded-xl p-3 h-20 focus:ring-2 focus:ring-blue-500 outline-none resize-none text-sm mb-2" placeholder="Modificaciones o adiciones..." />
               <div className="flex justify-end">
                 <Button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 font-bold text-sm">Guardar</Button>
@@ -290,11 +291,11 @@ export function AgreementsView({ currentUser, childId, parentIds }: { currentUse
             <Form onSubmit={handleCreate} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Título del Acuerdo *</label>
-                <input required type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ej. Reglas de vacaciones" />
+                <InputControl required type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Ej. Reglas de vacaciones" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Contenido *</label>
-                <textarea required value={content} onChange={e => setContent(e.target.value)} className="w-full border border-gray-300 rounded-lg p-3 h-48 focus:ring-2 focus:ring-blue-500 outline-none resize-none" placeholder="Detalla los puntos del acuerdo..." />
+                <TextareaControl required value={content} onChange={e => setContent(e.target.value)} className="w-full border border-gray-300 rounded-lg p-3 h-48 focus:ring-2 focus:ring-blue-500 outline-none resize-none" placeholder="Detalla los puntos del acuerdo..." />
               </div>
               <div className="bg-blue-50 text-blue-700 p-3 rounded-lg text-sm">
                 <strong>Nota:</strong> Quedará en estado "Pendiente" hasta que el otro padre lo acepte.

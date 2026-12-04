@@ -1,3 +1,4 @@
+import {ActionControl} from '../../form-controls.tsx';
 import React, { useState, useMemo } from 'react';
 import { MoneySource, GlobalBudget } from '../types.ts';
 import { PageHeader } from './ui/PageHeader.tsx';
@@ -350,7 +351,7 @@ export const MoneySourcesView: React.FC<MoneySourcesViewProps> = ({
                   </div>
                   <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                     {onEditMoneySource && (
-                      <button
+                      <ActionControl
                         onClick={() => {
                           setEditingSource(source);
                           setEditName(source.name);
@@ -363,9 +364,9 @@ export const MoneySourcesView: React.FC<MoneySourcesViewProps> = ({
                         title="Editar cuenta"
                       >
                         <Edit2 size={16} />
-                      </button>
+                      </ActionControl>
                     )}
-                    <button disabled aria-label="No disponible en modo local"
+                    <ActionControl disabled aria-label="No disponible en modo local"
                       onClick={async () => {
                         const isConfirmed = await confirm({
                           title: '¿Eliminar Cuenta?',
@@ -381,7 +382,7 @@ export const MoneySourcesView: React.FC<MoneySourcesViewProps> = ({
                       title="Eliminar cuenta"
                     >
                       <Trash2 size={16} />
-                    </button>
+                    </ActionControl>
                   </div>
                 </div>
 

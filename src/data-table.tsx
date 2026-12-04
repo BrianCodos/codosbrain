@@ -1,3 +1,4 @@
+import {InputControl} from './form-controls.tsx';
 import { useId, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, SlidersHorizontal } from 'lucide-react';
 import { Button } from './ui.tsx';
@@ -32,7 +33,7 @@ export function TableFrame({ label, columnKeys, children, toolbar, className = '
   return <div className={`ui-data-table ${className}`}>{toolbar}
     <div className="ui-table-scroll" tabIndex={0} role="region" aria-label={`Tabla ${label}`}>
       <table aria-label={label} style={{ minWidth: `${minWidth ?? Math.max(520, columnKeys.length * 148)}px` }}>
-        <colgroup>{columnKeys.map(key => <col key={key} style={key === 'actions' ? { width: 104 } : undefined} />)}</colgroup>
+        <colgroup>{columnKeys.map(key => <col key={key} style={key === 'actions' ? { width: 'var(--table-actions-width, 104px)' } : undefined} />)}</colgroup>
         {children}
       </table>
     </div>
@@ -101,8 +102,8 @@ export function Table<T>({ label = 'Datos', columns, data, rowKey, rowClassName,
         {filterable && <tr id={id} hidden={!showFilters} className="ui-table-filters">{columns.map(column => {
           const name = column.label ?? String(column.header);
           return <td key={column.key}>{column.filter && column.value && <div>
-            {column.filter === 'text' ? <input type="search" aria-label={`Filtrar ${name}`} placeholder="Filtrar…" value={filters[column.key]?.[0] ?? ''} onChange={event => setFilter(column.key, 0, event.target.value)} />
-              : ([0, 1] as const).map(index => <input key={index} type={column.filter === 'date' ? 'date' : 'text'} inputMode={column.filter === 'number' ? 'decimal' : undefined}
+            {column.filter === 'text' ? <InputControl type="search" aria-label={`Filtrar ${name}`} placeholder="Filtrar…" value={filters[column.key]?.[0] ?? ''} onChange={event => setFilter(column.key, 0, event.target.value)} />
+              : ([0, 1] as const).map(index => <InputControl key={index} type={column.filter === 'date' ? 'date' : 'text'} inputMode={column.filter === 'number' ? 'decimal' : undefined}
                 aria-label={`${name} ${column.filter === 'date' ? index ? 'hasta' : 'desde' : index ? 'máximo' : 'mínimo'}`}
                 placeholder={index ? 'Máximo' : 'Mínimo'} value={filters[column.key]?.[index] ?? ''}
                 onChange={event => setFilter(column.key, index, event.target.value)} />)}

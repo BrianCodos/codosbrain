@@ -10,8 +10,13 @@ test('notes library saves text, renders media, filters and archives persisted no
   const {Notes}=await import('../src/notes.tsx');const {sections,contextual}=await import('../src/navigation.tsx');assert.ok(sections.includes('Notas'));assert.ok(contextual.Notas.includes('Audio'));
   const ui=render(<Notes page="Todas" revision={0} onChat={()=>{}}/>);
   await waitFor(()=>assert.ok(ui.getByText('Idea hablada')));assert.ok(ui.getByLabelText('Escuchar voz.ogg'));
-  fireEvent.click(ui.getByRole('button',{name:'Nueva nota'}));fireEvent.change(ui.getByLabelText('Título'),{target:{value:'Idea escrita'}});fireEvent.change(ui.getByLabelText('Texto'),{target:{value:'Preparar proyecto'}});fireEvent.click(ui.getByRole('button',{name:'Guardar nota'}));
-  await waitFor(()=>assert.ok(ui.getByText('Idea escrita')));assert.equal(rows.length,2);
+  fireEvent.click(ui.getByRole('button',{name:'Ver'}));assert.ok(ui.getByRole('button',{name:'Compartir'}));
+  ui.rerender(<Notes page="Imágenes" revision={0} onChat={()=>{}}/>);
+  assert.equal(ui.queryByText('Idea hablada'),null);
+  assert.ok(ui.getByRole('button',{name:'Nueva nota'}));
+  ui.rerender(<Notes page="Todas" revision={0} onChat={()=>{}}/>);
+  fireEvent.click(ui.getByRole('button',{name:'Nueva nota'}));fireEvent.change(ui.getByLabelText('Título'),{target:{value:'Idea escrita'}});const editor=ui.getByRole('textbox',{name:'Texto'});editor.textContent='Preparar proyecto';fireEvent.input(editor);fireEvent.change(ui.getByLabelText('Alineación'),{target:{value:'justify'}});fireEvent.click(ui.getByRole('button',{name:'Guardar nota'}));
+  await waitFor(()=>assert.ok(ui.getByText('Idea escrita')));assert.equal(rows.length,2);assert.equal(rows[1].format.align,'justify');
   fireEvent.change(ui.getByRole('searchbox'),{target:{value:'hablada'}});assert.ok(!ui.queryByText('Idea escrita'));
   fireEvent.click(ui.getByRole('button',{name:'Archivar'}));await waitFor(()=>assert.ok(!ui.queryByText('Idea hablada')));assert.equal(rows[0].archived,true);
  }finally{globalThis.fetch=original;cleanup();await window.happyDOM.close();}
