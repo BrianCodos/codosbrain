@@ -11,10 +11,15 @@ test('centro de avisos permite leer, posponer y abrir el origen',async()=>{
  try{
    const ui=render(<NotificationCenter api={api as any} onOpen={(section)=>{opened=section;}}/>);
   await waitFor(()=>assert.ok(ui.getByRole('button',{name:'Notificaciones, 1 sin leer'}))); 
+  const trigger=ui.getByRole('button',{name:'Notificaciones, 1 sin leer'});
+  assert.equal(trigger.classList.contains('ui-button'),false,'el menú usa NavItem, sin estilos de Button mezclados');
+  assert.ok(trigger.querySelector('.nav-label'));
+  assert.ok(trigger.querySelector('.nav-icon'));
   fireEvent.click(ui.getByRole('button',{name:'Notificaciones, 1 sin leer'}));
    fireEvent.click(ui.getByRole('button',{name:'Marcar como leído: Internet'}));
   await waitFor(()=>assert.ok(ui.getByRole('button',{name:'Marcar como no leído: Internet'})));
   fireEvent.click(ui.getByRole('button',{name:'Abrir Internet'}));assert.equal(opened,'Suscripciones');
+  assert.equal(document.activeElement,trigger,'al cerrar se devuelve el foco al disparador');
   fireEvent.click(ui.getByRole('button',{name:'Notificaciones, 0 sin leer'}));
   await act(async()=>{fireEvent.click(ui.getByRole('button',{name:'Posponer 24 horas: Internet'}));});
   await waitFor(()=>assert.equal(ui.queryByRole('button',{name:'Abrir Internet'}),null));

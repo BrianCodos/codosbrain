@@ -16,7 +16,7 @@ export function Button({ variant, size = 'md', busy, disabled, icon, iconOnly, c
   </ActionControl>;
 }
 
-export function NavItem({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function NavItem({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {ref?:Ref<HTMLButtonElement>}) {
   return <ActionControl type="button" {...props} className={`ui-nav-item ${className}`} />;
 }
 

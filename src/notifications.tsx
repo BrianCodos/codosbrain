@@ -2,7 +2,7 @@ import {InputControl, SelectControl} from './form-controls.tsx';
 import {useEffect,useRef,useState,useCallback} from 'react';
 import {Bell,Check,Clock,Archive,RotateCcw,ArrowUpRight,X,RefreshCw} from 'lucide-react';
 import type {NotificationItem,NotificationState,NotificationPreferences} from '../server/notifications.ts';
-import {Button,Badge,EmptyState} from './ui.tsx';
+import {Button,Badge,EmptyState,NavItem} from './ui.tsx';
 import {ViewSwitcher} from './page-toolbar.tsx';
 import {LoadingState} from './loading.tsx';
 import {request} from './api.ts';
@@ -21,7 +21,7 @@ export function NotificationCard({item,busy,onAction,onOpen}:{item:Item;busy:boo
   </div>
  </article>;
 }
-export function NotificationCenter({onOpen,api=request}:{onOpen:(section:Section,page:string)=>void;api?:typeof request}){
+export function NotificationCenter({onOpen,api=request,compact=false}:{onOpen:(section:Section,page:string)=>void;api?:typeof request;compact?:boolean}){
  const [data,setData]=useState<Snapshot|null>(null),[open,setOpen]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState('active');
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null),epoch=useRef(0);
  const refresh=useCallback(async()=>{const version=++epoch.current;try{const next=await api<Snapshot>('/notifications');if(version===epoch.current){if(!Array.isArray(next.items)||!next.preferences)throw new Error('No se pudieron cargar los avisos.');setData(next);setError('');}}catch(e){if(version===epoch.current)setError((e as Error).message);}},[api]);
@@ -32,7 +32,9 @@ export function NotificationCenter({onOpen,api=request}:{onOpen:(section:Section
  const now=new Date().toISOString(),active=(item:Item)=>!item.dismissed&&(!item.snoozedUntil||item.snoozedUntil<=now);
  const count=data?.preferences.enabled?data.items.filter(item=>active(item)&&!item.read).length:0;
  const visible=data?.items.filter(item=>filter==='history'?!active(item):active(item)&&(filter!=='unread'||!item.read))??[];
- return <><Button ref={trigger} variant="ghost" className="notification-trigger ui-nav-item" icon={<Bell/>} aria-label={`Notificaciones, ${count} sin leer`} aria-haspopup="dialog" onClick={()=>setOpen(true)}><span>Notificaciones</span>{count>0&&<Badge tone="accent">{count}</Badge>}</Button>
+ const triggerProps={ref:trigger,className:'notification-trigger','aria-label':`Notificaciones, ${count} sin leer`,'aria-haspopup':'dialog' as const,onClick:()=>setOpen(true)};
+ const counter=count>0?<Badge tone="accent">{count}</Badge>:null;
+ return <>{compact?<Button {...triggerProps} variant="ghost" iconOnly icon={<Bell/>}>{counter}</Button>:<NavItem {...triggerProps}><Bell className="nav-icon" strokeWidth={1.6} aria-hidden="true"/><span className="nav-label" aria-hidden="true">Notificaciones</span>{counter}</NavItem>}
   <dialog ref={dialog} className="notification-center" aria-label="Centro de notificaciones" onCancel={close} onClose={()=>setOpen(false)}>
    <header><div><h2>Notificaciones</h2><p>{count} sin leer · Bogotá</p></div><Button iconOnly icon={<RefreshCw/>} variant="ghost" aria-label="Actualizar notificaciones" disabled={busy} onClick={()=>void refresh()}/><Button iconOnly icon={<X/>} variant="ghost" aria-label="Cerrar notificaciones" onClick={close}/></header>
    <ViewSwitcher label="Filtro de notificaciones" value={filter} options={[{value:'active',label:'Pendientes'},{value:'unread',label:'Sin leer'},{value:'history',label:'Pospuestas y descartadas'}]} onChange={setFilter}/>
