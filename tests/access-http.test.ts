@@ -15,7 +15,7 @@ test('private API requires login, per-session CSRF and revokes access on logout'
   server.on('request', createApp(store, { origin, access: { passwordHash, secure: false } }));
   const post = (path: string, body: unknown, headers = {}) => fetch(origin + path, { method:'POST', headers:{ Origin:origin, 'Content-Type':'application/json', ...headers }, body:JSON.stringify(body) });
   try {
-    for (const path of ['/api/state', '/api/finance', '/api/connections', '/api/chat-memory', '/api/bot', '/api/pappy/records', '/api/usage']) assert.equal((await fetch(origin + path)).status, 401);
+    for (const path of ['/api/state', '/api/finance', '/api/connections', '/api/chat-memory', '/api/bot', '/api/pappy/records', '/api/usage', '/api/health-profile','/api/clinical?subject=self']) assert.equal((await fetch(origin + path)).status, 401);
     const anonymous = await (await fetch(origin + '/api/session')).json() as any;
     assert.equal(anonymous.authenticated, false); assert.equal(anonymous.token, undefined);
     assert.equal((await post('/api/access/login', {password}, {Origin:'https://evil.example'})).status, 403);
@@ -30,6 +30,22 @@ test('private API requires login, per-session CSRF and revokes access on logout'
     assert.equal((await fetch(origin+'/api/state', {headers})).status, 200);
     assert.equal((await post('/api/chat', {text:'/ayuda', idempotencyKey:'private'}, headers)).status, 403);
     assert.equal((await post('/api/chat', {text:'/ayuda', idempotencyKey:'private'}, {...headers,'X-CodosBrain-Token':session.token})).status, 201);
+    const medical=await fetch(origin+'/api/health-profile',{headers});
+    assert.equal(medical.headers.get('cache-control'),'no-store');
+    const profile=await medical.json() as any;
+    assert.equal(profile.version,0);
+    assert.equal((await post('/api/health-profile',{...profile,eps:'Prueba'},headers)).status,403);
+    assert.equal((await post('/api/health-profile',{...profile,eps:'Prueba'},{...headers,'X-CodosBrain-Token':session.token})).status,200);
+    assert.equal((await (await fetch(origin+'/api/health-profile',{headers})).json() as any).eps,'Prueba');
+    const clinicalHeaders={...headers,'X-CodosBrain-Token':session.token};
+    const clinical=await fetch(origin+'/api/clinical?subject=self',{headers});assert.equal(clinical.status,200);assert.equal(clinical.headers.get('cache-control'),'no-store');
+    assert.equal((await fetch(origin+'/api/clinical?subject=child:missing',{headers})).status,400);
+    const upload={subject:'self',file:{name:'prueba.txt',mimeType:'text/plain',data:Buffer.from('Sin alergias conocidas.').toString('base64'),idempotencyKey:'clinical-http'},text:'Sin alergias conocidas.',date:'2026-12-01',authorized:true};
+    assert.equal((await post('/api/clinical/upload',upload,headers)).status,403);
+    const savedClinical=await post('/api/clinical/upload',upload,clinicalHeaders);assert.equal(savedClinical.status,200);const clinicalData=await savedClinical.json() as any;
+    assert.equal(clinicalData.sources.length,1);assert.equal((await fetch(origin+'/api/documents/'+clinicalData.sources[0].fileId+'/file')).status,401);
+    assert.equal((await post('/api/clinical/summary',{subject:'self'},clinicalHeaders)).status,400);
+    assert.equal((await post('/api/clinical/authorize',{subject:'self',id:clinicalData.sources[0].id,authorized:false},clinicalHeaders)).status,200);
     const another = await post('/api/access/login', {password});
     const second = await another.json() as any;
     assert.notEqual(session.token, second.token);

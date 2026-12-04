@@ -9,10 +9,11 @@ export function ShareLink({endpoint,title,onClose,description='Cualquier persona
   const dialog=useRef<HTMLDialogElement>(null), field=useRef<HTMLInputElement>(null);
   const [state,setState]=useState<ShareState>(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[copied,setCopied]=useState(false);
   useEffect(()=>{
+    const previousFocus=document.activeElement as HTMLElement|null;
     dialog.current?.showModal();
     let active=true;
     request<ShareState>(endpoint).then(s=>{if(active)setState(s);}).catch(e=>{if(active)setError(e.message);});
-    return ()=>{active=false;};
+    return ()=>{active=false;previousFocus?.focus();};
   },[endpoint]);
   async function toggle(enabled:boolean){
     setBusy(true);setError('');setCopied(false);
@@ -30,6 +31,7 @@ export function ShareLink({endpoint,title,onClose,description='Cualquier persona
     <p>{description}</p>
     {state && (url ? <>
       <label>Enlace de lectura<InputControl ref={field} value={url} readOnly onFocus={e=>e.target.select()}/></label>
+      <a href={url} target="_blank" rel="noopener noreferrer">Ver como destinatario ↗</a>
       <div className="share-actions"><Button onClick={copy} icon={<Copy/>}>{copied?'Copiado':'Copiar enlace'}</Button>
         <Button variant="secondary" disabled={busy} onClick={()=>void toggle(false)} icon={<Unlink/>}>Revocar enlace</Button></div>
     </> : <Button icon={<Link2/>} disabled={busy} onClick={()=>void toggle(true)}>Activar enlace de lectura</Button>)}

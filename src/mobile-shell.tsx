@@ -1,3 +1,4 @@
+import {NavigationShortcuts,PinView,type ShortcutsModel} from './recent-links.tsx';
 import {useEffect,useRef,useState} from 'react';
 import {Brain,Menu,X,LayoutGrid,MessageSquare,ChevronRight,LayoutDashboard,Inbox} from 'lucide-react';
 import {Button} from './ui.tsx';
@@ -18,7 +19,7 @@ export function MobileBottomNav({active,onNavigate}:{active:string;onNavigate:(p
  ].map(({name,Icon})=><Button key={name} variant="ghost" aria-label={name} aria-current={active===name?'page':undefined} onClick={()=>onNavigate(name)}><Icon aria-hidden="true"/><span>{name}</span></Button>)}</nav>;
 }
 
-export function MobileHeader({chat,section,page,onChat,onApp,onNavigate}:{chat:boolean;section:Section;page:string;onChat:()=>void;onApp:()=>void;onNavigate:(section:Section,page:string)=>void}){
+export function MobileHeader({shortcuts,chat,section,page,onChat,onApp,onNavigate}:{shortcuts?:ShortcutsModel;chat:boolean;section:Section;page:string;onChat:()=>void;onApp:()=>void;onNavigate:(section:Section,page:string)=>void}){
  const [open,setOpen]=useState(false);const trigger=useRef<HTMLButtonElement>(null),dialog=useRef<HTMLDialogElement>(null);
  const [expanded,setExpanded]=useState<Section|null>(null);
  const close=()=>{dialog.current?.close();setOpen(false);trigger.current?.focus();};
@@ -38,6 +39,7 @@ export function MobileHeader({chat,section,page,onChat,onApp,onNavigate}:{chat:b
       <Button variant="ghost" aria-expanded={expanded===destination} aria-controls={'mobile-submenu-'+index} onClick={()=>setExpanded(previous=>previous===destination?null:destination)}><SectionIcon section={destination}/><span>{sectionLabel(destination)}</span><ChevronRight className="mobile-nav-chevron" aria-hidden="true"/></Button>
       {expanded===destination&&<div id={'mobile-submenu-'+index} className="mobile-submenu" role="group" aria-label={'Opciones de '+sectionLabel(destination)}>{contextual[destination].map(targetPage=><Button variant="ghost" key={targetPage} aria-current={(!chat&&section===destination&&page===targetPage)||(chat&&destination==='Mi espacio'&&targetPage==='Conversación')?'page':undefined} onClick={()=>{close();onNavigate(destination,targetPage);}}><PageIcon page={targetPage}/><span>{targetPage}</span></Button>)}</div>}
     </div>)}</nav>
+    {shortcuts&&<><PinView model={shortcuts} showLabel/><NavigationShortcuts model={shortcuts} onNavigate={(target,targetPage)=>{close();onNavigate(target,targetPage);}}/></>}
     <footer><ThemeToggle/><LogoutButton/></footer>
    </div>
   </dialog>}

@@ -9,7 +9,7 @@
 .sidebar-heading .panel-toggle, .context-heading .panel-toggle { min-width: 30px; min-height: 32px; padding: var(--space-1-5); flex-shrink: 0; color: var(--color-muted); }
 .context-sidebar .context-heading h2 { margin: 0 0 0 var(--space-2); font-size:var(--text-small); line-height: 1.4; color: var(--color-muted); }
 .context-heading { margin-bottom: var(--space-6); }
-.app-shell .sidebar nav .ui-nav-item, .app-shell .context-sidebar nav .ui-nav-item { display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-2-5); width: 100%; min-width: 0; text-align: left; }
+.app-shell .sidebar nav .ui-nav-item, .app-shell .context-sidebar nav .ui-nav-item { display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-1-5) var(--space-2-5); width: 100%; min-width: 0; text-align: left; }
 .app-shell .sidebar nav .nav-label, .app-shell .context-sidebar nav .nav-label { font-size:var(--text-small); width: auto; min-width: 0; text-align: left; line-height: 1.4; }
 .app-shell .nav-icon { width: 18px; height: 18px; flex: 0 0 18px; }
 .contextual-detail { margin-top: var(--space-6); border-top: 1px solid var(--color-divider); padding: var(--space-5) var(--space-2) 0; }
@@ -67,7 +67,7 @@
 .sidebar-heading { justify-content:center; }
 .context-heading { margin-bottom:var(--space-4); }
 .context-sidebar .context-heading h2 { color:var(--color-text); font-size:var(--text-body); font-weight:var(--font-weight-heading); }
-.app-shell .sidebar nav .ui-nav-item,.app-shell .context-sidebar nav .ui-nav-item { min-height:var(--control-height); font-weight:var(--font-weight-label); }
+.app-shell .sidebar nav .ui-nav-item,.app-shell .context-sidebar nav .ui-nav-item { min-height:var(--navigation-height); font-weight:var(--font-weight-label); }
 .app-shell[data-primary-collapsed=true] > .sidebar nav .ui-nav-item { min-height:var(--control-touch); }
 .conversation-panel { top:var(--layout-header); }
 @media(max-width:1100px) { .app-header { flex-wrap:wrap; gap:var(--space-2); position:relative; } .shell-location { flex-basis:100%; } .app-shell { grid-template-rows:auto 1fr; } .shell-search { margin-left:auto; } }
@@ -80,3 +80,5 @@
   .app-shell .sidebar nav,.app-shell .context-sidebar > nav { margin:0; }
   .app-shell .sidebar nav .ui-nav-item,.app-shell .context-sidebar nav .ui-nav-item { min-height:var(--control-touch); }
 }
+
+@media (pointer:coarse) { .app-shell .sidebar nav .ui-nav-item,.app-shell .context-sidebar nav .ui-nav-item { min-height:var(--control-touch); } }

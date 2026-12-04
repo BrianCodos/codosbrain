@@ -1,3 +1,6 @@
+import {ClinicalHistoryView} from './clinical-history.tsx';
+import {HealthInfo} from './health-info.tsx';
+import {AgentCommands} from './agent-commands.tsx';
 import {LoadingState,useViewMotion} from './loading.tsx';
 import {useNavigationHistory} from './navigation-history.ts';
 import {ChatMedia} from './chat-media.tsx';
@@ -13,7 +16,7 @@ import type {DocumentRecord} from '../server/documents.ts';
 import type {ChatMemoryDocument} from '../server/chat-memory.ts';
 import {useChatWidth,ChatResizeHandle} from './chat-resize.tsx';
 import type {CSSProperties} from 'react';
-import { RecentLinks } from './recent-links.tsx';
+import { NavigationShortcuts, PinView, useNavigationShortcuts } from './recent-links.tsx';
 import { ThemeToggle } from './theme.tsx';
 import { MessageSquare, Plus, RefreshCw } from 'lucide-react';
 import { BotSettings } from './bot-settings.tsx';
@@ -40,6 +43,7 @@ const PappyWorkspace=lazy(()=>import('./pappy-workspace.tsx').then(module=>({def
 export function App() {
   const layout = usePanelLayout();
   const chatWidth=useChatWidth();
+  const [notificationTarget,setNotificationTarget]=useState({day:'',revision:0});
   const [attachments,setAttachments]=useState<DocumentRecord[]>([]);
   const [outgoing,setOutgoing]=useState<{text:string;attachments:DocumentRecord[];status:'sending'|'failed';error?:string}|null>(null);
   const sending=useRef(false),uploading=useRef(false);
@@ -64,6 +68,7 @@ export function App() {
   const [agentRevision,setAgentRevision] = useState(0);
   const [editing, setEditing] = useState<MemoryEdit | null>(null);
   const page = selection[section];
+  const shortcuts=useNavigationShortcuts(mobileChat?{section:'Mi espacio',page:'Conversación'}:{section,page});
   const route={section,page,budget:section==='Mis finanzas'&&page==='Presupuestos'?selectedBudget:'',screen:mobile?mobileScreen:('app' as const),media:section==='Mi espacio'&&page==='Conversación'&&mediaOpen};
   const history=useNavigationHistory(JSON.stringify(route),route,previous=>{
     setSection(previous.section);setSelection(value=>selectPage(value,previous.section,previous.page));
@@ -144,27 +149,26 @@ export function App() {
   const configureAgent=()=>{navigate('Configuración');setSelection(previous=>selectPage(previous,'Configuración','Mi cerebro'));setChatOpen(false);};
   const openConversation=()=>{if(mobile)setMobileScreen('chat');else{navigate('Mi espacio');setSelection(previous=>selectPage(previous,'Mi espacio','Conversación'));}setChatOpen(false);};
   const openMobileApp=()=>{setMobileScreen('app');if(section==='Mi espacio'&&page==='Conversación')setSelection(previous=>selectPage(previous,'Mi espacio','Resumen'));};
-  const chat = <Chat mobile={mobile} hideComposer={mobile} entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} error={error} focus={agentStatus?.focus}
+  const chat = <Chat onClearFocus={()=>void execute(async()=>{setAgentStatus(await request<AgentStatus>('/agent/focus',{focus:'todo'}));},'Enfoque general.')} mobile={mobile} hideComposer={mobile} entries={state?.chat ?? []} draft={draft} onDraft={setDraft} onSend={send} busy={busy || !state} error={error} focus={agentStatus?.focus}
     outgoing={outgoing} onRetry={()=>{if(outgoing?.status==='failed')void deliver(outgoing.text,outgoing.attachments);}} onMedia={()=>setMediaOpen(true)}
     attachments={attachments} onFiles={uploadFiles} onRemoveFile={id=>setAttachments(previous=>previous.filter(f=>f.id!==id))} compactMemory={compactMemory} onCompact={()=>void execute(async()=>{await request('/chat/compact',{});await refresh();},'Memoria interna actualizada.')}
     agentReady={agentStatus?agentStatus.configured&&agentStatus.enabled:undefined} onConfigure={configureAgent}
     referenceLabels={Object.fromEntries([...(finance?.accounts??[]),...(finance?.cards??[]),...(finance?.budgets??[])].map(row=>[row.id,row.name]))}
     onDecide={(id,confirm)=>void execute(async()=>{await request('/agent/actions/'+id,{confirm});await refresh();setAgentRevision(n=>n+1);})}/>;
-  return <div style={{'--chat-panel-width':chatWidth.width+'px'} as CSSProperties} className={`app-shell${section === 'Mis finanzas' ? ' finance-shell' : ''}`} data-home={section === 'Mi espacio'} data-mobile-chat={mobileChat} data-primary-collapsed={false} data-context-collapsed={mobile?false:layout.panels.context} data-focus-mode={!mobile&&layout.focused}>
-    {mobile?<MobileHeader chat={mobileChat} section={section} page={page} onChat={openConversation} onApp={openMobileApp} onNavigate={(target,targetPage)=>{if(target==='Mi espacio'&&targetPage==='Conversación')openConversation();else{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));if(target==='Mis finanzas'&&targetPage==='Presupuestos')setSelectedBudget('');}}}/>:<AppHeader onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }}>      <div className="topbar"><div className="topbar-actions"><ThemeToggle /><FocusToggle layout={layout} /><Button className="secondary compact chat-toggle" aria-label="Conversación lateral" title="Conversación lateral" aria-controls="conversation-panel" disabled={fullChat} aria-expanded={chatOpen&&!fullChat} onClick={() => setChatOpen(value => !value)}><MessageSquare size={18} aria-hidden="true" /></Button></div></div></AppHeader>}
+  return <div style={{'--chat-panel-width':chatWidth.width+'px'} as CSSProperties} className={`app-shell${section === 'Mis finanzas' ? ' finance-shell' : ''}`} data-home={section === 'Mi espacio'||section==='Notificaciones'} data-mobile-chat={mobileChat} data-primary-collapsed={false} data-context-collapsed={mobile?false:layout.panels.context} data-focus-mode={!mobile&&layout.focused}>
+    {mobile?<MobileHeader shortcuts={shortcuts} chat={mobileChat} section={section} page={page} onChat={openConversation} onApp={openMobileApp} onNavigate={(target,targetPage)=>{if(target==='Mi espacio'&&targetPage==='Conversación')openConversation();else{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));if(target==='Mis finanzas'&&targetPage==='Presupuestos')setSelectedBudget('');}}}/>:<AppHeader onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }}>      <div className="topbar"><div className="topbar-actions"><NotificationCenter compact onOpen={(target,targetPage,date)=>{setNotificationTarget(previous=>({day:date??'',revision:previous.revision+1}));navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));}}/><ThemeToggle /><FocusToggle layout={layout} /><Button className="secondary compact chat-toggle" aria-label="Conversación lateral" title="Conversación lateral" aria-controls="conversation-panel" disabled={fullChat} aria-expanded={chatOpen&&!fullChat} onClick={() => setChatOpen(value => !value)}><MessageSquare size={18} aria-hidden="true" /></Button></div></div></AppHeader>}
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
     
-    {mobile&&<div className="mobile-search"><NotificationCenter compact onOpen={(target,targetPage)=>{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));}}/><NavigationSearch onNavigate={(target,targetPage)=>{if(target==='Mi espacio'&&targetPage==='Conversación')openConversation();else{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));}}}/></div>}
+    {mobile&&<div className="mobile-search"><NotificationCenter compact onOpen={(target,targetPage,date)=>{setNotificationTarget(previous=>({day:date??'',revision:previous.revision+1}));navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));}}/><NavigationSearch onNavigate={(target,targetPage)=>{if(target==='Mi espacio'&&targetPage==='Conversación')openConversation();else{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));}}}/></div>}
     {!mobile&&<aside id="primary-sidebar" className="sidebar" inert={layout.focused} aria-label="Menú principal">
       <nav aria-label="Navegación principal">
-        <NotificationCenter onOpen={(target,targetPage)=>{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));}}/>
-        {sections.map(name => <Fragment key={name}><SidebarNavItem label={sectionLabel(name)} icon={<SectionIcon section={name} />} collapsed={false} disabled={busy} aria-current={name === section && !(name==='Mi espacio'&&fullChat) ? 'page' : undefined}
+        {sections.filter(s=>s!=='Notificaciones').map(name => <Fragment key={name}>{name==='Configuración'&&<NotificationCenter mode="navigation" selected={section==='Notificaciones'} onOpen={(target,targetPage)=>{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));}}/>}<SidebarNavItem label={sectionLabel(name)} icon={<SectionIcon section={name} />} collapsed={false} disabled={busy} aria-current={name === section && !(name==='Mi espacio'&&fullChat) ? 'page' : undefined}
           onClick={() => navigate(name)} />{name==='Mi espacio'&&<SidebarNavItem label="Conversación" icon={<MessageSquare className="nav-icon"/>} collapsed={false} disabled={busy} aria-current={fullChat?'page':undefined} onClick={openConversation}/>}</Fragment>)}
       </nav>
-      <RecentLinks section={section} page={page} disabled={busy} onNavigate={(target,targetPage)=>{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));if(target==='Mis finanzas'&&targetPage==='Presupuestos')setSelectedBudget('');}}/>
+      <NavigationShortcuts model={shortcuts} disabled={busy} onNavigate={(target,targetPage)=>{navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));if(target==='Mis finanzas'&&targetPage==='Presupuestos')setSelectedBudget('');}}/>
       <ApiUsagePanel refreshKey={state?.chat.length ?? 0}/>
     </aside>}
-    {!mobileChat&&section!=='Mi espacio'&&<ContextSidebar section={section} selected={page} busy={busy} collapsed={mobile?false:layout.panels.context} focused={!mobile&&layout.focused} onToggle={() => layout.toggle('context')} finance={finance ?? undefined}
+    {!mobileChat&&section!=='Mi espacio'&&section!=='Notificaciones'&&<ContextSidebar section={section} selected={page} busy={busy} collapsed={mobile?false:layout.panels.context} focused={!mobile&&layout.focused} onToggle={() => layout.toggle('context')} finance={finance ?? undefined}
       onSelect={value => { if (section === 'Mis finanzas' && value === 'Presupuestos') setSelectedBudget(''); setSelection(previous => selectPage(previous, section, value)); }}
       budgets={finance?.budgets?.filter(row => !row.archived)} selectedBudget={selectedBudget}
       onBudgetSelect={id => { setSelectedBudget(id); setSelection(previous => selectPage(previous, 'Mis finanzas', 'Presupuestos')); }} />}
@@ -173,7 +177,7 @@ export function App() {
       {!state&&error&&<Button variant="secondary" busy={busy} onClick={()=>void execute(refresh)}>Reintentar carga</Button>}
     </main>:<main id="contenido" aria-busy={busy} tabIndex={-1} className={!mobile&&chatOpen&&!fullChat ? 'with-conversation' : undefined}>
 
-      <SectionTools breadcrumb={<BreadcrumbNav section={section} page={page} busy={busy}
+      <SectionTools breadcrumb={<BreadcrumbNav section={section} page={page} busy={busy} actions={<PinView model={shortcuts} disabled={busy}/>}
         detail={section === 'Mis finanzas' && page === 'Presupuestos' && selectedBudget ? finance?.budgets?.find(row => row.id === selectedBudget)?.name : undefined}
         onNavigate={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); if (target === 'Mis finanzas' && targetPage === 'Presupuestos') setSelectedBudget(''); }}
         canBack={history.canBack} onBack={history.back} />}>
@@ -187,6 +191,7 @@ export function App() {
         {!state && !error && <LoadingState variant="page" label="Cargando tu espacio…"/>}
         {!state && error && <Button variant="secondary" busy={busy} onClick={()=>void execute(refresh)}>Reintentar carga</Button>}
         {state&&<>
+        {section==='Notificaciones'&&<NotificationCenter mode="page" onOpen={(target,targetPage,date)=>{setNotificationTarget(previous=>({day:date??'',revision:previous.revision+1}));navigate(target);setSelection(previous=>selectPage(previous,target,targetPage));}}/>}
 
         <div hidden={section !== 'Mi espacio'}>
           <div hidden={selection['Mi espacio'] !== 'Resumen'}><Overview onChat={openConversation} state={state} finance={finance} visible={section === 'Mi espacio' && page === 'Resumen'} onOpen={(target, targetPage) => { navigate(target); setSelection(previous => selectPage(previous, target, targetPage)); }} /></div>
@@ -202,9 +207,9 @@ export function App() {
             selectedBudget={selectedBudget} onSelectBudget={setSelectedBudget}
             onNavigate={value => { if (value === 'Calendario de pagos') { navigate('Calendario'); setSelection(previous => selectPage(previous, 'Calendario', value)); return; } if (value === 'Presupuestos') setSelectedBudget(''); setSelection(previous => selectPage(previous, 'Mis finanzas', value)); }} />}
         </div>
-        {section === 'Calendario' && page !== 'Calendario de pagos' && <Reminders onOpenBilling={()=>{navigate('Suscripciones');setSelection(previous=>selectPage(previous,'Suscripciones','Activas'));}} key={agentRevision} page={selection.Calendario} onBusy={setBusy} />}
-        {section === 'Salud' && <Reminders key={page + agentRevision} page={page} onBusy={setBusy} />}
-        {section === 'Pappy' && <Suspense fallback={<LoadingState variant="page" label="Cargando Violeta…"/>}><PappyWorkspace page={page} onNavigate={value=>setSelection(previous=>selectPage(previous,'Pappy',value))}/></Suspense>}
+        {section === 'Calendario' && page !== 'Calendario de pagos' && <Reminders initialDay={notificationTarget.day} onOpenBilling={()=>{navigate('Suscripciones');setSelection(previous=>selectPage(previous,'Suscripciones','Activas'));}} key={`${agentRevision}:${notificationTarget.revision}`} page={selection.Calendario} onBusy={setBusy} />}
+        {section === 'Salud' && (page==='Info'?<HealthInfo/>:page==='Historia clínica'?<ClinicalHistoryView key="self" subject="self" name="Brian"/>:<Reminders key={page + agentRevision} page={page} onBusy={setBusy} />)}
+        {section === 'Pappy' && <Suspense fallback={<LoadingState variant="page" label="Cargando Hijos…"/>}><PappyWorkspace page={page} onNavigate={value=>setSelection(previous=>selectPage(previous,'Pappy',value))}/></Suspense>}
         {section === 'Suscripciones' && finance && <Subscriptions onCalendar={()=>{navigate('Calendario');setSelection(previous=>selectPage(previous,'Calendario','Calendario de pagos'));}} cards={finance.cards ?? []} rows={finance.subscriptions ?? []} page={page} refresh={refresh} onBusy={setBusy}
           save={(operation, body) => create('/finance/' + operation, body)} />}
         <div hidden={section !== 'Configuración' || page !== 'Memoria'}>
@@ -227,13 +232,8 @@ export function App() {
               ...(finance?.movements ?? []).map(row => ({ id: row.id, date: row.createdAt, text: 'Movimiento: ' + row.concept })),
             ].sort((a, b) => b.date.localeCompare(a.date)).map(row => <p key={row.id}>{new Date(row.date).toLocaleString('es-CO')} · {row.text}</p>)}
           </section>
-          <section hidden={selection.Configuración !== 'Comandos'} className="panel">
-            <h2>Comandos locales</h2>
-            <p>/nota tu texto · guardar en Notas; /notas · enfocar la conversación en tus notas, imágenes y audios.</p>
-            <p>/ayuda · capacidades; /gastos · total histórico; /memoria · enfoque de memoria; /finanzas · enfoque financiero; /todo · enfoque general; /inicio · Mi espacio.</p>
-            <p>/correo · consultar procesamiento; /activarcorreo · activar después de configurar Gmail y Gemini; /pausarcorreo · pausar y conservar pendientes.</p>
-            <p>Consulta y gestiona tus datos desde el chat. Las instrucciones claras se aplican directamente; si hay ambigüedad, el agente te preguntará antes de guardar.</p>
-          </section>
+          {section==='Configuración'&&page==='Comandos'&&<AgentCommands/>}
+
           {section === 'Configuración' && selection.Configuración === 'Mi cerebro' && <AgentSettings onChanged={()=>void refresh().catch(e=>setError(e.message))} onConnections={()=>setSelection(previous=>selectPage(previous,'Configuración','Apps conectadas'))}/>}
           {section === 'Configuración' && selection.Configuración === 'Bot' && <><BotSettings /><BotPersonality /></>}
           {section === 'Configuración' && selection.Configuración === 'Apps conectadas' && <Connections />}

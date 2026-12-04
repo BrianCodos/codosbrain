@@ -1,3 +1,5 @@
+import {clinicalStore} from './clinical-history.ts';
+import {healthProfileStore} from './health-profile.ts';
 import { chatMemoryStore } from './chat-memory.ts';
 import {notificationStore} from './notifications.ts';
 import { documentsStore } from './documents.ts';
@@ -48,6 +50,8 @@ export function openStore(filename: string, secrets:DeploymentSecrets={}) {
   const documents=documentsStore(db,owner);
   const base = {
     notifications:notificationStore(db,owner),
+    healthProfile:healthProfileStore(db,owner),
+    clinical:clinicalStore(db,owner,documents.get),
     documents,
     notes: notesStore(db,owner,documents.get),
     telegramDelivery: telegramDeliveryStore(db,owner),

@@ -1,9 +1,10 @@
+import type {ReactNode} from 'react';
 import {ActionControl} from './form-controls.tsx';
 import { contextual, sectionLabel, type Section } from './navigation.tsx';
 
-export function BreadcrumbNav({ section, page, detail, busy, onNavigate, onBack, canBack=false }: {
+export function BreadcrumbNav({ section, page, detail, busy, onNavigate, onBack, canBack=false, actions }: {
   section: Section; page: string; detail?: string; busy: boolean;
-  onNavigate: (section: Section, page: string) => void; onBack: () => void; canBack?:boolean;
+  onNavigate: (section: Section, page: string) => void; onBack: () => void; canBack?:boolean; actions?:ReactNode;
 }) {
   const link = (label: string, target: Section, targetPage: string) => <a
     href={`#${encodeURIComponent(target)}/${encodeURIComponent(targetPage)}`}
@@ -18,5 +19,6 @@ export function BreadcrumbNav({ section, page, detail, busy, onNavigate, onBack,
       <li><h1 className="page-title" aria-current={detail ? undefined : 'page'}>{link(page, section, page)}</h1></li>
       {detail && <li aria-current="page">{detail}</li>}
     </ol>
+    {actions}
   </nav>;
 }

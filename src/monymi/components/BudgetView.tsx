@@ -15,7 +15,7 @@ import { Button } from './ui/Button.tsx';
 import { Input } from './ui/Input.tsx';
 import { Typography } from './ui/Typography.tsx';
 import { FormPage } from './ui/FormPage.tsx';
-import { ShareBudgetModal } from './modals/ShareBudgetModal.tsx';
+import { ShareLink } from '../../share-link.tsx';
 import { AddExpenseModal } from './modals/AddExpenseModal.tsx';
 import { EditExpenseModal } from './modals/EditExpenseModal.tsx';
 import { ExpenseHistoryCard } from './ExpenseHistoryCard.tsx';
@@ -390,7 +390,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
 
             {/* Contenido del acordeón - Lista de gastos */}
             {isExpanded && (
-                <div className="px-2 pl-4 md:pl-12 pb-2 border-t border-slate-200 dark:border-slate-700 animate-slide-down">
+                <div className="px-2 pb-2 border-t border-slate-200 dark:border-slate-700 animate-slide-down">
                     <div className="pt-1 md:pt-2">
                         {categoryExpenses.length === 0 ? (
                             <p className="text-sm text-slate-400 text-center py-4">
@@ -1108,7 +1108,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
             header: '',
             align: 'center',
             cellClassName: 'w-10',
-            render: (expense) => <ExpenseSupports receipts={expense.receipts ?? (expense.receipt?[expense.receipt]:[])} expenseName={expense.description} onUpload={file=>onUploadReceipt(activeBudgetId,expense.id,file)}/>, 
+            render: (expense) => <ExpenseSupports receipts={expense.receipts ?? (expense.receipt?[expense.receipt]:[])} expenseName={expense.description} onUpload={file=>onUploadReceipt(activeBudgetId,expense.id,file)}/>,
         },
     ];
 
@@ -1366,19 +1366,9 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
         );
     }
 
-    if (isSharing && activeBudget) {
-        return (
-            <ShareBudgetModal
-                onClose={() => setIsSharing(false)}
-                budget={activeBudget}
-                onShare={async (...args) => { await onShareBudget(...args); }}
-                onUnshare={async (...args) => { await onUnshareBudget(...args); }}
-            />
-        );
-    }
-
     return (
         <div className="space-y-8">
+            {isSharing && activeBudget && <ShareLink endpoint={'/budgets/'+activeBudget.id+'/share'} title={activeBudget.name} onClose={() => setIsSharing(false)} description="Cualquier persona con el enlace podrá consultar este presupuesto actualizado, sus totales y categorías. Solo lectura: sin edición, movimientos privados ni archivos adjuntos." />}
 
             {budgets.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-in">
@@ -1396,11 +1386,10 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
             ) : (
                 <div className="space-y-4 bg-slate-50 dark:bg-slate-900 pb-24 sm:pb-0">
 
+                    <Typography variant="h2">{activeBudget.name}</Typography>
                     <PageToolbar label="Presupuesto" context={<div className="budget-title-row flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                             <div className="flex items-center gap-1 min-w-0 ">
-                                <Typography variant="h2" className="tracking-tight truncate max-w-[200px] sm:max-w-md">
-                                    {activeBudget.name}
-                                </Typography>
+
                                 <div className="relative" ref={menuRef}>
                                     <ActionControl
                                         aria-label="Opciones del presupuesto" aria-expanded={openMenuId === 'header-menu'}
@@ -1526,7 +1515,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-1 text-slate-400 border-l pl-2 ml-2 border-slate-200 dark:border-slate-700 ">
-                                    <ActionControl disabled aria-label="No disponible en modo local" onClick={() => setIsSharing(true)} className="p-1.5 hover:text-emerald-600 transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" title="Compartir">
+                                    <ActionControl aria-label="Compartir presupuesto" onClick={() => setIsSharing(true)} className="p-1.5 hover:text-emerald-600 transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" title="Compartir">
                                         <Share2 size={16} />
                                     </ActionControl>
                                     <div className="relative">

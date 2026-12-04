@@ -25,3 +25,32 @@ test('centro de avisos permite leer, posponer y abrir el origen',async()=>{
   await waitFor(()=>assert.equal(ui.queryByRole('button',{name:'Abrir Internet'}),null));
  }finally{cleanup();await win.happyDOM.close();}
 });
+
+test('notificaciones desde el menú navegan a una página detallada y la cabecera conserva el diálogo',async()=>{
+ const win=new Window();for(const key of ['window','document','HTMLElement','HTMLDialogElement','Event','MouseEvent','navigator','MutationObserver'])Object.defineProperty(globalThis,key,{value:(win as any)[key],configurable:true});
+ const {render,fireEvent,waitFor,cleanup}=await import('@testing-library/react');
+ const api=async()=>({items:[],preferences:{enabled:true,days:7}});let target='';
+ try{
+  const ui=render(<NotificationCenter mode="navigation" api={api as any} onOpen={(section,page)=>{target=section+'/'+page;}}/>);
+  await waitFor(()=>assert.ok(ui.getByRole('button',{name:'Notificaciones, 0 sin leer'})));
+  fireEvent.click(ui.getByRole('button',{name:'Notificaciones, 0 sin leer'}));assert.equal(target,'Notificaciones/Bandeja');assert.equal(ui.queryByRole('dialog'),null);
+  ui.rerender(<NotificationCenter mode="page" api={api as any} onOpen={()=>{}}/>);
+  assert.ok(ui.getByRole('region',{name:'Detalle de notificaciones'}));assert.equal(ui.queryByRole('dialog'),null);assert.ok(ui.getByText('Preferencias de avisos'));
+  ui.rerender(<NotificationCenter compact api={api as any} onOpen={()=>{}}/>);
+  fireEvent.click(ui.getByRole('button',{name:'Notificaciones, 0 sin leer'}));assert.ok(ui.getByRole('dialog',{name:'Centro de notificaciones'}));
+ }finally{cleanup();await win.happyDOM.close();}
+});
+
+// Regression: navigation always has a numeric counter, and only backdrop clicks close.
+test('contador cero visible y cierre al pulsar fuera del panel',async()=>{
+ const win=new Window();for(const key of ['window','document','HTMLElement','HTMLDialogElement','Event','MouseEvent','navigator','MutationObserver'])Object.defineProperty(globalThis,key,{value:(win as any)[key],configurable:true});
+ const {render,fireEvent,waitFor,cleanup}=await import('@testing-library/react');
+ try{const ui=render(<NotificationCenter api={async()=>({items:[],preferences:{enabled:true,days:7}}) as any} onOpen={()=>{}}/>);
+ await waitFor(()=>assert.ok(ui.getByRole('button',{name:'Notificaciones, 0 sin leer'}).querySelector('.ui-badge')));
+ assert.equal(ui.getByRole('button',{name:'Notificaciones, 0 sin leer'}).querySelector('.ui-badge')?.textContent,'0');
+ fireEvent.click(ui.getByRole('button',{name:'Notificaciones, 0 sin leer'}));
+ const dialog=ui.getByRole('dialog');Object.defineProperty(dialog,'getBoundingClientRect',{value:()=>({left:100,right:400,top:10,bottom:600})});
+ fireEvent.click(dialog,{clientX:150,clientY:100});assert.ok(dialog.hasAttribute('open'));
+ fireEvent.click(dialog,{clientX:50,clientY:100});assert.equal(dialog.hasAttribute('open'),false);
+ }finally{cleanup();await win.happyDOM.close();}
+});

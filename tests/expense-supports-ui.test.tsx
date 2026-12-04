@@ -4,12 +4,34 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {ExpenseSupports} from '../src/expense-supports.tsx';
 import {toMonymiBudgets} from '../src/monymi-adapter.ts';
 import {Window} from 'happy-dom';
+test('acciones del gasto ordenadas, editar visible y eliminar requiere confirmación',async()=>{
+ const window=new Window({url:'http://localhost/'});
+ for(const key of ['window','document','HTMLElement','HTMLInputElement','HTMLDialogElement','Event','MouseEvent','MutationObserver','navigator','requestAnimationFrame','sessionStorage'])Object.defineProperty(globalThis,key,{value:(window as any)[key],configurable:true,writable:true});
+ (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};window.HTMLDialogElement.prototype.close=function(){this.open=false;};
+ const {render,fireEvent,waitFor,cleanup}=await import('@testing-library/react');
+ const {ExpenseHistoryCard}=await import('../src/monymi/components/ExpenseHistoryCard.tsx');
+ const {ConfirmProvider}=await import('../src/monymi/contexts/ConfirmContext.tsx');
+ let edited='',deleted='';
+ try{
+  const ui=render(<ConfirmProvider><ExpenseHistoryCard expenses={[{id:'e',description:'Compra',amount:100,date:'2026-12-03',categoryId:'c'} as any]} categories={[]} compact onUploadReceipt={async()=>{}} onEditExpense={id=>{edited=id;}} onDeleteExpense={id=>{deleted=id;}}/></ConfirmProvider>);
+  const actions=ui.getByRole('group',{name:'Acciones de Compra'});
+  assert.deepEqual(Array.from(actions.querySelectorAll('button')).map(el=>el.getAttribute('aria-label')),['Adjuntar soporte a Compra','Eliminar gasto Compra','Editar gasto Compra']);
+  fireEvent.click(ui.getByRole('button',{name:'Editar gasto Compra'}));assert.equal(edited,'e');
+  fireEvent.click(ui.getByRole('button',{name:'Eliminar gasto Compra'}));assert.equal(deleted,'');
+  fireEvent.click(ui.getByRole('button',{name:'Cancelar'}));assert.equal(deleted,'');
+  fireEvent.click(ui.getByRole('button',{name:'Eliminar gasto Compra'}));
+  fireEvent.click(ui.getByRole('button',{name:/^Eliminar$/}));await waitFor(()=>assert.equal(deleted,'e'));
+ }finally{cleanup();await window.happyDOM.close();}
+});
 test('los soportes se conservan en el adaptador y se consultan desde el gasto',()=>{
  const receipts=[{id:'d',url:'/api/documents/d/file',path:'d',fileName:'Factura.pdf',mimeType:'application/pdf',uploadedAt:'2026-12-03'}];
  const budgets=toMonymiBudgets({budgets:[{id:'b',name:'Mes',limitCop:'100',version:1,createdAt:''}],movements:[{id:'m',budgetId:'b',kind:'expense',amountCop:'10',date:'2026-12-03',concept:'Compra',fileIds:['d'],receipts,version:1,createdAt:''}]} as any);
  assert.deepEqual(budgets[0].expenses[0].receipts,receipts);
  const html=renderToStaticMarkup(<ExpenseSupports receipts={receipts} expenseName="Compra" onUpload={async()=>{}}/>);
- assert.match(html,/Factura.pdf/);assert.match(html,/\/api\/documents\/d\/file/);assert.match(html,/Adjuntar soporte a Compra/);
+ assert.match(html,/Factura.pdf/);assert.match(html,/\/api\/documents\/d\/file/);assert.doesNotMatch(html,/Adjuntar soporte a Compra/);
+ const empty=renderToStaticMarkup(<ExpenseSupports expenseName="Compra" onUpload={async()=>{}}/>);
+ assert.match(empty,/Adjuntar soporte a Compra/);assert.doesNotMatch(empty,/Ver soporte/);
 });
 test('formulario guarda archivo y gasto juntos; reintento no duplica archivo ni cambia clave',async()=>{
  const window=new Window({url:'http://localhost/'});

@@ -33,7 +33,7 @@ test('presupuesto compartido: autorización HTTP, escape de contenido y revocaci
   const login=await post('/api/access/login',{password}),headers={Cookie:login.headers.get('set-cookie')!.split(';')[0],'X-CodosBrain-Token':(await login.json()).token};
   assert.equal((await post(manage,{enabled:true},{Cookie:headers.Cookie})).status,403);
   const {path}=await (await post(manage,{enabled:true},headers)).json();
-  const publicPage=await fetch(origin+path);assert.equal(publicPage.status,200);const html=await publicPage.text();assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>/);assert.match(publicPage.headers.get('content-security-policy')!,/default-src 'none'/);
+  const publicPage=await fetch(origin+path);assert.equal(publicPage.status,200);const html=await publicPage.text();assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>/);assert.match(html,/Solo lectura/);assert.match(html,/Disponible/);assert.doesNotMatch(html,/<(?:button|input|form)\b/);assert.equal(publicPage.headers.get('cache-control'),'no-store');assert.equal((await post(path,{name:'Cambio'})).status,403);assert.match(publicPage.headers.get('content-security-policy')!,/default-src 'none'/);
   await post(manage,{enabled:false},headers);assert.equal((await fetch(origin+path)).status,404);
  }finally{await new Promise<void>(r=>server.close(()=>r()));store.close();}
 });

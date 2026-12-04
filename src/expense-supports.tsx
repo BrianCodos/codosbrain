@@ -16,7 +16,7 @@ export function ExpenseSupports({receipts=[],expenseName,onUpload}:{receipts?:Ex
  async function upload(file?:File){if(!file||!onUpload)return;setBusy(true);setError('');try{await onUpload(file);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  return <span className="expense-supports" onClick={e=>e.stopPropagation()}>
   {receipts.map((r,i)=><a key={r.id??r.url} href={r.url} download title={'Ver soporte: '+r.fileName} aria-label={'Ver soporte '+r.fileName+' de '+expenseName}><FileText size={14} aria-hidden="true"/>{receipts.length>1&&<small>{i+1}</small>}</a>)}
-  {onUpload&&<><Button variant="ghost" size="sm" iconOnly icon={<Paperclip size={14}/>} busy={busy} aria-label={'Adjuntar soporte a '+expenseName} title="Adjuntar soporte" onClick={()=>input.current?.click()}/><InputControl ref={input} hidden type="file" accept={attachmentAccept} aria-label={'Archivo de soporte para '+expenseName} disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';void upload(file);}}/></>}
+  {onUpload&&receipts.length===0&&<><Button variant="ghost" size="sm" iconOnly icon={<Paperclip size={14}/>} busy={busy} aria-label={'Adjuntar soporte a '+expenseName} title="Adjuntar soporte" onClick={()=>input.current?.click()}/><InputControl ref={input} hidden type="file" accept={attachmentAccept} aria-label={'Archivo de soporte para '+expenseName} disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';void upload(file);}}/></>}
   {error&&<span role="alert">{error}</span>}
  </span>;
 }

@@ -314,7 +314,7 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
 
         const isConfirmed = await confirm({
             title: '¿Eliminar Gasto?',
-            message: '¿Estás seguro de que deseas eliminar este gasto?',
+            message: 'Se eliminará definitivamente este gasto y se recalcularán los totales. Sus archivos se conservarán. Esta acción no se puede deshacer.',
             confirmText: 'Eliminar',
             type: 'danger'
         });
@@ -469,35 +469,11 @@ export const ExpenseHistoryCard: React.FC<ExpenseHistoryCardProps> = ({
         {
             key: 'actions',
             header: '',
-            headerClassName: 'w-20 md:w-28',
-            cellClassName: 'w-20 md:w-28',
             render: (expense) => (
-                <div className="flex items-center justify-end gap-1">
+                <div className="expense-row-actions" role="group" aria-label={'Acciones de '+expense.description} onClick={e=>e.stopPropagation()}>
                     <ExpenseSupports receipts={expense.receipts ?? (expense.receipt?[expense.receipt]:[])} expenseName={expense.description} onUpload={onUploadReceipt ? file=>onUploadReceipt(expense.id,file) : undefined}/>
-                    {onEditExpense && (
-                        <ActionControl
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onEditExpense(expense.id);
-                            }}
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-emerald-600 hover:bg-emerald-50 dark:text-slate-600 dark:hover:text-emerald-400 dark:hover:bg-emerald-900/20 transition-colors opacity-0 group-hover:opacity-100"
-                            title="Editar gasto"
-                        >
-                            <Edit2 size={14} />
-                        </ActionControl>
-                    )}
-                    {onDeleteExpense && (
-                        <ActionControl disabled aria-label="No disponible en modo local"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                handleDelete(expense.id);
-                            }}
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-600 dark:hover:text-rose-400 dark:hover:bg-rose-900/20 transition-colors opacity-0 group-hover:opacity-100"
-                            title="Eliminar gasto"
-                        >
-                            <Trash2 size={14} />
-                        </ActionControl>
-                    )}
+                    {onDeleteExpense && <Button variant="ghost" size="sm" iconOnly icon={<Trash2 size={14}/>} aria-label={'Eliminar gasto '+expense.description} title="Eliminar gasto" onClick={()=>void handleDelete(expense.id)}/>}
+                    {onEditExpense && <Button variant="ghost" size="sm" iconOnly icon={<Edit2 size={14}/>} aria-label={'Editar gasto '+expense.description} title="Editar gasto" onClick={()=>onEditExpense(expense.id)}/>}
                 </div>
             ),
         },

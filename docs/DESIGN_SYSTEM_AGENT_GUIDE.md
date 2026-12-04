@@ -36,7 +36,7 @@ Una capa superior puede usar cualquier capa inferior. Una inferior nunca importa
 - Gutter de página `--page-gutter`; interior de Surface `--card-padding`; distancia entre paneles `--layout-gap`. El contenedor posee el espacio entre hijos; no sumar márgenes de ambos lados.
 - Formulario: Field + control. Etiqueta visible y persistente; placeholder no sustituye la etiqueta. Preservar `aria-describedby` externo al añadir errores. Inputs y selects financieros tienen el mismo marco y altura.
 - Button para acciones normales; NavItem para navegación; ActionControl solamente para controles especializados (celda de calendario, fila seleccionable, edición inline). Conservar `type="submit"` explícito en envíos; no cambiar silenciosamente el comportamiento de formularios heredados.
-- Controles generales: 34 px, compactos 30 px; móvil/táctil 44 px mediante tokens. Calendario denso tiene acciones auxiliares pequeñas y selección de celda completa: no extrapolar esa excepción a formularios o barras.
+- Controles generales: 34 px, compactos 30 px; navegación lateral 32 px mediante `--navigation-height` (las etiquetas multilínea pueden crecer); móvil/táctil 44 px mediante tokens. Calendario denso tiene acciones auxiliares pequeñas y selección de celda completa: no extrapolar esa excepción a formularios o barras.
 - Un h1 en la ruta del shell; páginas usan h2 y bloques h3. Números monetarios no son encabezados y usan dígitos tabulares. Alinear valores comparables a la derecha, no mezclar monedas.
 - Table/TableFrame son el único renderizador tabular de la app. MonthCalendar es el único renderizador mensual y usa `calendar-grid.ts`.
 - PageToolbar entrega acciones al slot SectionTools. Barra contextual de altura estable; su overflow se limita al slot, nunca al documento. No colocar un buscador fuera de la composición para corregir un recorte.
@@ -55,3 +55,23 @@ Una capa superior puede usar cualquier capa inferior. Una inferior nunca importa
 ## Escalamiento y deuda conocida
 
 Las hojas heredadas `styles.css`, `monymi.css` y `pappy.css` aún contienen geometrías y resets. Migrarlas por corte de comportamiento, no mediante un reset masivo ni un segundo tema. No agregar overrides al final de una hoja para ganar especificidad: corregir la regla en el componente propietario. El bundle inicial grande y los diálogos con lifecycle distribuido quedan identificados en el informe de auditoría. No declarar migración visual total de estados no verificados.
+
+## Accesos de navegación
+
+`useNavigationShortcuts` es la fuente compartida de visitas y fijados en el shell, incluyendo móvil. `NavigationShortcuts` compone NavItem y Button; `PinView` se coloca junto a la ruta. Máximo tres frecuentes, excluyendo Conversación/Conversaciones: cantidad descendente, última visita para desempatar, clave de ruta estable al final. Se cuenta una entrada por transición de sección/página, no por render ni cambio de filtros. No usa IA ni envía historial a servidores. El registro v2 de localStorage empieza de cero porque v1 no tenía contadores. Hasta cinco vistas fijadas; se debe desfijar explícitamente antes de agregar una sexta. Los pines guardan sección/página, no formularios ni registros particulares. Preferencias propias de este navegador, sin sincronización entre dispositivos.
+
+## Compartir, calendario familiar y notificaciones
+
+- Presupuestos usa el organismo ShareLink tanto desde listado como desde detalle. Mantener montado el disparador mientras el diálogo está abierto y devolverle el foco al cerrar. El lector público es HTML sin controles de edición: totales, categorías y estado; nunca movimientos privados, cuentas ni adjuntos. Token aleatorio revocable, no-store, no-referrer y CSP restrictiva. En local el enlace solo funciona en ese equipo; no habilitar exposición de red para simular compartir.
+- MonthCalendar admite dayFooter como slot de composición. FamilyCareBadge reutiliza ProfileAvatar y proyecta las asignaciones guardadas en Violeta, por mes. Foto de perfil si existe y respaldo visual local si falta; no guardar ese respaldo como identidad real. Reservar espacio para foto, eventos y botón crear, también en celdas pequeñas. No duplicar reglas ni calendarios familiares en cada vista.
+- NotificationCenter comparte tarjetas, filtros, preferencias y acciones en tres variantes: dialog (campana superior), navigation (acceso lateral) y page (bandeja central). Los cambios emiten codos:data-changed para actualizar contadores entre instancias. El acceso lateral es NavItem; la campana compacta es Button.
+- AgentCommands compone Surface, Field, InputControl, SelectControl y Button. Los enfoques y alias se resuelven en el servidor; no simular una búsqueda restringida solo cambiando el texto de la interfaz.
+
+### Avisos y listas — 2026-12-03
+- Notificaciones: resumen en PageToolbar contextual; panel global con cierre por fondo y retorno de foco. Mostrar contador cero y mantener página central distinta del panel. Ejemplos únicamente desde notification-preview.ts y los fixtures canónicos del calendario, con estado de presentación aislado.
+- Notas: ViewSwitcher Tarjetas/Lista y Table canónica; reutilizar acciones de registro. No construir una segunda tabla para la vista de lista. Ajustar anchos con tokens, sin comprimir títulos ni solapar iconos.
+- Presupuesto: título del registro en contenido debajo de la barra; acciones y selector de vistas permanecen en PageToolbar.
+
+## Composición clínica
+
+La sección visible familiar se llama Hijos (clave interna Pappy). Salud e Hijos componen el mismo ClinicalHistoryView; la persona es una propiedad explícita y la key reinicia borradores al cambiar de perfil. Info médica reutiliza Field/Surface; Historia usa Table y ViewSwitcher. Los contadores de avisos reutilizan Badge con geometría circular compacta. Contrato de privacidad y fuentes: HEALTH_RECORDS.md.

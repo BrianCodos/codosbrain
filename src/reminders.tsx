@@ -1,3 +1,4 @@
+import {useFamilyCalendar,FamilyCareBadge} from './family-calendar.tsx';
 import {InputControl, SelectControl, TextareaControl} from './form-controls.tsx';
 import {formatBillingMoney} from './billing-format.ts';
 import {LoadingState} from './loading.tsx';
@@ -19,13 +20,15 @@ import { demoReminders, type DisplayReminder } from './reminder-demo.ts';
 
 interface Snapshot { events: Reminder[]; google: ConnectionStatus }
 interface Draft { id?: string; version?: number; title: string; notes: string; location: string; start: string; end: string; allDay: boolean; kind?: EventKind }
-export function Reminders({ page, api = request, initialMonth, onBusy, initialView, toolbarActions, onOpenBilling }: { page: string; api?: typeof request; initialMonth?: string; onBusy?: (busy: boolean) => void; initialView?: 'calendar' | 'table'; toolbarActions?: ReactNode; onOpenBilling?:()=>void }) {
+export function Reminders({ page, api = request, initialMonth, initialDay, onBusy, initialView, toolbarActions, onOpenBilling }: { page: string; api?: typeof request; initialMonth?: string; initialDay?:string; onBusy?: (busy: boolean) => void; initialView?: 'calendar' | 'table'; toolbarActions?: ReactNode; onOpenBilling?:()=>void }) {
   const healthKind = page === 'Citas médicas' ? 'medical' : page === 'Exámenes' ? 'exam' : undefined;
   const healthAction = healthKind === 'exam' ? 'Nuevo examen' : 'Nueva cita';
   const [month, setMonth] = useState(initialMonth ?? bogotaDay().slice(0, 7));
+  const family=useFamilyCalendar(month,page==='Calendario',api);
   const [day, setDay] = useState('');
   const [view, setView] = useState<'calendar' | 'table'>(initialView ?? (page === 'Calendario' ? 'calendar' : 'table'));
   useEffect(() => { setDay(''); setKinds([]); setGoogleOnly(false); setView(initialView ?? (page === 'Calendario' ? 'calendar' : 'table')); }, [page, initialView]);
+  useEffect(()=>{if(initialDay){setMonth(initialDay.slice(0,7));setDay(initialDay);setView('calendar');}},[initialDay,page]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [googleEvents, setGoogleEvents] = useState<Reminder[]>([]);
   const [calendars, setCalendars] = useState<CalendarSummary[]>([]);
@@ -162,10 +165,11 @@ export function Reminders({ page, api = request, initialMonth, onBusy, initialVi
           ]} />}
         </section>
       }>
-        {view === 'calendar' && (editor || <MonthCalendar month={month} selectedDay={day} disabled={busy} onSelectDay={key => setDay(day === key ? '' : key)} onCreateDay={snapshot && page !== 'Archivados' ? newEvent : undefined}
+        {view === 'calendar' && (editor || <MonthCalendar dayFooter={key=><FamilyCareBadge items={family.items.filter(item=>item.date===key)}/>} month={month} selectedDay={day} disabled={busy} onSelectDay={key => setDay(day === key ? '' : key)} onCreateDay={snapshot && page !== 'Archivados' ? newEvent : undefined}
           itemsForDay={key => eventsOnDay(monthEvents, key).map(row => ({ id: row.id, title: row.title, typeLabel: eventType(row.kind).label, color: eventType(row.kind).color }))} />)}
       </CalendarLayout>
     </>}
+    {family.error&&<p role="status">{family.error}</p>}
     <p className="reminder-footnote">Hora de Bogotá · UTC−5</p>
   </section>;
 }

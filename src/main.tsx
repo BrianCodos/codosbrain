@@ -1,3 +1,4 @@
+import './clinical-history.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { AccessBoundary } from './access.tsx';
@@ -38,3 +39,5 @@ import './recent-links.css';
 
 import './chat-workspace.css';
 import './mobile-shell.css';
+
+import './health-info.css';

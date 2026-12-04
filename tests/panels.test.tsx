@@ -24,7 +24,7 @@ test('paneles independientes: iconos, etiquetas, pantalla completa y restauraci�
     assert.equal(ui.getByRole('complementary', { name: 'Panel de conversación' }).hidden, false);
     fireEvent.click(ui.getByRole('button', { name: 'Cerrar conversación' }));
     assert.equal(ui.queryByRole('button', { name:'Plegar menú principal' }),null);
-    assert.ok(ui.getByRole('button',{name:'Violeta'}));
+    assert.ok(ui.getByRole('button',{name:'Hijos'}));
     assert.equal(ui.container.querySelector('.app-shell')?.getAttribute('data-primary-collapsed'),'false');
     const finance = ui.getByRole('button', { name: 'Mis finanzas' });
     assert.ok(finance.querySelector('svg'));

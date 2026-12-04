@@ -7,7 +7,8 @@ import {attachmentAccept} from '../shared/file-formats.ts';
 import {request,pendingKey} from './api.ts';
 import {readChatFile} from './documents.tsx';
 import {Button,Surface,EmptyState,Badge} from './ui.tsx';
-import {PageToolbar} from './page-toolbar.tsx';
+import {Table} from './data-table.tsx';
+import {PageToolbar,ViewSwitcher} from './page-toolbar.tsx';
 
 import {defaultFormat, type NoteFormat} from '../shared/note-format.ts';
 import {NoteEditor} from './note-editor.tsx';
@@ -40,6 +41,7 @@ function NotesGrid({children}:{children:ReactNode}){
 export function Notes({page,revision,onChat}:{page:string;revision:number;onChat:(note:NoteView)=>void}){
  const [rows,setRows]=useState<NoteView[]>([]),[query,setQuery]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const [editing,setEditing]=useState<NoteView|null|undefined>(),[title,setTitle]=useState(''),[text,setText]=useState(''),[files,setFiles]=useState<DocumentRecord[]>([]);
+ const [layout,setLayout]=useState<'cards'|'list'>('cards');
  const [format,setFormat]=useState<NoteFormat>(defaultFormat),[viewId,setViewId]=useState(''),[shareId,setShareId]=useState('');
  useEffect(()=>{setViewId('');setShareId('');},[page]);
  const viewing=rows.find(row=>row.id===viewId),sharing=rows.find(row=>row.id===shareId);
@@ -58,6 +60,7 @@ export function Notes({page,revision,onChat}:{page:string;revision:number;onChat
  async function upload(selected:File[]){if(files.length+selected.length>3)throw Error('Puedes adjuntar hasta tres archivos por nota.');if(selected.reduce((n,f)=>n+f.size,files.reduce((n,f)=>n+f.size,0))>12*1024*1024)throw Error('Los adjuntos pueden sumar hasta 12 MB.');
   for(const file of selected){const saved=await request<DocumentRecord>('/chat/attachments',await readChatFile(file));setFiles(previous=>[...previous,saved]);}
  }
+ const noteActions=(note:NoteView,table=false)=><div className={table?'ui-table-actions':'note-actions'}><Button iconOnly={table} variant="ghost" size="sm" aria-label={table?'Ver '+note.title:undefined} icon={<Eye/>} onClick={()=>setViewId(note.id)}>{!table&&'Ver'}</Button><Button iconOnly={table} variant="ghost" size="sm" aria-label={table?'Editar '+note.title:undefined} icon={<Pencil/>} disabled={busy} onClick={()=>edit(note)}>{!table&&'Editar'}</Button><Button iconOnly={table} variant="ghost" size="sm" aria-label={table?'Consultar en chat '+note.title:undefined} icon={<MessageSquare/>} disabled={busy} onClick={()=>onChat(note)}>{!table&&'Consultar en chat'}</Button>{!note.archived&&<Button iconOnly={table} variant="ghost" size="sm" aria-label={table?'Compartir '+note.title:undefined} icon={<Share2/>} onClick={()=>setShareId(note.id)}>{!table&&'Compartir'}</Button>}<Button iconOnly={table} aria-label={table?(note.archived?'Restaurar ':'Archivar ')+note.title:undefined} icon={note.archived?<ArchiveRestore/>:<Archive/>} variant="ghost" size="sm" disabled={busy} onClick={()=>void run(async()=>{await request('/notes/'+note.id,{archived:!note.archived,version:note.version},'PATCH');await refresh();})}>{!table&&(note.archived?'Restaurar':'Archivar')}</Button></div>;
  const filtered=rows.filter(note=>note.archived===(page==='Archivadas')&&(page==='Imágenes'?note.files.some(f=>f.mimeType.startsWith('image/')):page==='Audio'?note.files.some(f=>f.mimeType.startsWith('audio/')):page==='Texto'?Boolean(note.text):true)&&`${note.title} ${note.text} ${note.files.map(f=>f.name).join(' ')}`.toLocaleLowerCase('es').includes(query.toLocaleLowerCase('es')));
  return <section className="notes-workspace" aria-label="Biblioteca de notas">
   {sharing&&<ShareLink key={sharing.id} title={sharing.title} endpoint={'/notes/'+sharing.id+'/share'} onClose={()=>setShareId('')}/>}
@@ -66,7 +69,7 @@ export function Notes({page,revision,onChat}:{page:string;revision:number;onChat
     <Button variant="secondary" icon={<Pencil/>} onClick={()=>edit(viewing)}>Editar</Button>
     {!viewing.archived&&<Button variant="secondary" icon={<Share2/>} onClick={()=>setShareId(viewing.id)}>Compartir</Button>}
   </PageToolbar> : editing!==undefined ? <PageToolbar label="Edición de nota"><Button variant="ghost" icon={<ArrowLeft/>} disabled={busy} onClick={()=>setEditing(undefined)}>Volver</Button></PageToolbar> :
-  <PageToolbar label="Notas" filters={<InputControl type="search" aria-label="Buscar notas" placeholder="Buscar notas…" value={query} onChange={e=>setQuery(e.target.value)}/> }><Button icon={<Plus size={16}/>} disabled={busy} onClick={()=>edit(null)}>Nueva nota</Button></PageToolbar>}
+  <PageToolbar label="Notas" context={<ViewSwitcher label="Vista de notas" value={layout} options={[{value:'cards',label:'Tarjetas'},{value:'list',label:'Lista'}]} onChange={setLayout}/>} filters={<InputControl type="search" aria-label="Buscar notas" placeholder="Buscar notas…" value={query} onChange={e=>setQuery(e.target.value)}/> }><Button icon={<Plus size={16}/>} disabled={busy} onClick={()=>edit(null)}>Nueva nota</Button></PageToolbar>}
   {error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status" className="notice">{notice}</p>}
   {editing!==undefined&&<Surface className="note-editor"><form onSubmit={e=>{e.preventDefault();void run(save);}}>
    <h2>{editing?'Editar nota':'Nueva nota'}</h2>
@@ -81,12 +84,19 @@ export function Notes({page,revision,onChat}:{page:string;revision:number;onChat
   {editing===undefined && (viewing ? <Surface as="article" className="note-reader" data-kind={noteKind(viewing)}>
     <div className="note-heading"><NoteKindIcon note={viewing}/><h2>{viewing.title}</h2></div><NoteContent note={viewing} detail/>
   </Surface> : <>
-  {!filtered.length&&<EmptyState icon={<StickyNote/>} title={query?'No hay notas que coincidan':'Todavía no hay notas aquí'}>Crea una nota, usa /nota o adjunta un archivo al chat o Telegram y pide guardarlo aquí.</EmptyState>}
-  <NotesGrid>{filtered.map(note=><Surface as="article" className="note-card" key={note.id} data-kind={noteKind(note)}>
+  {layout==='cards'&&!filtered.length&&<EmptyState icon={<StickyNote/>} title={query?'No hay notas que coincidan':'Todavía no hay notas aquí'}>Crea una nota, usa /nota o adjunta un archivo al chat o Telegram y pide guardarlo aquí.</EmptyState>}
+  {layout==='list'?<Table className="notes-table" label="Notas" data={filtered} rowKey={note=>note.id} emptyMessage="No hay notas en esta vista." columns={[
+   {key:'title',header:'Nota',value:note=>note.title,filter:'text',render:note=><Button className="note-table-title" variant="ghost" onClick={()=>setViewId(note.id)}>{note.title}</Button>},
+   {key:'kind',header:'Tipo',value:note=>noteKind(note),render:note=><NoteKindIcon note={note}/>},
+   {key:'source',header:'Origen',value:note=>note.source,filter:'text',render:note=>note.source.startsWith('Telegram')?'Telegram':note.source.startsWith('Chat')?'Chat':'Web'},
+   {key:'date',header:'Fecha',value:note=>note.createdAt.slice(0,10),filter:'date',render:note=>new Date(note.createdAt).toLocaleDateString('es-CO')},
+   {key:'files',header:'Adjuntos',value:note=>note.files.length,render:note=>note.files.length},
+   {key:'actions',header:'Acciones',render:note=>noteActions(note,true)}
+  ]}/>:<NotesGrid>{filtered.map(note=><Surface as="article" className="note-card" key={note.id} data-kind={noteKind(note)}>
    <div className="note-heading"><NoteKindIcon note={note}/><h2>{note.title}</h2><Badge>{note.source.startsWith('Telegram')?'Telegram':note.source.startsWith('Chat')?'Chat':'Web'}</Badge></div>
    <NoteContent note={note}/>
    <small className="muted">{new Date(note.createdAt).toLocaleString('es-CO')}</small>
-   <div className="note-actions"><Button variant="ghost" size="sm" icon={<Eye/>} onClick={()=>setViewId(note.id)}>Ver</Button><Button variant="ghost" size="sm" icon={<Pencil/>} disabled={busy} onClick={()=>edit(note)}>Editar</Button><Button variant="ghost" size="sm" icon={<MessageSquare/>} disabled={busy} onClick={()=>onChat(note)}>Consultar en chat</Button>{!note.archived&&<Button variant="ghost" size="sm" icon={<Share2/>} onClick={()=>setShareId(note.id)}>Compartir</Button>}<Button icon={note.archived?<ArchiveRestore/>:<Archive/>} variant="ghost" size="sm" disabled={busy} onClick={()=>void run(async()=>{await request('/notes/'+note.id,{archived:!note.archived,version:note.version},'PATCH');await refresh();})}>{note.archived?'Restaurar':'Archivar'}</Button></div>
-  </Surface>)}</NotesGrid></>)}
+   {noteActions(note)}
+  </Surface>)}</NotesGrid>}</>)}
  </section>;
 }

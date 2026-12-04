@@ -136,7 +136,7 @@ export function MonymiWorkspace({ data, selectedBudget, onSelectBudget, actions,
           id, version: m.version, concept: updates.description ?? m.concept,
           amountCop: updates.amount === undefined ? m.amountCop : amount(updates.amount), accountId: updates.moneySourceId ?? '' }); }}
         onDeleteGlobalBudget={unavailable} onDeleteCategory={unavailable} onDeleteCategoryGroup={unavailable}
-        onDeleteExpense={unavailable} onUploadReceipt={uploadReceipt} onRemoveReceipt={async(_budgetId,id)=>{const current=record('movements',id);await save('expense-supports',{id,version:current.version,fileIds:[]});}}
+        onDeleteExpense={(_budgetId,id)=>run('delete-expense',{id,version:record('movements',id).version})} onUploadReceipt={uploadReceipt} onRemoveReceipt={async(_budgetId,id)=>{const current=record('movements',id);await save('expense-supports',{id,version:current.version,fileIds:[]});}}
         onShareBudget={unavailable} onUnshareBudget={unavailable}
       />}
       </fieldset>}

@@ -99,3 +99,16 @@
 .ui-month-calendar[data-density=compact] .ui-calendar-dots { display:flex; position:absolute; bottom:var(--space-half); left:0; right:0; justify-content:center; pointer-events:none; }
 .ui-month-calendar[data-density=compact] .ui-calendar-day[data-selected=true] { background:var(--color-accent-soft); box-shadow:none; }
 .ui-month-calendar[data-density=compact] .ui-calendar-footer { padding:0; margin:var(--space-3) 0 0; }
+
+.calendar-family-care { position:absolute; bottom:var(--space-1); right:var(--space-1); z-index:2; display:flex; gap:var(--space-1); max-width:calc(100% - var(--space-2)); pointer-events:none; }
+.calendar-family-care > span { pointer-events:auto; display:flex; align-items:center; gap:var(--space-1); min-width:0; }
+.calendar-family-care .ui-profile-avatar { width:var(--space-6); height:var(--space-6); flex:0 0 var(--space-6); border-radius:var(--radius-pill); object-fit:cover; border:1px solid var(--color-border); }
+.calendar-family-care > span > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.ui-calendar-day:has(.calendar-family-care) .ui-calendar-items { max-height:calc(100% - var(--space-8) * 2); overflow:hidden; }
+@media(min-width:1101px) {
+ .reminders > .ui-calendar-layout .ui-calendar-days:has(.calendar-family-care) { min-height:min-content; grid-auto-rows:minmax(calc(var(--space-8) * 3),1fr); }
+}
+@media(max-width:700px) {
+ .ui-calendar-day:has(.calendar-family-care) { min-height:calc(var(--space-8) * 4); }
+ .calendar-family-care { bottom:calc(var(--space-8) + var(--space-1)); }
+}

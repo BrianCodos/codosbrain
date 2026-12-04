@@ -7,15 +7,17 @@ export const contextual = {
   'Mis finanzas': ['Resumen', 'Presupuestos', 'Movimientos', 'Cuentas', 'Mis tarjetas', 'Deudas', 'Inversiones', 'Archivados'],
   Calendario: ['Calendario', 'Calendario de pagos', 'Agenda', 'Mis eventos', 'Archivados', 'Configuración'],
   Suscripciones: ['Activas', 'Facturas', 'Suscripciones', 'Archivadas'],
-  Pappy: ['Resumen', 'Perfil', 'Calendario', 'Salud', 'Comidas', 'Recordatorios', 'Documentos', 'Acuerdos', 'Contactos', 'Archivados', 'Configuración'],
-  Salud: ['Citas médicas', 'Exámenes'],
+  Pappy: ['Resumen', 'Perfil', 'Calendario', 'Salud', 'Historia clínica', 'Comidas', 'Recordatorios', 'Documentos', 'Acuerdos', 'Contactos', 'Archivados', 'Configuración'],
+  Salud: ['Info', 'Historia clínica', 'Citas médicas', 'Exámenes'],
   Memoria: ['Conversaciones', 'Todas', 'Crear', 'Procedencia'],
   Notas: ['Todas', 'Texto', 'Imágenes', 'Audio', 'Archivadas'],
   Documentos: ['Biblioteca'],
+  Notificaciones: ['Bandeja'],
   Configuración: ['General', 'Bot', 'Apps conectadas', 'Mi cerebro', 'Memoria', 'Comandos', 'Actividad', 'Privacidad', 'Almacenamiento'],
 } as const;
 export type Section = keyof typeof contextual;
 export const sectionDescriptions: Record<Section, string> = {
+  Notificaciones: 'Revisa vencimientos, eventos y preferencias de avisos.',
   Salud: 'Tu agenda médica y los resultados de tus exámenes.',
   Pappy: 'Organiza el cuidado, la salud y los acuerdos de tu familia.',
   'Mi espacio': 'Tus conversaciones, finanzas y recuerdos, en un solo lugar.',
@@ -28,6 +30,7 @@ export const sectionDescriptions: Record<Section, string> = {
   Configuración: 'Conoce cómo funciona tu espacio y dónde se guardan tus datos.',
 };
 const iconPaths: Record<Section, string> = {
+  Notificaciones:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
   Salud: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
   Pappy: 'M20 8c0 5-8 12-8 12S4 13 4 8a4 4 0 0 1 8-1 4 4 0 0 1 8 1Z',
   'Mi espacio': 'm3 10 9-7 9 7v10H3Zm6 10v-7h6v7',
@@ -45,7 +48,7 @@ export function SectionIcon({ section }: { section: Section }) {
     <path d={iconPaths[section]} />
   </svg>;
 }
-export const sectionLabel = (section: Section) => section === 'Pappy' ? 'Violeta' : section === 'Suscripciones' ? 'Suscripciones y facturas' : section;
+export const sectionLabel = (section: Section) => section === 'Pappy' ? 'Hijos' : section === 'Suscripciones' ? 'Suscripciones y facturas' : section;
 export const sections = Object.keys(contextual).filter(section => section !== 'Memoria') as Section[];
 export type Selection = Record<Section, string>;
 export const initialSelection = Object.fromEntries((Object.keys(contextual) as Section[]).map(section => [section, contextual[section][0]])) as Selection;
@@ -56,7 +59,7 @@ export function selectPage(previous: Selection, section: Section, page: string):
 const pageIcons: Record<string, LucideIcon> = {
   'Citas médicas': Stethoscope, Exámenes: FileText,
   Texto:FileText, Imágenes:Image, Audio:AudioLines,
-  Perfil: UserRound, Salud: Stethoscope, Comidas: Utensils, Acuerdos: FileSignature, Contactos: ContactRound, Recordatorios: Bell, Documentos: Library, Configuración: Settings2,
+  Perfil: UserRound, Salud: Stethoscope, 'Historia clínica': FileText, Comidas: Utensils, Acuerdos: FileSignature, Contactos: ContactRound, Recordatorios: Bell, Documentos: Library, Configuración: Settings2,
   Bot: MessageSquare,
   Información: Library, 'Apps conectadas': Link,
   Activas: Receipt, Archivadas: Archive,
@@ -70,7 +73,8 @@ const pageIcons: Record<string, LucideIcon> = {
 export function PageIcon({ page }: { page: string }) { const Icon = pageIcons[page] ?? Info; return <Icon className="nav-icon" strokeWidth={1.6} aria-hidden="true" focusable="false" />; }
 
 export function contextualNote(section: Section, page: string, finance?: FinanceData): string {
-  if (section === 'Salud') return page === 'Exámenes' ? 'Fechas de exámenes, indicaciones y resultados.' : 'Fechas, lugares y notas de tus consultas médicas.';
+  if (page === 'Historia clínica' && (section === 'Salud'||section === 'Pappy')) return 'Originales médicos y resumen con citas, separados por persona.';
+  if (section === 'Salud') return page === 'Info' ? 'Tu cobertura médica, contactos de emergencia y datos de salud.' : page === 'Exámenes' ? 'Fechas de exámenes, indicaciones y resultados.' : 'Fechas, lugares y notas de tus consultas médicas.';
   if (section === 'Notas') return 'Guarda texto con /nota o pide guardar imágenes y audio desde el chat o Telegram. Conserva y consulta tus originales aquí.';
   if (section === 'Pappy') return ({ Resumen: 'Un vistazo a su cuidado y lo próximo en familia.', Perfil: 'Datos personales, escolares y medidas.', Calendario: 'Días con cada responsable, citas y recordatorios.', Salud: 'Citas, medicamentos, exámenes y resultados.', Comidas: 'Menú familiar y recetario.', Recordatorios: 'Tareas, responsables y seguimiento.', Documentos: 'Archivos familiares guardados en este equipo.', Acuerdos: 'Propuestas, aceptaciones y anexos.', Contactos: 'Personas de referencia para su cuidado.', Archivados: 'Consulta y recupera registros conservados.', Configuración: 'Responsables y almacenamiento del espacio familiar.' } as Record<string,string>)[page] ?? '';
   if (section === 'Suscripciones') return page === 'Archivadas' ? 'Registros conservados. Archivarlos no cancela el servicio.' : 'Servicios y renovaciones registrados por ti.';

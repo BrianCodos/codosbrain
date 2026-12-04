@@ -1,3 +1,4 @@
+import {ClinicalHistoryView} from './clinical-history.tsx';
 import {InputControl} from './form-controls.tsx';
 import {LoadingState} from './loading.tsx';
 import {FamilyLoading} from './family-loading.tsx';
@@ -50,8 +51,8 @@ export function PappyWorkspace({page,onNavigate}:{page:string;onNavigate:(page:s
       setSelected(savedChild.id);localStorage.setItem('codosbrain:pappy:child',savedChild.id);setCreating(false);setIds([crypto.randomUUID(),crypto.randomUUID(),crypto.randomUUID()]);
     } catch(e){reportError(e);}
   }
-  const selecting=<PageToolbar label="Violeta" context="Familia y cuidado compartido">
-    <FamilyPicker children={children} selected={child?.id??''} parents={parents} actor={currentUser?.uid??''} onProfile={id=>{setSelected(id);setActor('');localStorage.setItem('codosbrain:pappy:child',id);setError('');}} onActor={id=>{setActor(id);setError('');}}/>
+  const selecting=<PageToolbar label="Hijos" context={page==='Historia clínica'?undefined:"Familia y cuidado compartido"}>
+    <FamilyPicker children={children} selected={child?.id??''} parents={page==='Historia clínica'?[]:parents} actor={currentUser?.uid??''} onProfile={id=>{setSelected(id);setActor('');localStorage.setItem('codosbrain:pappy:child',id);setError('');}} onActor={id=>{setActor(id);setError('');}}/>
     <ToolbarAction label="Nuevo perfil" icon={<Plus/>} onClick={()=>{setCreating(true);setError('');}} />
   </PageToolbar>;
   return <div className="pappy-app">{selecting}{error&&<div role="alert" className="error">{error}<Button variant="ghost" onClick={()=>setError('')}>Cerrar aviso</Button></div>}
@@ -65,6 +66,7 @@ export function PappyWorkspace({page,onNavigate}:{page:string;onNavigate:(page:s
       {page==='Resumen'&&<DashboardOverview childId={child.id!} parentIds={child.parentIds} currentUser={currentUser} setActiveTab={tab=>onNavigate(pages[tab]??'Resumen')}/>}
       {page==='Perfil'&&<ProfileView child={child}/>}
       {page==='Calendario'&&<CalendarView childId={child.id!} parentIds={child.parentIds} currentUser={currentUser}/>}
+      {page==='Historia clínica'&&<ClinicalHistoryView key={child.id} subject={'child:'+child.id} name={child.name}/>}
       {page==='Salud'&&<MedicalView childId={child.id!} parentIds={child.parentIds} currentUser={currentUser}/>}
       {page==='Comidas'&&<MealsView childId={child.id!} currentUser={currentUser}/>}
       {page==='Recordatorios'&&<RemindersView childId={child.id!} currentUser={currentUser}/>}

@@ -13,3 +13,12 @@
 .agent-conversation { width:100%; min-width:0; max-width:none; margin:0; }
 .agent-conversation .chat { min-height:calc(100dvh - var(--layout-header) * 3); }
 .agent-conversation .conversation { max-height:60dvh; }
+
+.agent-command-settings { padding:var(--card-padding); }
+.agent-command-list { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.agent-command-list > span { padding:var(--space-1) var(--space-2); border-radius:var(--radius-control); background:var(--color-raised); }
+.agent-command-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); align-items:start; gap:var(--space-3); }
+.agent-command-form > .ui-button { margin-top:calc(var(--text-small) * 1.5 + var(--space-2)); }
+.agent-command-list { margin-bottom:var(--space-4); }
+.agent-command-aliases { padding:0; list-style:none; }
+.agent-command-aliases li { display:flex; align-items:center; gap:var(--space-3); padding-block:var(--space-2); border-bottom:1px solid var(--color-divider); flex-wrap:wrap; }

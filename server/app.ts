@@ -1,3 +1,5 @@
+import {clinicalRoutes} from './clinical-http.ts';
+import {familyCalendar} from './family-calendar.ts';
 import { SubscriptionAnalyzer } from './subscription-import.ts';
 import {billingEvents} from '../shared/billing.ts';
 import {buildNotifications} from './notifications.ts';
@@ -96,14 +98,21 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.use('/api/pappy/write', express.json({ limit: '12mb' }));
   app.use('/api/subscriptions/analyze', express.json({ limit:'256kb' }));
   app.use('/api/chat/attachments', express.json({ limit:'9mb' }));
+  app.use('/api/clinical/upload',express.json({limit:'9mb'}));
   app.use('/api/notes', express.json({limit:'384kb'}));
   app.use(express.json({ limit: '32kb' }));
   notesRoutes(app,store);
+  clinicalRoutes(app,store);
+  app.get('/api/health-profile',(_req,res)=>res.json(store.healthProfile.get()));
+  app.post('/api/health-profile',(req,res)=>res.json(store.healthProfile.save(req.body)));
   app.post('/api/chat/attachments',(req,res)=>res.status(201).json(store.documents.upload(req.body)));
   app.get('/api/documents',(_req,res)=>res.json(store.documents.list()));
   app.get('/api/documents/:id/file',(req,res)=>{const doc=store.documents.file(req.params.id as string);res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");res.attachment(doc.name).type(doc.mimeType).send(doc.bytes);});
   app.get('/api/chat/context',(_req,res)=>res.json(store.chatMemory.context()??null));
   app.post('/api/chat/compact',async(_req,res)=>res.json(await agent.compact()??null));
+  app.get('/api/agent/commands',(_req,res)=>res.json(store.agent.commands()));
+  app.post('/api/agent/commands',(req,res)=>{store.agent.setCommand(req.body?.command,req.body?.focus);res.json(store.agent.commands());});
+  app.post('/api/agent/focus',(req,res)=>{store.agent.setFocus('web',req.body?.focus);res.json(agent.status());});
   app.get('/api/agent', (_req,res)=>res.json(agent.status()));
   app.get('/api/usage', (_req,res)=>res.json(store.connectors.usageSummary()));
   app.post('/api/agent/config', (req,res)=>res.json(agent.configure(req.body?.enabled,req.body?.version)));
@@ -111,6 +120,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
     if(!req.body||Object.keys(req.body).some(key=>key!=='confirm'))throw new InputError('La confirmación no admite modificar los datos de la propuesta.');
     res.json(agent.decide(req.params.id as string,req.body.confirm));
   });
+  app.get('/api/family-calendar',(req,res)=>res.json(familyCalendar(store.pappy,String(req.query.month??''))));
   app.get('/api/pappy/records', (req, res) => res.json(store.pappy.list(String(req.query.path ?? ''))));
   app.get('/api/pappy/record', (req, res) => res.json(store.pappy.get(String(req.query.path ?? '')) ?? null));
   app.get('/api/pappy/archived', (req, res) => res.json(store.pappy.archived(String(req.query.childId ?? ''))));
@@ -223,7 +233,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.post('/api/memories', (req, res) => res.status(201).json(store.addMemory(req.body)));
   app.patch('/api/memories/:id', (req, res) => res.json(store.editMemory(req.params.id as string, req.body)));
   app.post('/api/chat', async (req, res) => {
-    const saved = !req.body?.attachmentIds?.length&&typeof req.body?.text==='string'&&req.body.text.trim().startsWith('/')&&!/^\/nota(?:\s|$)/i.test(req.body.text.trim())&&!parseFocusCommand(req.body.text) ? store.sendCommand(req.body) : await agent.send(req.body,'web');
+    const saved = !req.body?.attachmentIds?.length&&typeof req.body?.text==='string'&&req.body.text.trim().startsWith('/')&&!/^\/nota(?:\s|$)/i.test(req.body.text.trim())&&!parseFocusCommand(req.body.text,store.agent.commands()) ? store.sendCommand(req.body) : await agent.send(req.body,'web');
     if (['/activarcorreo', '/pausarcorreo'].includes(saved.text.toLowerCase())) { processor.invalidate(); if (store.connectors.config().enabled) void processor.run(); }
     res.status(201).json(saved);
   });

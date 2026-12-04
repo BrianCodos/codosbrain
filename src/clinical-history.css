@@ -1,0 +1,8 @@
+.clinical-history,.clinical-upload,.clinical-findings{display:grid;gap:var(--space-4);min-width:0}
+.clinical-upload{border:0;padding:0;margin:0}
+.clinical-consent{display:flex;align-items:flex-start;gap:var(--space-2);margin-block:var(--space-3)}
+.clinical-consent .ui-input{width:auto;flex:none}
+.clinical-source-text,.clinical-finding blockquote{white-space:pre-wrap;overflow-wrap:anywhere}
+.clinical-source-text{max-height:20rem;overflow:auto;max-width:40rem}
+.clinical-finding{padding-block:var(--space-3);border-top:1px solid var(--color-border)}
+.clinical-finding blockquote{margin:0 0 var(--space-2);padding-inline-start:var(--space-3);border-inline-start:2px solid var(--color-border)}

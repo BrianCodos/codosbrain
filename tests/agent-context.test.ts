@@ -12,7 +12,7 @@ test('budget context resolves imported groups and categories without guessing an
   const found=tools.read('search_records',{scope:'categories',query:'Diciembre Brian'});assert.equal(found.total,1);assert.equal(found.records[0].data.budgetName,'Diciembre 2026');
  }finally{s.close();}
 });
-test('finance focus persists without API calls and does not remove access to the rest of the app',async()=>{
+test('finance focus persists without API calls and can return to global context',async()=>{
  const s=openStore(':memory:');let calls=0;try{
   const agent=new CentralAgent(s,{async generate(input){calls++;assert.match(input.system,/Enfoque actual: finanzas/);assert.match(input.system,/get_budget_context/);assert.match(input.system,/cuenta.*opcional/i);return {content:{role:'model',parts:[{text:'Consulta resuelta'}]},inputTokens:1,outputTokens:1};}});
   const reply=await agent.send({text:'/finanzas',idempotencyKey:'focus'},'web');assert.match(reply.reply,/finanzas/i);assert.equal(calls,0);
@@ -42,5 +42,26 @@ test('record details can be paged to retrieve full incorporated email text',()=>
   const tools=new AgentTools(s),ref='information:'+s.information.list()[0].key;let offset=0,content='';
   do{const page=tools.read('get_record',{ref,offset});content+=page.content;offset=page.nextOffset;}while(offset!==null);
   assert.equal(JSON.parse(content).text,text);
+ }finally{s.close();}
+});
+
+test('enfoque limita el contexto y la búsqueda global sin consultar otras fuentes; quitarlo restaura global',()=>{
+ const s=openStore(':memory:');try{
+  const tools=new AgentTools(s);let financeReads=0;const state=s.finance.state;s.finance.state=()=>{financeReads++;return state();};
+  const context=tools.read('get_app_context',{},undefined,'violeta');assert.deepEqual(Object.keys(context.counts),['violeta']);assert.equal(financeReads,0);
+  const found=tools.read('search_records',{scope:'all',query:''},undefined,'violeta');assert.equal(found.total,0);assert.equal(financeReads,0);
+  assert.throws(()=>tools.read('search_records',{scope:'accounts',query:''},undefined,'violeta'),/enfoque/);
+  tools.read('get_app_context',{},undefined,'todo');assert.ok(financeReads>0);
+  s.agent.setCommand('familia','violeta');assert.equal(s.agent.commands().familia,'violeta');assert.throws(()=>s.agent.setCommand('finanzas','violeta'),/reservado/);
+  s.agent.setCommand('familia',null);assert.equal(s.agent.commands().familia,undefined);
+ }finally{s.close();}
+});
+
+test('enfoque salud no recupera el detalle de eventos no médicos conocidos de otro enfoque',()=>{
+ const s=openStore(':memory:');try{
+  const event=s.reminders.create({title:'Reunión',start:'2026-12-03T10:00:00-05:00',end:'2026-12-03T11:00:00-05:00',allDay:false,kind:'meeting',notes:'',location:'',idempotencyKey:'meeting'});
+  const tools=new AgentTools(s);
+  assert.throws(()=>tools.read('get_record',{ref:'events:'+event.id},undefined,'salud'),/enfoque/);
+  assert.equal(tools.read('get_record',{ref:'events:'+event.id},undefined,'todo').title,'Reunión');
  }finally{s.close();}
 });

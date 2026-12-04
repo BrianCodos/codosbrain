@@ -205,6 +205,11 @@ export function financeStore(db: DatabaseSync, owner: string) {
           budgetCop: integer(input.budgetCop || '0', true), interestRate, version: kind === 'edit-account' ? current.version + 1 : 1 });
       } else if (kind === 'movements') {
         result = movement(input, base.id, origin);
+      } else if (kind === 'delete-expense') {
+        const current=movements().find(row=>row.id===input.id&&row.kind==='expense');
+        if(!current||input.version!==current.version)throw new InputError('El gasto cambió o no está disponible.');
+        remove('movements',current.id,current.version);
+        result={...current,deleted:true};
       } else if (kind === 'expense-supports') {
         const current=movements().find(row=>row.id===input.id&&row.kind==='expense');
         if(!current||input.version!==current.version)throw new InputError('El gasto cambió o no está disponible.');
