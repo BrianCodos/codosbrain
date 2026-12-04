@@ -109,4 +109,3 @@ export function ContextSidebar({ section, selected, busy, onSelect, budgets, sel
     </div> : <section className="contextual-detail" aria-label={`Contexto de ${selected}`}><h3>{selected}</h3><p>{contextualNote(section, selected, finance)}</p></section>}
   </aside>;
 }
-
