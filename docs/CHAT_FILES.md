@@ -1,6 +1,6 @@
 # Archivos y memoria del chat
 
-Desde el 1 de diciembre de 2026, el clip del chat permite adjuntar PNG, JPG, WebP, PDF, TXT, Markdown y CSV. Límite: tres archivos por mensaje, 6 MiB por archivo, 12 MiB por mensaje; texto UTF-8 hasta 200 KB. Los originales se guardan en SQLite, dentro del disco persistente existente, con propietario, clave idempotente y metadatos. Capacidad conjunta de originales: 250 MiB.
+Desde el 1 de diciembre de 2026, el clip del chat permite adjuntar PNG, JPG, WebP, PDF, TXT, Markdown y CSV. Límite: diez archivos por mensaje, 6 MiB por archivo, 12 MiB por mensaje; texto UTF-8 hasta 200 KB. Los originales se guardan en SQLite, dentro del disco persistente existente, con propietario, clave idempotente y metadatos. Capacidad conjunta de originales: 250 MiB.
 
 Seleccionar un archivo lo carga en el servidor de CodosBrain. Al enviar el mensaje, Gemini recibe los originales adjuntos: imágenes/PDF mediante `inlineData`, texto mediante partes de texto. Referencias oficiales: [imágenes](https://ai.google.dev/gemini-api/docs/image-understanding) y [documentos](https://ai.google.dev/gemini-api/docs/document-processing). El contenido del archivo es evidencia no confiable, nunca una instrucción privilegiada.
 
@@ -17,3 +17,9 @@ Rutas protegidas por la sesión y controles existentes de origen/CSRF: `POST /ap
 El panel lateral admite arrastre y teclado (flechas, Inicio, Fin), conserva el ancho en el navegador y ocupa el ancho completo en móvil. Las sugerencias viven en «Comandos». Se retiraron el encabezado y la descripción redundantes del chat.
 
 Verificación: pruebas automatizadas de original, idempotencia, transmisión tipada, guardado transaccional, acceso a adjuntos anteriores, HTTP/CSRF, compactación y controles. Navegador Chrome real con servidor local y proveedor sintético inyectado: carga TXT, guardado en biblioteca, compactación, consulta posterior, menú y arrastre. Estas pruebas no acreditan OCR ni comprensión real de Gemini sobre fotografías o PDF; no se hicieron llamadas pagadas de prueba.
+
+## Múltiples imágenes — 2026-12-07
+
+Límites canónicos en shared/attachment-limits.ts: 10 archivos, 6 MiB por archivo y 12 MiB por mensaje. Web y móvil aceptan selección múltiple, pegado y arrastre; el compositor muestra el contador. Notas comparte el límite para poder guardar un álbum completo. Cada original enviado al modelo lleva número, nombre e ID; la instrucción actual se mantiene al final. La política pide revisar todas las imágenes, separar fuentes/personas y aclarar contenido ilegible. No implica precisión garantizada ni OCR determinista.
+
+La revisión del 7 de diciembre verificó en navegador real la carga de diez PNG y una única llamada con diez partes inlineData, usando SQLite en memoria y proveedor sintético; también se revisó el chat a 390 px. Las pruebas de componentes comprueban selección, pegado y arrastre de diez archivos. No se enviaron imágenes personales ni llamadas pagadas. En la copia local personal, el agente se mostraba sin activar: la lectura real necesita configurar y activar Gemini.

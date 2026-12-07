@@ -1,3 +1,4 @@
+import {maxAttachments,maxMessageAttachmentBytes} from '../shared/attachment-limits.ts';
 import type {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID,randomBytes} from 'node:crypto';
 import {InputError,textField} from './store.ts';
@@ -20,8 +21,8 @@ export function notesStore(db:DatabaseSync,owner:string,document:(id:string)=>Do
  const validate=(input:{title:string;text?:string;fileIds?:string[];format?:unknown})=>{
   const title=textField(input.title,'Título',180),text=input.text??'',fileIds=input.fileIds??[];
   if(typeof text!=='string'||text.length>12000)throw new InputError('El texto de la nota admite hasta 12000 caracteres.');
-  if(!Array.isArray(fileIds)||fileIds.length>3||new Set(fileIds).size!==fileIds.length||fileIds.some(id=>typeof id!=='string'))throw new InputError('Adjunta hasta tres archivos distintos.');
-  const size=fileIds.reduce((sum,id)=>sum+document(id).size,0);if(size>12*1024*1024)throw new InputError('Máximo 12 MB de archivos por nota.');
+  if(!Array.isArray(fileIds)||fileIds.length>maxAttachments||new Set(fileIds).size!==fileIds.length||fileIds.some(id=>typeof id!=='string'))throw new InputError('Adjunta hasta 10 archivos distintos.');
+  const size=fileIds.reduce((sum,id)=>sum+document(id).size,0);if(size>maxMessageAttachmentBytes)throw new InputError('Máximo 12 MB de archivos por nota.');
   if(!text.trim()&&!fileIds.length)throw new InputError('Escribe una nota o adjunta un archivo.');const format=input.format;
    if(format!==undefined&&!isNoteFormat(format,text.length))throw new InputError('Formato de nota inválido.');
    return {title,text,fileIds,...(format ? {format:{size:format.size,align:format.align,marks:format.marks}} : {})};

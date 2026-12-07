@@ -1,3 +1,4 @@
+import {maxAttachmentBytes} from '../shared/attachment-limits.ts';
 import {InputControl} from './form-controls.tsx';
 import {useEffect,useState} from 'react';
 import type {DocumentRecord} from '../server/documents.ts';
@@ -20,7 +21,7 @@ export function Documents({revision,onChat}:{revision:number;onChat:(doc:Documen
  </section>;
 }
 export async function readChatFile(file:File){
- if(!file.size||file.size>6*1024*1024)throw new Error('Cada archivo debe tener contenido y pesar hasta 6 MB.');
+ if(!file.size||file.size>maxAttachmentBytes)throw new Error('Cada archivo debe tener contenido y pesar hasta 6 MB.');
  const mimeType=mimeForName(file.name);
  if(!mimeType)throw new Error('Puedes adjuntar imágenes, PDF, texto y audios MP3, WAV, OGG, M4A, WebM o FLAC.');
  const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('No pude leer '+file.name));reader.readAsDataURL(file);});

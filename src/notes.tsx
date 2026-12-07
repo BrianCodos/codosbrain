@@ -1,3 +1,4 @@
+import {maxAttachments,maxMessageAttachmentBytes} from '../shared/attachment-limits.ts';
 import {InputControl} from './form-controls.tsx';
 import {useEffect,useRef,useState,useLayoutEffect,type ReactNode} from 'react';
 import {Plus,Paperclip,StickyNote,Eye,Pencil,MessageSquare,Archive,ArchiveRestore,Share2,ArrowLeft} from 'lucide-react';
@@ -57,7 +58,7 @@ export function Notes({page,revision,onChat}:{page:string;revision:number;onChat
   else{const pending=pendingKey('/notes',body);await request('/notes',{...body,idempotencyKey:pending.key});pending.complete();}
   setEditing(undefined);await refresh();setNotice('Nota guardada.');
  }
- async function upload(selected:File[]){if(files.length+selected.length>3)throw Error('Puedes adjuntar hasta tres archivos por nota.');if(selected.reduce((n,f)=>n+f.size,files.reduce((n,f)=>n+f.size,0))>12*1024*1024)throw Error('Los adjuntos pueden sumar hasta 12 MB.');
+ async function upload(selected:File[]){if(files.length+selected.length>maxAttachments)throw Error('Puedes adjuntar hasta 10 archivos por nota.');if(selected.reduce((n,f)=>n+f.size,files.reduce((n,f)=>n+f.size,0))>maxMessageAttachmentBytes)throw Error('Los adjuntos pueden sumar hasta 12 MB.');
   for(const file of selected){const saved=await request<DocumentRecord>('/chat/attachments',await readChatFile(file));setFiles(previous=>[...previous,saved]);}
  }
  const noteActions=(note:NoteView,table=false)=><div className={table?'ui-table-actions':'note-actions'}><Button iconOnly={table} variant="ghost" size="sm" aria-label={table?'Ver '+note.title:undefined} icon={<Eye/>} onClick={()=>setViewId(note.id)}>{!table&&'Ver'}</Button><Button iconOnly={table} variant="ghost" size="sm" aria-label={table?'Editar '+note.title:undefined} icon={<Pencil/>} disabled={busy} onClick={()=>edit(note)}>{!table&&'Editar'}</Button><Button iconOnly={table} variant="ghost" size="sm" aria-label={table?'Consultar en chat '+note.title:undefined} icon={<MessageSquare/>} disabled={busy} onClick={()=>onChat(note)}>{!table&&'Consultar en chat'}</Button>{!note.archived&&<Button iconOnly={table} variant="ghost" size="sm" aria-label={table?'Compartir '+note.title:undefined} icon={<Share2/>} onClick={()=>setShareId(note.id)}>{!table&&'Compartir'}</Button>}<Button iconOnly={table} aria-label={table?(note.archived?'Restaurar ':'Archivar ')+note.title:undefined} icon={note.archived?<ArchiveRestore/>:<Archive/>} variant="ghost" size="sm" disabled={busy} onClick={()=>void run(async()=>{await request('/notes/'+note.id,{archived:!note.archived,version:note.version},'PATCH');await refresh();})}>{!table&&(note.archived?'Restaurar':'Archivar')}</Button></div>;
@@ -78,7 +79,7 @@ export function Notes({page,revision,onChat}:{page:string;revision:number;onChat
    {text.length>12000&&<p role="alert">El texto supera los 12.000 caracteres.</p>}
    <InputControl ref={input} type="file" hidden multiple accept={attachmentAccept} aria-label="Archivos de la nota" disabled={busy} onChange={e=>{const selected=Array.from(e.target.files??[]);e.target.value='';if(selected.length)void run(()=>upload(selected));}}/>
    {files.length>0&&<ul className="chat-attachments">{files.map(file=><li key={file.id}><span>{file.name}</span><Button type="button" variant="ghost" size="sm" aria-label={'Quitar '+file.name} disabled={busy} onClick={()=>setFiles(previous=>previous.filter(f=>f.id!==file.id))}>×</Button></li>)}</ul>}
-   <small className="muted">Texto, imágenes, audio o documentos. Hasta 3 archivos, 6 MB cada uno y 12 MB en total.</small>
+   <small className="muted">Texto, imágenes, audio o documentos. Hasta {maxAttachments} archivos, 6 MB cada uno y 12 MB en total.</small>
    <div className="note-actions"><Button type="button" variant="secondary" icon={<Paperclip size={16}/>} disabled={busy||files.length>=3} onClick={()=>input.current?.click()}>Adjuntar</Button><Button type="submit" busy={busy} disabled={!title.trim()||text.length>12000||!text.trim()&&!files.length}>Guardar nota</Button><Button type="button" variant="ghost" disabled={busy} onClick={()=>setEditing(undefined)}>Cancelar</Button></div>
   </form></Surface>}
   {editing===undefined && (viewing ? <Surface as="article" className="note-reader" data-kind={noteKind(viewing)}>

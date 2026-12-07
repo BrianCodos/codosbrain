@@ -75,3 +75,6 @@ Las hojas heredadas `styles.css`, `monymi.css` y `pappy.css` aún contienen geom
 ## Composición clínica
 
 La sección visible familiar se llama Hijos (clave interna Pappy). Salud e Hijos componen el mismo ClinicalHistoryView; la persona es una propiedad explícita y la key reinicia borradores al cambiar de perfil. Info médica reutiliza Field/Surface; Historia usa Table y ViewSwitcher. Los contadores de avisos reutilizan Badge con geometría circular compacta. Contrato de privacidad y fuentes: HEALTH_RECORDS.md.
+
+### Opciones del chat móvil — 2026-12-07
+MobileHeader recibe el slot notifications con NotificationCenter canónico; no duplicar campana en mobile-search. ChatOptions es el organismo flotante del ChatComposer móvil: Button + dialog nativo, opciones por callbacks y sin llamadas API propias. Cierra antes de actuar, conserva el borrador y devuelve foco al disparador. Controles de comandos/Media/compactación permanecen en Chat para escritorio; en móvil se concentran en este menú. Usar tokens compartidos y mantener adjuntos seleccionados visibles fuera del menú.

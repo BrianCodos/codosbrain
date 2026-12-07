@@ -12,7 +12,7 @@ Biblioteca independiente de Documentos y de la memoria del chat. Texto, imágene
 
 ## Límites y persistencia
 
-6 MB por archivo, tres archivos/12 MB por nota; texto hasta 12.000 caracteres, mensajes del chat hasta 4.000; almacenamiento de originales compartido de 250 MB. PNG, JPG, WebP, PDF, UTF-8 TXT/MD/CSV y MP3, WAV, OGG/Opus, M4A, WebM, FLAC. La reproducción depende de los códecs del navegador; siempre puede descargarse el original.
+6 MB por archivo, diez archivos/12 MB por nota; texto hasta 12.000 caracteres, mensajes del chat hasta 4.000; almacenamiento de originales compartido de 250 MB. PNG, JPG, WebP, PDF, UTF-8 TXT/MD/CSV y MP3, WAV, OGG/Opus, M4A, WebM, FLAC. La reproducción depende de los códecs del navegador; siempre puede descargarse el original.
 
 `notes` separa propietario, ID, clave idempotente y hash del contenido. Versiones optimistas para edición/archivo. La creación desde `/nota` es atómica con el turno y su respuesta. Borrar una nota no purga originales ni auditoría. No hay purga automática de archivos subidos y no vinculados.
 

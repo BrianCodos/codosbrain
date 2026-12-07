@@ -96,3 +96,7 @@ El adaptador Telegram valida usuario/chat, persiste update_id y entrega respuest
 ## Verificación
 
 Pruebas de almacenamiento, herramientas, transporte Gemini, orquestación, HTTP y componentes; reinicio de SQLite, repetición, pausa, versiones obsoletas y rollback de múltiples acciones. Chrome real con SQLite en memoria y proveedor de prueba inyectado: cancelación directa, pregunta pendiente, confirmación por chat, borrado y agenda vacía. Esto verifica la integración, no la interpretación de lenguaje natural de Gemini. No se realizaron llamadas reales al proveedor ni pruebas sobre datos personales durante esta ampliación. Resultados en [IMPLEMENTATION.md](../IMPLEMENTATION.md).
+
+
+### Adjuntos múltiples — 2026-12-07
+El motor común acepta hasta diez originales distintos por turno, 6 MiB por archivo y 12 MiB combinados. Límites compartidos con el compositor, Notas y Telegram. Incluye todas las partes multimodales numeradas en orden, bajo el contrato de evidencia no confiable; exige distinguir fuentes y aclarar imágenes ilegibles. La entrega de bytes y la política no certifican fidelidad de lectura del proveedor. Telegram agrupa álbumes antes de invocar el mismo motor; ver BOT_TELEGRAM.md.

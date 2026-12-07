@@ -1,9 +1,9 @@
 /* Mobile is a conversation surface, with the workspace one tap away. */
 @media(max-width:700px) {
  .mobile-search { display:flex; align-items:center; gap:var(--space-2); flex-shrink:0; padding:var(--space-2) var(--space-4); background:var(--color-surface); border-bottom:1px solid var(--color-divider); position:relative; z-index:5; }
- .mobile-search > .notification-trigger { width:var(--control-touch); min-width:var(--control-touch); padding:var(--space-2); position:relative; }
- .mobile-search > .notification-trigger > span:not(.ui-button-icon):not(.ui-badge) { display:none; }
- .mobile-search > .notification-trigger > .ui-badge { position:absolute; top:0; right:0; padding:0 var(--space-1); }
+ .mobile-header > .notification-trigger { width:var(--control-touch); min-width:var(--control-touch); padding:var(--space-2); position:relative; }
+ .mobile-header > .notification-trigger > span:not(.ui-button-icon):not(.ui-badge) { display:none; }
+ .mobile-header > .notification-trigger > .ui-badge { position:absolute; top:0; right:0; padding:0 var(--space-1); }
  .mobile-search > .shell-search { flex:1; min-width:0; }
  .mobile-search .shell-search { width:100%; max-width:none; margin:0; }
  .mobile-search .shell-search input { min-height:var(--control-touch); border-radius:var(--radius-pill); }
@@ -60,11 +60,6 @@
  .mobile-chat-screen .message p { font-size:var(--text-title); line-height:var(--leading-body); }
  .mobile-chat-screen .message.user > strong { display:none; }
  .mobile-chat-screen .message small { font-size:var(--text-caption); }
- .mobile-chat-screen .chat-controls { border-top:1px solid var(--color-divider); margin-top:var(--space-2); padding-top:var(--space-1); }
- .mobile-chat-screen .chat-command-context { display:flex; align-items:center; gap:var(--space-1); min-width:0; }
- .mobile-chat-screen .chat-focus { font-size:var(--text-caption); color:var(--color-muted); padding:var(--space-1) var(--space-2); border-radius:var(--radius-pill); background:var(--color-raised); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:110px; }
- .mobile-chat-screen .chat-controls > .ui-button { flex-shrink:0; }
- .mobile-chat-screen .chat-commands summary,.mobile-chat-screen .chat-controls .ui-button { min-height:var(--control-touch); display:flex; align-items:center; padding-inline:var(--space-2); background:transparent; }
  .mobile-chat-screen .chat-operation-status:empty { display:none; }
  .mobile-composer-dock .composer { margin:0; padding:0; }
  .mobile-composer-dock .composer > div { display:flex; flex-wrap:nowrap; gap:var(--space-1); flex-direction:row; align-items:flex-end; padding:var(--space-1); border:1px solid var(--color-divider); border-radius:var(--space-6); background:var(--color-surface); }

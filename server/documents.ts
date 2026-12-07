@@ -1,3 +1,4 @@
+import {maxAttachmentBytes} from '../shared/attachment-limits.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 import { InputError, textField } from './store.ts';
@@ -13,7 +14,7 @@ export function documentsStore(db:DatabaseSync,owner:string) {
    const name=textField(input?.name,'Nombre',180).replace(/[\\/\x00-\x1f]/g,'_'),key=textField(input?.idempotencyKey,'Clave',100),mimeType=input?.mimeType;
    if(!Object.values(fileMimeTypes).includes(mimeType))throw new InputError('Formato admitido: imagen PNG/JPG/WebP, PDF, texto o audio MP3/WAV/OGG/M4A/WebM/FLAC.');
    if(typeof input.data!=='string'||!input.data.length||input.data.length>8_388_608||input.data.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(input.data))throw new InputError('Archivo vacío, inválido o mayor de 6 MB.');
-   const bytes=Buffer.from(input.data,'base64');if(bytes.toString('base64')!==input.data)throw new InputError('Codificación de archivo inválida.');if(bytes.length>6*1024*1024)throw new InputError('Máximo 6 MB por archivo.');
+   const bytes=Buffer.from(input.data,'base64');if(bytes.toString('base64')!==input.data)throw new InputError('Codificación de archivo inválida.');if(bytes.length>maxAttachmentBytes)throw new InputError('Máximo 6 MB por archivo.');
    const signature=bytes.subarray(0,16);
    const ascii=signature.toString('ascii');
    if(mimeType==='audio/ogg'&&!ascii.startsWith('OggS')||mimeType==='audio/wav'&&!(ascii.startsWith('RIFF')&&ascii.slice(8,12)==='WAVE')||mimeType==='audio/mpeg'&&!(ascii.startsWith('ID3')||signature[0]===255&&(signature[1]&0xe0)===0xe0)||mimeType==='audio/mp4'&&ascii.slice(4,8)!=='ftyp'||mimeType==='audio/webm'&&signature.subarray(0,4).toString('hex')!=='1a45dfa3'||mimeType==='audio/flac'&&!ascii.startsWith('fLaC'))throw new InputError('El contenido no coincide con el formato de audio.');
