@@ -5,19 +5,22 @@ import type { FinanceRecord } from '../server/finance.ts';
 import { FinanceForm } from './finance-form.tsx';
 import { money, type FinanceActions } from './finance-ui.tsx';
 import { Table, type TableColumn } from './data-table.tsx';
-import { Eye, Pencil, Copy, Trash2, Share2 } from 'lucide-react';
+import { Eye, Pencil, Copy, Trash2, Share2, MoreVertical } from 'lucide-react';
 import { PageToolbar } from './page-toolbar.tsx';
 import { ShareLink } from './share-link.tsx';
+import {useMobileViewport} from './mobile-shell.tsx';
 import {pendingKey,request} from './api.ts';
 
 function DeleteBudget({row,actions,onClose}:{row:FinanceRecord;actions:FinanceActions;onClose:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),cancel=useRef<HTMLButtonElement>(null);useEffect(()=>{dialog.current?.showModal();cancel.current?.focus();},[]);
- return <dialog ref={dialog} className="archive-confirm panel" aria-label={'Borrar '+row.name} onCancel={e=>{e.preventDefault();if(!actions.busy)onClose();}}><h3>Borrar {row.name}</h3><p>Se retirará de la lista activa. Podrás recuperarlo desde Archivados con sus categorías y movimientos.</p><div className="finance-actions"><Button disabled={actions.busy} onClick={()=>void actions.execute(async()=>{const body={id:row.id,version:row.version,archived:true};const pending=pendingKey('/finance/archive',body);await request('/finance/archive',{...body,idempotencyKey:pending.key});pending.complete();await actions.refresh();onClose();})}>Borrar presupuesto</Button><Button ref={cancel} variant="secondary" disabled={actions.busy} onClick={onClose}>Cancelar</Button></div></dialog>;
+ return <dialog ref={dialog} className="archive-confirm panel" aria-label={'Borrar '+row.name} onCancel={e=>{e.preventDefault();if(!actions.busy)onClose();}}><h3>Borrar {row.name}</h3><p>Se eliminarán definitivamente el presupuesto, sus categorías, grupos y gastos asociados.</p><div className="finance-actions"><Button disabled={actions.busy} onClick={()=>void actions.execute(async()=>{const body={scope:'budgets',id:row.id,version:row.version};const pending=pendingKey('/finance/remove-record',body);await request('/finance/remove-record',{...body,idempotencyKey:pending.key});pending.complete();await actions.refresh();onClose();})}>Borrar presupuesto</Button><Button ref={cancel} variant="secondary" disabled={actions.busy} onClick={onClose}>Cancelar</Button></div></dialog>;
 }
 
 export function BudgetIndex({ budgets, onSelect, actions }: {
   budgets: FinanceRecord[]; onSelect: (id: string) => void; actions: FinanceActions;
 }) {
+  const mobile=useMobileViewport();
+  const [options,setOptions]=useState<string|null>(null);
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<FinanceRecord | null>(null);
@@ -43,11 +46,30 @@ export function BudgetIndex({ budgets, onSelect, actions }: {
   ];
   return <div className="budget-index">
     <PageToolbar label="Presupuestos" context={`${active.length} presupuestos`} filters={<InputControl aria-label="Buscar presupuesto" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar presupuesto…" />}>
-      <Button onClick={() => setCreating(true)}>Nuevo presupuesto</Button>
+      <Button aria-label="Nuevo presupuesto" onClick={() => setCreating(true)}>{mobile ? "+ Nuevo" : "Nuevo presupuesto"}</Button>
     </PageToolbar>
 
-    <Table label="Presupuestos" columns={columns} data={rows} rowKey={row => row.id} emptyMessage={active.length ? 'No hay presupuestos con ese nombre.' : 'Crea tu primer presupuesto para comenzar.'} />
-    <p className="budget-index-note">El ejecutado incluye las categorías marcadas como completadas.</p>
+    {mobile ? <section className="budget-mobile-index" aria-label="Presupuestos">
+      <div className="budget-mobile-count" role="status">{rows.length} de {active.length} presupuestos</div>
+      <ul className="budget-mobile-list">
+        {rows.map(row=><li className="budget-mobile-card" key={row.id}>
+          <div className="budget-mobile-row">
+            <Button variant="ghost" className="budget-mobile-open" onClick={()=>onSelect(row.id)}>{row.name}</Button>
+            <div className="budget-mobile-amount"><small>Asignado</small><strong>{money(row.limitCop)}</strong></div>
+            <Button variant="ghost" iconOnly icon={<MoreVertical/>} aria-label={`Opciones de ${row.name}`} aria-expanded={options===row.id} aria-controls={`budget-options-${row.id}`} onClick={()=>setOptions(options===row.id?null:row.id)}/>
+          </div>
+          {options===row.id&&<div id={`budget-options-${row.id}`} className="budget-mobile-options" role="group" aria-label={`Acciones de ${row.name}`} onKeyDown={event=>{if(event.key==='Escape'){setOptions(null);event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[aria-expanded]')?.focus();}}}>
+            <Button variant="ghost" icon={<Pencil/>} disabled={actions.busy} onClick={()=>{setOptions(null);setEditing(row);}}>Editar</Button>
+            <Button variant="ghost" icon={<Copy/>} disabled={actions.busy} onClick={()=>{setOptions(null);setDuplicating(row);}}>Duplicar</Button>
+            <Button variant="ghost" icon={<Trash2/>} disabled={actions.busy} onClick={()=>{setOptions(null);setDeleting(row);}}>Borrar</Button>
+          </div>}
+        </li>)}
+      </ul>
+      {!rows.length&&<p>{active.length ? 'No hay presupuestos con ese nombre.' : 'Crea tu primer presupuesto para comenzar.'}</p>}
+    </section> : <>
+      <Table label="Presupuestos" columns={columns} data={rows} rowKey={row => row.id} emptyMessage={active.length ? 'No hay presupuestos con ese nombre.' : 'Crea tu primer presupuesto para comenzar.'} />
+      <p className="budget-index-note">El ejecutado incluye las categorías marcadas como completadas.</p>
+    </>}
     {deleting&&<DeleteBudget row={deleting} actions={actions} onClose={()=>setDeleting(null)}/>}
     {sharing&&<ShareLink endpoint={'/budgets/'+sharing.id+'/share'} title={sharing.name} description="Cualquier persona con el enlace podrá ver el presupuesto actualizado y sus categorías. No incluye cuentas, tarjetas ni el detalle de movimientos." onClose={()=>setSharing(null)}/>}
   </div>;

@@ -460,7 +460,7 @@ export const PaymentCalendarView: React.FC<PaymentCalendarViewProps> = ({ moneyS
                                             onClick={() => startEditCategory(cat)}
                                             title="Editar"
                                         />
-                                        <Button disabled
+                                        <Button
                                             type="button"
                                             variant="ghost"
                                             iconOnly

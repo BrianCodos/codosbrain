@@ -101,16 +101,16 @@ export function MonymiWorkspace({ data, selectedBudget, onSelectBudget, actions,
       page === 'Cuentas' ? <MoneySourcesView moneySources={accounts} budgets={budgets} investmentCop={investmentCop} investmentUsd={investmentUsd}
         onAddMoneySource={async a => { await save('accounts', { name: a.name, type: a.type, initialMinor: inputMinor(a.balance ?? 0), budgetCop: amount(a.budget ?? 0), interestRate: String(a.interestRate ?? 0) }); }}
         onEditMoneySource={async (id, a) => { await save('edit-account', { id, version: record('accounts', id).version, name: a.name, type: a.type,
-          balanceMinor: inputMinor(a.balance ?? 0), budgetCop: amount(a.budget ?? 0), interestRate: String(a.interestRate ?? 0) }); }} onDeleteMoneySource={unavailable} /> :
+          balanceMinor: inputMinor(a.balance ?? 0), budgetCop: amount(a.budget ?? 0), interestRate: String(a.interestRate ?? 0) }); }} onDeleteMoneySource={async id=>{await save('remove-record',{scope:'accounts',id,version:record('accounts',id).version});}} /> :
       page === 'Calendario de pagos' ? <>
         <PaymentCalendarView toolbarActions={calendarToolbar} moneySources={accounts} api={{ reminders: summary.reminders,
           categories: (data.calendarCategories ?? []).map(c => ({ id: c.id, userId: 'local', name: c.name, color: c.color, createdAt: c.createdAt })),
           addReminder: input => calendarEntry(input), updateReminder: (id, input) => calendarEntry(input, id),
-          deleteReminder: unavailable, shareReminder: unavailable, unshareReminder: unavailable, deleteCategory: unavailable,
+          deleteReminder: async id=>{await save('remove-record',{scope:'calendar',id,version:record('calendar',id).version});}, shareReminder: unavailable, unshareReminder: unavailable, deleteCategory: async id=>{await save('remove-record',{scope:'calendarCategories',id,version:record('calendarCategories',id).version});},
           addCategory: async (name, color) => { const result = await save('calendar-category', { name, color }); return result.id; },
           updateCategory: async (id, name, color) => { await save('calendar-category', { id, version: record('calendarCategories', id).version, name, color }); },
         }} />
-      </> : page === 'Archivados' ? <ArchivedBudgetsView budgets={budgets} onUnarchive={id => run('archive', { id, version: record('budgets', id).version, archived: false })} onDelete={unavailable} /> :
+      </> : page === 'Archivados' ? <ArchivedBudgetsView budgets={budgets} onUnarchive={id => run('archive', { id, version: record('budgets', id).version, archived: false })} onDelete={async id=>{await save('remove-record',{scope:'budgets',id,version:record('budgets',id).version});}} /> :
       page === 'Registrar gasto' ? <ExpenseView budgets={budgets.filter(b => !b.isArchived)} activeBudgetId={active?.id ?? ''}
         moneySources={accounts} onAddExpense={addExpense} /> :
       <BudgetView budgets={budgets.filter(b => !b.isArchived)} activeBudgetId={active?.id ?? ''}
@@ -135,7 +135,7 @@ export function MonymiWorkspace({ data, selectedBudget, onSelectBudget, actions,
         onEditExpenseDetails={async (_budgetId, id, updates) => { const m = record('movements', id); await save('edit-movement', {
           id, version: m.version, concept: updates.description ?? m.concept,
           amountCop: updates.amount === undefined ? m.amountCop : amount(updates.amount), accountId: updates.moneySourceId ?? '' }); }}
-        onDeleteGlobalBudget={unavailable} onDeleteCategory={unavailable} onDeleteCategoryGroup={unavailable}
+        onDeleteGlobalBudget={async id=>{await save('remove-record',{scope:'budgets',id,version:record('budgets',id).version});}} onDeleteCategory={async (_budgetId,id)=>{await save('remove-record',{scope:'categories',id,version:record('categories',id).version});}} onDeleteCategoryGroup={async (budgetId,id)=>{const name=groupName(budgetId,id);const group=(currentData.current.groups??[]).find(row=>row.budgetId===budgetId&&row.name===name);await save('remove-group',{budgetId,name,version:group?.version});}}
         onDeleteExpense={(_budgetId,id)=>run('delete-expense',{id,version:record('movements',id).version})} onUploadReceipt={uploadReceipt} onRemoveReceipt={async(_budgetId,id)=>{const current=record('movements',id);await save('expense-supports',{id,version:current.version,fileIds:[]});}}
         onShareBudget={unavailable} onUnshareBudget={unavailable}
       />}

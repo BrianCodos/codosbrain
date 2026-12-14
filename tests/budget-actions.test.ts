@@ -46,3 +46,33 @@ test('permite crear y editar asignaciones por encima del presupuesto y ajustar s
     assert.throws(() => f.write('categories', { ...category, allocatedCop: '1000', idempotencyKey: 'stale' }), /cambió/);
   } finally { store.close(); }
 });
+
+test('eliminar categorías y grupos conserva lo indicado y respeta versiones', () => {
+  const store = openStore(':memory:');
+  try {
+    const f=store.finance;
+    const b=f.write('budgets',{name:'Mes',limitCop:'500',start:'2026-10-01',end:'2026-10-31',idempotencyKey:'b'});
+    const g=f.write('groups',{budgetId:b.id,name:'Hogar',idempotencyKey:'g'});
+    const c=f.write('categories',{budgetId:b.id,name:'Comida',group:'Hogar',allocatedCop:'200',idempotencyKey:'c'});
+    f.write('movements',{budgetId:b.id,category:'Comida',concept:'Cena',amountCop:'50',date:'2026-10-01',kind:'expense',idempotencyKey:'m'});
+    assert.throws(()=>f.write('remove-record',{scope:'categories',id:c.id,version:9,idempotencyKey:'stale'}),/cambió/);
+    assert.equal(f.state().movements.length,1);
+    f.write('remove-group',{budgetId:b.id,name:'Hogar',version:g.version,idempotencyKey:'remove-group'});
+    assert.equal(f.state().categories[0].group,''); assert.equal(f.state().movements.length,1);
+    const updated=f.state().categories[0];
+    const input={scope:'categories',id:c.id,version:updated.version,idempotencyKey:'remove-category'};
+    f.write('remove-record',input); f.write('remove-record',input);
+    assert.equal(f.state().categories.length,0);assert.equal(f.state().movements.length,0);
+  } finally {store.close();}
+});
+
+test('eliminar un presupuesto elimina sus categorías y gastos de forma atómica', () => {
+  const s=openStore(':memory:');try {
+    const f=s.finance, b=f.write('budgets',{name:'Mes',limitCop:'500',start:'2026-10-01',end:'2026-10-31',idempotencyKey:'b'});
+    f.write('groups',{budgetId:b.id,name:'Casa',idempotencyKey:'g'});
+    f.write('categories',{budgetId:b.id,name:'Comida',group:'Casa',allocatedCop:'200',idempotencyKey:'c'});
+    f.write('movements',{budgetId:b.id,category:'Comida',concept:'Compra',amountCop:'50',date:'2026-10-01',kind:'expense',idempotencyKey:'m'});
+    f.write('remove-record',{scope:'budgets',id:b.id,version:b.version,idempotencyKey:'delete'});
+    const state=f.state();assert.equal(state.budgets.length,0);assert.equal(state.categories.length,0);assert.equal(state.groups.length,0);assert.equal(state.movements.length,0);
+  }finally{s.close();}
+});

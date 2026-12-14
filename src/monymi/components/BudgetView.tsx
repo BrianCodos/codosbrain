@@ -54,7 +54,7 @@ interface BudgetViewProps {
     onDuplicateGlobalBudget: (id: string, newName?: string) => void;
     onAddCategory: (budgetId: string, name: string, allocatedAmount: number, groupId?: string) => void;
     onEditCategory: (budgetId: string, categoryId: string, name: string, allocatedAmount: number, groupId?: string) => Promise<void>;
-    onDeleteCategory: (budgetId: string, categoryId: string) => void;
+    onDeleteCategory: (budgetId: string, categoryId: string) => Promise<void>;
     onToggleCategoryCompleted: (budgetId: string, categoryId: string) => void;
     onReorderCategories: (budgetId: string, categories: BudgetCategory[]) => void;
     onSetActiveBudget: (id: string) => void;
@@ -69,7 +69,7 @@ interface BudgetViewProps {
     onUnshareBudget: (budgetId: string) => void;
     onAddCategoryGroup: (budgetId: string, name: string, color?: string, icon?: string) => Promise<void>;
     onEditCategoryGroup: (budgetId: string, groupId: string, name: string, color?: string, icon?: string) => Promise<void>;
-    onDeleteCategoryGroup: (budgetId: string, groupId: string) => void;
+    onDeleteCategoryGroup: (budgetId: string, groupId: string) => Promise<void>;
     onReorderCategoryGroups: (budgetId: string, groups: CategoryGroup[]) => void;
     onToggleArchive?: (budgetId: string, isArchived: boolean) => void;
 }
@@ -172,6 +172,10 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                         <span className={`text-sm ${isExpanded ? 'font-bold' : 'font-medium'} text-slate-900 dark:text-white truncate`} title={category.name}>
                             {category.name}
                         </span>
+                        <progress className="budget-mobile-progress" aria-label={`Ejecución de ${category.name}`} max={100}
+                            value={Math.max(0, Math.min(100, category.isCompleted ? 100 : stats.percentage))}
+                            aria-valuetext={`${category.isCompleted ? 100 : stats.percentage.toFixed(0)}% ejecutado`}
+                            style={{ '--progress-color': groupColor || 'var(--color-primary)' } as React.CSSProperties} />
                     </div>
 
                     {/* Right Side: Values & Menu */}
@@ -245,7 +249,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                                     )}
                                     <div className="h-px bg-slate-100 dark:bg-slate-700 my-1"></div>
 
-                                    <ActionControl disabled aria-label="No disponible en modo local"
+                                    <ActionControl
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setIsMenuOpen(false);
@@ -261,21 +265,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                     </div>
                 </div>
 
-                {/* Row 2: Progress Bar */}
-                <div className="flex items-center gap-2 pl-1 pr-1">
-                    <span className="text-xs text-slate-400 font-medium w-6 text-right">
-                        {category.isCompleted ? '100' : stats.percentage.toFixed(0)}%
-                    </span>
-                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden relative">
-                        <div
-                            className="h-full rounded-full transition-all duration-500 ease-out"
-                            style={{
-                                width: category.isCompleted ? '100%' : `${Math.min(stats.percentage, 100)}%`,
-                                backgroundColor: groupColor || (category.isCompleted ? 'var(--color-success)' : 'var(--color-primary)')
-                            }}
-                        />
-                    </div>
-                </div>
+
             </div>
 
             {/* Desktop View - Hidden on Mobile */}
@@ -365,7 +355,7 @@ const SortableCategoryItem: React.FC<SortableCategoryItemProps> = ({
                             >
                                 <CheckCircle size={18} />
                             </ActionControl>
-                            <ActionControl disabled aria-label="No disponible en modo local"
+                            <ActionControl
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onDelete();
@@ -524,7 +514,7 @@ const SortableGroupItem: React.FC<SortableGroupItemProps> = ({
     const IconComponent = group.icon && GROUP_ICONS[group.icon as keyof typeof GROUP_ICONS] ? GROUP_ICONS[group.icon as keyof typeof GROUP_ICONS] : Folder;
 
     return (
-        <div ref={setNodeRef} style={{ ...style, '--group-color': color } as React.CSSProperties} className="budget-folder">
+        <div ref={setNodeRef} style={{ ...style, '--group-color': color } as React.CSSProperties} className="budget-folder" data-expanded={isExpanded}>
             <div className="budget-folder-row" onClick={() => toggleGroupExpand(group.id)}>
                 <div className="budget-folder-name">
                     <ActionControl type="button" aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} grupo ${group.name}`}
@@ -536,13 +526,12 @@ const SortableGroupItem: React.FC<SortableGroupItemProps> = ({
                     <span className="budget-folder-icon"><IconComponent size={16}/></span>
                     <strong title={group.name}>{group.name}</strong>
                 </div>
-                <span className="budget-allocation">{formatCurrency(groupTotalAllocated)}</span>
-                <div className="budget-execution">
+                <div className="budget-execution" title={`${percentage.toFixed(0)}% ejecutado · ${formatCurrency(groupTotalSpent)} de ${formatCurrency(groupTotalAllocated)}`}>
                     <span>{percentage.toFixed(0)}%</span>
                     <progress aria-label={`Ejecución de ${group.name}`} max={100} value={Math.min(100, percentage)}
                         aria-valuenow={Math.min(100, percentage)} aria-valuetext={`${percentage.toFixed(0)}% ejecutado`}/>
-                    <span><b>{formatCurrency(groupTotalSpent)}</b> / {formatCurrency(groupTotalAllocated)}</span>
                 </div>
+                <span className="budget-allocation" title={`Asignado: ${formatCurrency(groupTotalAllocated)} · Ejecutado: ${formatCurrency(groupTotalSpent)}`}>{formatCurrency(groupTotalAllocated)}</span>
                 <div className="budget-folder-actions" onClick={e => e.stopPropagation()}>
                     <ActionControl type="button" title="Editar grupo" aria-label={`Editar grupo ${group.name}`} onClick={() => {
                         setEditingGroup({ id: group.id, name: group.name, color: group.color, icon: group.icon });
@@ -552,7 +541,7 @@ const SortableGroupItem: React.FC<SortableGroupItemProps> = ({
                         setNewCatGroupId(group.id);
                         setIsAddingCategory(true);
                     }}><Plus size={16}/></ActionControl>
-                    <ActionControl type="button" disabled title="Eliminar grupo" aria-label="No disponible en modo local"><Trash2 size={16}/></ActionControl>
+                    <ActionControl type="button" title="Eliminar grupo" aria-label={`Eliminar grupo ${group.name}`} onClick={() => handleDeleteGroup(group.id, group.name)}><Trash2 size={16}/></ActionControl>
                 </div>
             </div>
 
@@ -849,9 +838,9 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
 
     const handleDeleteGlobal = async (id: string) => {
         const isConfirmed = await confirm({
-            title: '¿Enviar presupuesto a la papelera?',
-            message: 'Se moverá a la Papelera, donde podrás restaurarlo o se borrará definitivamente a los 30 días.',
-            confirmText: 'Enviar a la papelera',
+            title: '¿Eliminar presupuesto?',
+            message: 'Se eliminarán definitivamente el presupuesto, sus categorías, grupos y gastos asociados.',
+            confirmText: 'Eliminar',
             type: 'danger'
         });
 
@@ -867,7 +856,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                 setOpenMenuId(null);
             } catch (error) {
                 console.error('Error deleting budget:', error);
-                notifyError('No se pudo enviar el presupuesto a la papelera. Por favor intenta de nuevo.');
+                notifyError(error instanceof Error ? error.message : 'No se pudo eliminar el presupuesto.');
             }
         }
     };
@@ -976,7 +965,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
         });
 
         if (isConfirmed) {
-            onDeleteCategoryGroup(activeBudgetId, groupId);
+            try { await onDeleteCategoryGroup(activeBudgetId, groupId); } catch (error) { notifyError(error instanceof Error ? error.message : 'No se pudo eliminar el grupo.'); }
         }
     };
 
@@ -1002,7 +991,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                 await onDeleteCategory(activeBudgetId, categoryId);
             } catch (error) {
                 console.error('Error deleting category:', error);
-                notifyError('Error al eliminar la categoría. Por favor intenta de nuevo.');
+                notifyError(error instanceof Error ? error.message : 'No se pudo eliminar la categoría.');
             }
         }
     };
@@ -1435,7 +1424,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                 <Archive size={14} /> Archivar
                                             </ActionControl>
                                             <div className="h-px bg-slate-100 dark:bg-slate-700 my-1"></div>
-                                            <ActionControl disabled aria-label="No disponible en modo local"
+                                            <ActionControl
                                                 onClick={() => handleDeleteGlobal(activeBudget.id)}
                                                 className="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center gap-2"
                                             >
@@ -1864,7 +1853,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                 </td>
                                                                 <td data-align="right" className="px-6 py-3 text-right">
                                                                     <div className="flex justify-end gap-2">
-                                                                        <ActionControl disabled aria-label="No disponible en modo local" onClick={() => handleDeleteCategory(cat.id)} className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm" title="Eliminar">
+                                                                        <ActionControl onClick={() => handleDeleteCategory(cat.id)} className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm" title="Eliminar">
                                                                             <Trash2 size={14} />
                                                                         </ActionControl>
                                                                     </div>
@@ -1974,7 +1963,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({
                                                                 </td>
                                                                 <td data-align="right" className="px-6 py-3 text-right">
                                                                     <div className="flex justify-end gap-2">
-                                                                        <ActionControl disabled aria-label="No disponible en modo local" onClick={() => handleDeleteCategory(cat.id)} className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm" title="Eliminar">
+                                                                        <ActionControl onClick={() => handleDeleteCategory(cat.id)} className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm" title="Eliminar">
                                                                             <Trash2 size={14} />
                                                                         </ActionControl>
                                                                     </div>

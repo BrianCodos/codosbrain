@@ -14,7 +14,7 @@ import { Table, TableColumn } from './ui/Table.tsx';
 interface ArchivedBudgetsViewProps {
     budgets: GlobalBudget[];
     onUnarchive: (budgetId: string) => void;
-    onDelete: (budgetId: string) => void;
+    onDelete: (budgetId: string) => Promise<void>;
 }
 
 export const ArchivedBudgetsView: React.FC<ArchivedBudgetsViewProps> = ({
@@ -33,14 +33,14 @@ export const ArchivedBudgetsView: React.FC<ArchivedBudgetsViewProps> = ({
 
     const handleDelete = async (budgetId: string) => {
         const isConfirmed = await confirm({
-            title: '¿Enviar presupuesto a la papelera?',
-            message: 'Se moverá a la Papelera, donde podrás restaurarlo o se borrará definitivamente a los 30 días.',
-            confirmText: 'Enviar a la papelera',
+            title: '¿Eliminar presupuesto?',
+            message: 'Se eliminarán definitivamente el presupuesto, sus categorías, grupos y gastos asociados.',
+            confirmText: 'Eliminar',
             type: 'danger'
         });
 
         if (isConfirmed) {
-            onDelete(budgetId);
+            try { await onDelete(budgetId); } catch { /* El mensaje se muestra en la vista. */ }
         }
     };
 
@@ -115,8 +115,7 @@ export const ArchivedBudgetsView: React.FC<ArchivedBudgetsViewProps> = ({
                         icon={<Trash2 size={18} />}
                         onClick={() => handleDelete(budget.id)}
                         className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20"
-                        title="Papelera no disponible en modo local"
-                        disabled
+                        title="Eliminar presupuesto"
                     />
                 </div>
             ),

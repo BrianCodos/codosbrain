@@ -205,6 +205,32 @@ export function financeStore(db: DatabaseSync, owner: string) {
           budgetCop: integer(input.budgetCop || '0', true), interestRate, version: kind === 'edit-account' ? current.version + 1 : 1 });
       } else if (kind === 'movements') {
         result = movement(input, base.id, origin);
+      } else if (kind === 'remove-record') {
+        const scope = choice(input.scope, ['accounts','budgets','categories','calendar','calendarCategories']);
+        const current = list(scope).find(row => row.id === input.id);
+        if (!current || current.version !== input.version) throw new InputError('El registro cambió o no existe.');
+        if (scope === 'categories' || scope === 'budgets') {
+          const expenses = movements().filter(row => row.budgetId === (scope === 'budgets' ? current.id : current.budgetId) && (scope === 'budgets' || row.category === current.name));
+          for (const expense of expenses) remove('movements', expense.id, expense.version);
+          if (scope === 'budgets') {
+            for (const category of list('categories').filter(row => row.budgetId === current.id)) remove('categories', category.id, category.version);
+            for (const group of list('groups').filter(row => row.budgetId === current.id)) remove('groups', group.id, group.version);
+          }
+        }
+        if (scope === 'calendarCategories') for (const row of list('calendar').filter(row => row.categoryId === current.id)) save('calendar', {...row,categoryId:'',version:row.version+1});
+        remove(scope, current.id, current.version);
+        result = {...current,deleted:true};
+      } else if (kind === 'remove-group') {
+        const budget = requireRecord('budgets',input.budgetId,'Presupuesto');
+        const name = textField(input.name,'Grupo',80);
+        const group = list('groups').find(row => row.budgetId === budget.id && row.name === name);
+        const categories = list('categories').filter(row => row.budgetId === budget.id && row.group === name);
+        if (!group && !categories.length) throw new InputError('El grupo no existe.');
+        if (group && group.version !== input.version) throw new InputError('El grupo cambió; actualiza los datos.');
+        for (const category of categories) save('categories', {...category,group:'',version:category.version+1});
+        if (group) remove('groups',group.id,group.version);
+        save('budgets', {...budget,groupOrder:(budget.groupOrder ?? []).filter((item:string)=>item !== name),version:budget.version+1});
+        result = { ...base, deleted:true };
       } else if (kind === 'delete-expense') {
         const current=movements().find(row=>row.id===input.id&&row.kind==='expense');
         if(!current||input.version!==current.version)throw new InputError('El gasto cambió o no está disponible.');

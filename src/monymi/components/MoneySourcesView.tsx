@@ -24,7 +24,7 @@ interface MoneySourcesViewProps {
   budgets?: GlobalBudget[]; // Made optional in case it's undefined
   onAddMoneySource: (moneySource: Omit<MoneySource, 'id'>) => Promise<void>;
   onEditMoneySource?: (id: string, updates: Partial<MoneySource>) => Promise<void>;
-  onDeleteMoneySource: (id: string) => void;
+  onDeleteMoneySource: (id: string) => Promise<void>;
 }
 
 const TYPE_LABELS: Record<MoneySource['type'], string> = {
@@ -366,16 +366,16 @@ export const MoneySourcesView: React.FC<MoneySourcesViewProps> = ({
                         <Edit2 size={16} />
                       </ActionControl>
                     )}
-                    <ActionControl disabled aria-label="No disponible en modo local"
+                    <ActionControl
                       onClick={async () => {
                         const isConfirmed = await confirm({
                           title: '¿Eliminar Cuenta?',
-                          message: '¿Estás seguro de que deseas eliminar esta cuenta? Se eliminarán también los gastos asociados.',
+                          message: 'Se eliminará esta cuenta. Si tiene movimientos u otros registros vinculados, primero debes desvincularlos.',
                           confirmText: 'Eliminar',
                           type: 'danger'
                         });
                         if (isConfirmed) {
-                          onDeleteMoneySource(source.id);
+                          try { await onDeleteMoneySource(source.id); } catch { /* El mensaje se muestra en la vista. */ }
                         }
                       }}
                       className="p-1.5 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 dark:text-slate-600 dark:hover:text-rose-400 dark:hover:bg-rose-900/20 transition-colors"
