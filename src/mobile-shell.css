@@ -1,6 +1,7 @@
 /* Mobile is a conversation surface, with the workspace one tap away. */
 @media(max-width:700px) {
- .mobile-search { display:flex; align-items:center; gap:var(--space-2); flex-shrink:0; padding:var(--space-2) var(--space-4); background:var(--color-surface); border-bottom:1px solid var(--color-divider); position:relative; z-index:5; }
+ .mobile-search { display:flex; align-items:center; gap:var(--space-2); flex-shrink:0; padding:var(--space-2) var(--space-4); background:var(--color-surface); border-bottom:1px solid var(--color-divider); position:relative; z-index:5; max-height:0; opacity:0; padding-top:0; padding-bottom:0; border-bottom-width:0; visibility:hidden; transition:max-height 220ms ease, opacity 180ms ease, padding 220ms ease, visibility 220ms; }
+ .mobile-search.is-open { max-height:80px; opacity:1; visibility:visible; padding-top:var(--space-2); padding-bottom:var(--space-2); border-bottom-width:1px; }
  .mobile-header > .notification-trigger { width:var(--control-touch); min-width:var(--control-touch); padding:var(--space-2); position:relative; }
  .mobile-header > .notification-trigger > span:not(.ui-button-icon):not(.ui-badge) { display:none; }
  .mobile-header > .notification-trigger > .ui-badge { position:absolute; top:0; right:0; padding:0 var(--space-1); }
@@ -89,3 +90,5 @@
 }
 @media(prefers-reduced-motion:reduce) { .mobile-navigation .mobile-nav-chevron { transition:none; } }
 
+
+@media (prefers-reduced-motion:reduce) { .mobile-search { transition:none; } }

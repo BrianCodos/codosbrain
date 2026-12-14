@@ -25,3 +25,24 @@ test('duplicar presupuesto conserva grupos/asignaciones, reinicia completados y 
     assert.equal(f.state().budgets.length, 2);
   } finally { store.close(); }
 });
+
+
+test('permite crear y editar asignaciones por encima del presupuesto y ajustar su límite', () => {
+  const store = openStore(':memory:');
+  try {
+    const f = store.finance;
+    const budget = f.write('budgets', { name: 'Flexible', limitCop: '500', start: '2026-10-01', end: '2026-10-31', idempotencyKey: 'budget' });
+    const category = f.write('categories', { budgetId: budget.id, name: 'Casa', allocatedCop: '600', idempotencyKey: 'category' });
+    f.write('categories', { budgetId: budget.id, name: 'Viajes', allocatedCop: '200', idempotencyKey: 'second' });
+    const edited = f.write('categories', { ...category, allocatedCop: '900', idempotencyKey: 'edit' });
+    f.write('budgets', { ...budget, name: 'Flexible actualizado', limitCop: '400', idempotencyKey: 'lower' });
+    const saved = f.state().budgets.find(row => row.id === budget.id);
+    assert.equal(saved?.allocatedCop, '1100');
+    assert.equal(saved?.limitCop, '400');
+    assert.equal(saved?.executedCop, '0');
+    assert.equal(edited.allocatedCop, '900');
+    assert.throws(() => f.write('categories', { ...edited, allocatedCop: '-1', idempotencyKey: 'negative' }));
+    assert.throws(() => f.write('categories', { budgetId: budget.id, name: 'Casa', allocatedCop: '0', idempotencyKey: 'duplicate' }), /duplicada/);
+    assert.throws(() => f.write('categories', { ...category, allocatedCop: '1000', idempotencyKey: 'stale' }), /cambió/);
+  } finally { store.close(); }
+});

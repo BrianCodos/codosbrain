@@ -15,6 +15,7 @@
 .monymi-app button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .monymi-app svg { flex-shrink: 0; }
 .finance .monymi-app form { max-width: none; margin: 0; padding: 0; }
+.finance .monymi-app .monymi-form-card > form { border: 0; border-radius: 0; background: transparent; }
 .monymi-app [role="button"]:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .monymi-app [hidden] { display: none !important; }
 .monymi-app .local-limits { color: var(--color-muted); font-size: var(--text-small); margin-bottom: var(--space-4); }

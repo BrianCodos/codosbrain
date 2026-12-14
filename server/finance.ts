@@ -278,8 +278,6 @@ export function financeStore(db: DatabaseSync, owner: string) {
         if (movements().some(row => row.budgetId === current.id && (row.date < start || row.date > end))) {
           throw new InputError('El periodo excluiría movimientos históricos.');
         }
-        const allocated = list('categories').filter(row => row.budgetId === current.id).reduce((sum, row) => sum + BigInt(row.allocatedCop), 0n);
-        if (allocated > BigInt(limitCop)) throw new InputError('El límite es menor que las asignaciones.');
         result = save(kind, { ...current, name: textField(input.name, 'Nombre'), start, end, limitCop,
           archived: false, version: input.id ? current.version + 1 : 1 });
       } else if (kind === 'groups') {
@@ -331,9 +329,6 @@ export function financeStore(db: DatabaseSync, owner: string) {
         const name = textField(input.name, 'Categoría', 80), allocatedCop = integer(input.allocatedCop, true);
         const categories = list(kind).filter(row => row.budgetId === budget.id && row.id !== current.id);
         if (categories.some(row => row.name === name)) throw new InputError('Categoría duplicada.');
-        if (categories.reduce((sum, row) => sum + BigInt(row.allocatedCop), BigInt(allocatedCop)) > BigInt(budget.limitCop)) {
-          throw new InputError('Las asignaciones exceden el límite.');
-        }
         const group = input.group === undefined ? current.group ?? '' : input.group === '' ? '' : textField(input.group, 'Grupo', 80);
         if (input.id && name !== current.name) {
           for (const row of movements().filter(row => row.kind === 'expense' && row.budgetId === budget.id && row.category === current.name)) {

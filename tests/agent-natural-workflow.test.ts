@@ -74,3 +74,19 @@ test('new budgets can be linked to categories and expenses without inventing IDs
   const other=s.agent.begin('web','other','Registra otro gasto');assert.throws(()=>tools.propose(other.id,'record_movement',{budgetId:reference,concept:'Pintura',category:'Pintura',amountCop:'1',date:'2026-12-02',kind:'expense',accountId:'',...auth(other.text)}),/referencia|turno/i);
  }finally{s.close();}
 });
+
+test('resume los gastos guardados con el saldo real de la categoría', async()=>{
+ const s=setup();try{
+  const budget=s.finance.write('budgets',{name:'Diciembre 2026',start:'2026-12-01',end:'2026-12-31',limitCop:'500000',idempotencyKey:'budget-summary'});
+  s.finance.write('categories',{budgetId:budget.id,name:'Alimentación',allocatedCop:'100000',idempotencyKey:'category-summary'});
+  s.finance.write('movements',{budgetId:budget.id,category:'Alimentación',concept:'Compra anterior',amountCop:'80000',date:'2026-12-01',kind:'expense',idempotencyKey:'previous'});
+  for (const method of ['record_movement','manage_record']) {
+   const text='Registra almuerzo por 25000'; let step=0;
+   const data={budgetId:budget.id,category:'Alimentación',concept:'Almuerzo',amountCop:'25000',date:'2026-12-02',kind:'expense',accountId:''};
+   const args=method==='record_movement'?{...data,...auth(text)}:{scope:'movements',operation:'create',ref:'',version:0,dataJson:JSON.stringify(data),...auth(text)};
+   const agent=new CentralAgent(s,{async generate(){return {content:{role:'model' as const,parts:step++===0?[call(method,args)]:[{text:'Listo.'}]},inputTokens:1,outputTokens:1};}});
+   const result=await agent.send({text,idempotencyKey:'summary-'+method},'web');
+   assert.equal(result.reply,`Agregado:\nPresupuesto: Diciembre 2026\nCategoría: Alimentación\nGasto: Almuerzo\nValor: 25.000 COP\nSaldo: ${method==='record_movement'?'-5.000':'-30.000'} COP`);
+  }
+ }finally{s.close();}
+});

@@ -37,7 +37,7 @@ export const FormPage: React.FC<FormPageProps> = ({ title, onBack, children }) =
           <ArrowLeft size={16} /> Volver
         </ActionControl></PageToolbar>
 
-        <Card className="shadow-lg shadow-emerald-500/5 border-emerald-100 dark:border-slate-700">
+        <Card className="monymi-form-card shadow-lg shadow-emerald-500/5 border-emerald-100 dark:border-slate-700">
           {children}
         </Card>
       </div>

@@ -40,8 +40,10 @@ test('mobile opens in chat, keeps drafts between app and chat, and moves usage i
   const bottom=ui.getByRole('navigation',{name:'Navegación inferior'});
   fireEvent.click(bottom.querySelector('[aria-label="Resumen"]')!);
   assert.equal((ui.getByLabelText('Escribe a CodosBrain') as HTMLTextAreaElement).value,'Una idea pendiente');
-  assert.ok(ui.getByRole('searchbox',{name:'Buscar sección'}));
-  fireEvent.change(ui.getByRole('searchbox',{name:'Buscar sección'}),{target:{value:'Notas'}});
+  assert.ok(!ui.queryByRole('searchbox',{name:'Buscar en CodosBrain'}));
+  fireEvent.click(ui.getByRole('button',{name:'Abrir búsqueda'}));
+  assert.ok(ui.getByRole('searchbox',{name:'Buscar en CodosBrain'}));
+  fireEvent.change(ui.getByRole('searchbox',{name:'Buscar en CodosBrain'}),{target:{value:'Notas'}});
   fireEvent.click(ui.getByRole('button',{name:'Todas Notas'}));
   assert.equal(ui.getAllByLabelText('Escribe a CodosBrain').length,1);
   fireEvent.click(ui.getByRole('button',{name:'Volver al chat'}));

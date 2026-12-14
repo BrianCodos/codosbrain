@@ -1,3 +1,4 @@
+import { AgentTools } from './agent-tools.ts';
 import {clinicalRoutes} from './clinical-http.ts';
 import {familyCalendar} from './family-calendar.ts';
 import { SubscriptionAnalyzer } from './subscription-import.ts';
@@ -106,6 +107,7 @@ export function createApp(store: ReturnType<typeof openStore>, { origin, market 
   app.get('/api/health-profile',(_req,res)=>res.json(store.healthProfile.get()));
   app.post('/api/health-profile',(req,res)=>res.json(store.healthProfile.save(req.body)));
   app.post('/api/chat/attachments',(req,res)=>res.status(201).json(store.documents.upload(req.body)));
+  app.get('/api/search', (req,res) => { const query = String(req.query.q ?? '').trim(); if (!query || query.length > 200) { res.status(400).json({error:'Búsqueda inválida.'}); return; } const result = new AgentTools(store).read('search_records', {scope:'all', query, offset:0}); res.json({total:result.total, records:result.records.map(({ref,title}: {ref:string;title:string}) => ({ref,title}))}); });
   app.get('/api/documents',(_req,res)=>res.json(store.documents.list()));
   app.get('/api/documents/:id/file',(req,res)=>{const doc=store.documents.file(req.params.id as string);res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");res.attachment(doc.name).type(doc.mimeType).send(doc.bytes);});
   app.get('/api/chat/context',(_req,res)=>res.json(store.chatMemory.context()??null));

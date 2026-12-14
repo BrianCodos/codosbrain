@@ -1,6 +1,6 @@
 import {NavigationShortcuts,PinView,type ShortcutsModel} from './recent-links.tsx';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Brain,Menu,X,LayoutGrid,MessageSquare,ChevronRight,LayoutDashboard,Inbox} from 'lucide-react';
+import {Brain,Menu,X,LayoutGrid,MessageSquare,ChevronRight,LayoutDashboard,Inbox,Search} from 'lucide-react';
 import {Button} from './ui.tsx';
 import {ThemeToggle} from './theme.tsx';
 import {LogoutButton} from './access.tsx';
@@ -19,7 +19,7 @@ export function MobileBottomNav({active,onNavigate}:{active:string;onNavigate:(p
  ].map(({name,Icon})=><Button key={name} variant="ghost" aria-label={name} aria-current={active===name?'page':undefined} onClick={()=>onNavigate(name)}><Icon aria-hidden="true"/><span>{name}</span></Button>)}</nav>;
 }
 
-export function MobileHeader({notifications,shortcuts,chat,section,page,onChat,onApp,onNavigate}:{notifications?:ReactNode;shortcuts?:ShortcutsModel;chat:boolean;section:Section;page:string;onChat:()=>void;onApp:()=>void;onNavigate:(section:Section,page:string)=>void}){
+export function MobileHeader({notifications,shortcuts,chat,section,page,onChat,onApp,onNavigate,searchOpen,onSearch}:{searchOpen:boolean;onSearch:()=>void;notifications?:ReactNode;shortcuts?:ShortcutsModel;chat:boolean;section:Section;page:string;onChat:()=>void;onApp:()=>void;onNavigate:(section:Section,page:string)=>void}){
  const [open,setOpen]=useState(false);const trigger=useRef<HTMLButtonElement>(null),dialog=useRef<HTMLDialogElement>(null);
  const [expanded,setExpanded]=useState<Section|null>(null);
  const close=()=>{dialog.current?.close();setOpen(false);trigger.current?.focus();};
@@ -28,6 +28,7 @@ export function MobileHeader({notifications,shortcuts,chat,section,page,onChat,o
   <header className="mobile-header">
    <Button ref={trigger} variant="ghost" iconOnly aria-label="Abrir menú" aria-haspopup="dialog" aria-expanded={open} aria-controls="mobile-navigation" onClick={()=>setOpen(true)}><Menu aria-hidden="true"/></Button>
    <div className="mobile-brand"><Brain aria-hidden="true"/><span>{chat?'CodosBrain':sectionLabel(section)}</span></div>
+   <Button variant="ghost" iconOnly aria-label={searchOpen?"Cerrar búsqueda":"Abrir búsqueda"} aria-expanded={searchOpen} aria-controls="mobile-search" onClick={onSearch}>{searchOpen?<X aria-hidden="true"/>:<Search aria-hidden="true"/>}</Button>
    {notifications}
    <Button variant="secondary" className="mobile-mode-switch" icon={chat?<LayoutGrid/>:<MessageSquare/>} aria-label={chat?'Ir a la app':'Volver al chat'} onClick={chat?onApp:onChat}>{chat?'App':'Chat'}</Button>
   </header>
